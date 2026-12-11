@@ -1,0 +1,33 @@
+name: Humbert254 CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  rust-verify:
+    name: Rust Classical & PQC Suites
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Check zero sorry / native_decide in all 6 Lean 4 files
+        run: |
+          python3 - lean/*.lean higher_genus_rm/Phi7QuarticRM.lean pqc_isogenies/*.lean <<'PY'
+          import re, sys
+          for path in sys.argv[1:]:
+              txt = open(path).read()
+              txt = re.sub(r'/-.*?-/', '', txt, flags=re.S)
+              txt = re.sub(r'--.*', '', txt)
+              if re.search(r'\b(sorry|native_decide)\b', txt):
+                  print(f"FAIL: {path}"); sys.exit(1)
+          print("PASS: 0 sorry, 0 native_decide across all 6 Lean 4 files.")
+          PY
+      - name: Run Humbert254 classical constant-time tests & 500-scalar verification
+        run: cd rust && cargo test --release && cargo run --release
+      - name: Run PQC Ferrari (2,2) & (5,5) verification
+        run: |
+          cd pqc_isogenies/rust_pqc_h5 && cargo run --release
+          cd ../rust_ferrari_h5 && cargo run --release

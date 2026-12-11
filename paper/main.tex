@@ -1,0 +1,256 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{hyperref}
+\usepackage{geometry}
+\geometry{margin=2.1cm}
+\hypersetup{colorlinks=true,linkcolor=blue!60!black,citecolor=green!45!black,urlcolor=blue!70!black}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\PP}{\mathbb{P}}
+\newcommand{\OO}{\mathcal{O}}
+\newcommand{\KK}{\mathcal{K}}
+\newcommand{\HH}{\mathcal{H}}
+\newcommand{\MM}{\mathcal{M}}
+\newcommand{\Jac}{\operatorname{Jac}}
+\newcommand{\End}{\operatorname{End}}
+\newcommand{\Aut}{\operatorname{Aut}}
+\newcommand{\disc}{\operatorname{disc}}
+\newcommand{\Gal}{\operatorname{Gal}}
+\newcommand{\Hom}{\operatorname{Hom}}
+
+\title{\textbf{From Elliptic Power-Residue Autocorrelations to Verified Classical \& Post-Quantum Real-Multiplication Cryptography, Higher-Genus Moduli, and Algebraic DLP Barriers}}
+\author{Timofei Timoshkin\\\texttt{timoshkin.timofey@gmail.com}\\[0.35em]\small Code \& Lean~4 Artifact: \url{https://github.com/ANODs/humbert254}\\\small Interactive Browser Lab: \url{https://anods.github.io/humbert254/}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a unified mathematical, cryptographic, and formally verified framework growing out of a single arithmetic object: power-residue autocorrelations $A_n(T)$ of division polynomials on elliptic curves $E/\F_p$. Resolving the associated cyclic covers $w^n = c\,G_T(V)$ yields a tower of smooth canonical families $X_{E,T}^{(n)}$ of genus $g = (n-1)/2$ with real multiplication (RM) by $\OO_n^+ = \Z[2\cos(2\pi/n)]$, delivering four interlocking contributions:
+\begin{enumerate}
+  \item \textbf{Higher-Genus RM Algebraic Geometry ($n = 5, 7, 9, 11$ and Odd $n$):}
+  Direct Riemann--Roch construction yields denominator-free smooth models bypassing singular Dickson curves: for $n=5$, a sparse 5-term sextic $X_{a,b}$ covering the Humbert surface $\HH_5$ with geometric degree $2$ (involution $\tau_{\mathrm{mod}}$); for $n=7$, a 14-term smooth plane quartic $Q_{E,T}(Z_1,Z_2,Z_3)=0$ with exact GKZ discriminant $\Delta_{\mathrm{GKZ}}(Q_{E,T}) = 7^7\Delta(E)^3\psi_2(T)^{28}\psi_7(T)^5$, moduli degree $1$, global exclusion of the Klein and Fermat quartics, and an explicit 9-term bidegree-$(2,1)$ geometric correspondence $\Phi_7(Z; W)$ whose line--conic intersection $L_P \cap C_P$ directly realizes the cubic RM endomorphism $\phi_7$ ($\phi_7^3+\phi_7^2-2\phi_7-1=0$) on $Q_{E,T}$ via a universal bidegree-$(4,4)$ preservation syzygy. For composite $n=9$, we prove the 3-to-1 genus-1 quotient is $X_{E,3T}^{(3)}$ (not $X_{E,T}^{(3)}$), giving a 3D primitive RM factor over $\Z[2\cos(2\pi/9)]$; for $n=11$, we verify a non-trigonal smooth complete intersection of 3 quadrics in $\PP^4$; and we establish the unified odd-$n$ decomposition $\Jac(X_{E,T}^{(n)}) \sim \prod_{d\mid n,\, d>1} A_{\mathrm{prim}}^{(d)}(E, (n/d)T)$.
+  \item \textbf{Classical Fast Cryptography (\texttt{Humbert254}):}
+  On the Cassels--Flynn Kummer surface $\KK_{a,b} \subset \PP^3$, the infinite-order RM unit $\phi$ ($\phi^2+\phi-1=0$) descends to a canonical rank-$1$ matrix $M(k)$ of \emph{cubic} ($d=3 < \deg[2]=4$) integer polynomials with $M(k)^T = \sigma(M(k))$ and Row~0 costing $12\mathbf{M}+4\mathbf{S}+21\mathbf{M}_c+0\mathbf{I}$ ($101.0$\,ns on Apple M4 Pro; zero square roots, zero Jacobian lifts). We prove a local obstruction ($\HH_5(2,4)^{\mathrm{sm}}(\F_p) = \emptyset$ at $p\in\{11,13,29,41\}$) ruling out BCHL-style tiny-integer theta constants on $\HH_5$, and certify a twist-secure 251-bit prime-order curve \texttt{Humbert254} over $p = 2^{127}-14{,}420{,}319$ ($N = 16\cdot q_{251\mathrm{b}}$, $N' = 16\cdot q'_{250\mathrm{b}}$, $\Aut(X)=\{\pm 1\}$, 125.0-bit curve and twist Pollard-$\rho$ security, zero automorphism loss). Our zero-dependency, strictly constant-time Rust suite achieves \textbf{14.52\,$\mu$s} fixed-base and \textbf{15.97\,$\mu$s} variable-base 2D GLV scalar multiplication (beating hand-tuned ARM64 assembly OpenSSL \texttt{X25519} at $17.99\,\mu\mathrm{s}$), full \texttt{X-Humbert254} DH in \textbf{23.32\,$\mu$s}, and Kummer-only 64-byte \texttt{qDSA-Humbert254} signatures in \textbf{20.42\,$\mu$s} sign / \textbf{44.70\,$\mu$s} verify.
+  \item \textbf{Post-Quantum Dimension-2 Isogenies on $\HH_5$:}
+  On the same family $X_{a,b}$, the self-$(5,5)$-isogeny $\psi_5 = \sqrt{5} = 2\phi+1 = \mathrm{DADD}(\phi^{-1}(P),\phi(P),P)$ runs in \textbf{407--426\,ns} on Apple M4 Pro. The 5 $\phi$-stable Richelot $(2,2)$-isogenies are governed by an 11-term depressed quintic resolvent $R_5(t;a,b)$ with $\disc_t(R_5) = 5\cdot\square$ whose Richelot codomain satisfies $H_2 \equiv H_4 \equiv 0$ and $H_3^2 - 5H_1H_5 - 20H_0H_6 \equiv 0 \pmod{R_5}$ identically, yielding a closed-form $(a,b,t)\mapsto(a',b')$ step (1.79\,$\mu$s) and a 19-term birational backtracking involution $t_{\mathrm{back}} = 256\,\widetilde{Q}H_6/H_5^2$ (\texttt{+6M + 0I}). Deflating $R_5$ by $(t-t_{\mathrm{back}})$ and solving the quartic via Euler--Ferrari accelerates the full 2-bit superspecial Ramanujan graph walk over $\F_{p^2}$ by \textbf{266$\times$--349$\times$}: \textbf{12.00--14.78\,$\mu$s/step} (6.00--7.39\,$\mu$s/bit) at 128-bit $p$, and \textbf{33.13\,$\mu$s/step} (16.57\,$\mu$s/bit) at 256-bit quantum-secure $p = 2^{256}-617$.
+  \item \textbf{Lean~4 Formal Verification (71 Theorems, 6,351 Lines, Zero \texttt{sorry}) and Algebraic DLP Barriers:}
+  We machine-check 71 public theorems across 6 standalone Lean~4.36 files (zero Mathlib, zero \texttt{sorry}, zero \texttt{native\_decide}, standard axioms only), certifying the $n=5,7,9,11$ models, all 256 rank-1 minors and degree-12 quartic invariance of $M(k)$, the infinite order of $\phi$, the $\Phi_7$ preservation syzygy, the Richelot $(2,2)$ coordinate closure and $E\times E$ split rigidity, and key algebraic DLP barriers from our companion six-track cryptanalytic audit (Semaev 1D-slice Coppersmith ceiling, FMM/Williams/KLM non-lattice $m$-SUM bounds, Serre--Tate $p$-adic cohomology vanishing, affine-folding $\le 4D$ bound, multiplicative-character bound $O(s^{1/6}p^{-1/12})$, SLP root-concentrator reduction to Strassen $o(N^{1/4})$ factoring and Shub--Smale's $\tau$-conjecture, and GPU Pollard Kangaroo silicon ceilings).
+\end{enumerate}
+\end{abstract}
+
+\section{Introduction: One Mathematical Spine, Four Pillars}
+\label{sec:intro}
+
+Power-residue autocorrelations of division polynomials on elliptic curves over prime fields $\F_p$,
+\[
+  A_n(T) = \sum_{V \in E(\F_p)} \chi_n\big(c\,G_T(V)\big),
+\]
+sit at the exact intersection of \emph{cryptanalysis} and \emph{constructive algebraic geometry}.
+When investigated as a potential algebraic distinguisher for elliptic-curve discrete logarithms (ECDLP) and interval ECDLP (such as on \texttt{secp256k1}), these sums certify pseudorandomness rather than breaking the curve, while driving a systematic six-track barrier analysis across Semaev index calculus~\cite{Semaev04}, Serre--Tate $p$-adic lifts, higher-genus covers, weak interval oracles, straight-line programs (SLPs), and GPU Kangaroo hardware ceilings.
+
+Conversely, resolving the underlying Dickson quotient covers $w^n = c\,G_T(V)$ modulo $\iota(V,w) = ((n-2)T - V,\, \lambda(u-u_1)/w)$ produces remarkably sparse canonical families $X_{E,T}^{(n)}$ with real multiplication (RM) by $\OO_n^+ = \Z[2\cos(2\pi/n)]$.
+In this work, we unify all four resulting pillars on the same mathematical spine: (I)~explicit higher-genus RM geometry for $n = 5, 7, 9, 11$ and general odd $n$; (II)~classical constant-time Kummer cryptography (\texttt{Humbert254}) beating OpenSSL ARM64 \texttt{X25519}; (III)~post-quantum dimension-2 $(5,5)$- and $(2,2)$-isogeny hashing on $\HH_5^{\mathrm{ssp}}$; and (IV)~71 standalone Lean~4 formal proofs certifying both the constructive formulas and the algebraic DLP hardness barriers.
+
+\section{Higher-Genus Real-Multiplication Tower ($n = 5, 7, 9, 11$ and Odd $n$)}
+\label{sec:higher-genus}
+
+\subsection{Genus 2 ($n = 5$): Denominator-Free $\HH_5$ Model and Degree-1 Rational Chart}
+Eliminating denominators from the weight-$0$ invariants $(r, s) = (\psi_4/\psi_2^5, \psi_3^3/\psi_2^8)$ via $a = r/s$, $b = (r^2+r-s)/s^2$ gives the 5-term monic sextic family
+\begin{equation}
+  X_{a,b}: \quad Y_Z^2 = F_Z(Z) = Z^6 - 4Z^5 + 10a\,Z^3 - 4b\,Z + (5a^2 - 4b),
+\end{equation}
+with $\disc(F_6) = 2^{12} 5^5 s^2 (r-s)^4 \Delta_E^2$.
+The moduli map $(a, b) \dashrightarrow \HH_5$ has exact geometric degree $2$, carrying the birational involution
+\[
+  \tau_{\mathrm{mod}}(a, b) = \left(\frac{a f_0^2}{b^3},\; \frac{f_0^4}{b^5}\right), \qquad f_0 = 5a^2 - 4b,
+\]
+while $(t, s) = \big(b/a^2,\; t^3 a + (4t-5)^2/a\big)$ provides a degree-$1$ rational chart of $\HH_5$ over $\Q$.
+
+\subsection{Genus 3 ($n = 7$): Smooth Plane Quartic $Q_{E,T}$ and Explicit Cubic RM $\phi_7$}
+For $n = 7$, direct Riemann--Roch construction on $C \to E$ yields a 14-term smooth plane quartic $Q_{E,T}(Z_1, Z_2, Z_3) = 0$ over $\Q(a_2, a_4)$ with RM by $\OO_7^+ = \Z[\alpha]/(\alpha^3+\alpha^2-2\alpha-1)$, exact GKZ discriminant
+\begin{equation}
+  \Delta_{\mathrm{GKZ}}(Q_{E,T}) = 7^7 \cdot \Delta(E)^3 \cdot \psi_2(T)^{28} \cdot \psi_7(T)^5,
+\end{equation}
+exact geometric moduli degree $1$ (no hidden duality), and global exclusion of the Klein and Fermat quartics ($\tau_5$-ideal equals $\langle 1 \rangle$).
+
+\begin{theorem}[Explicit Geometric Cubic RM $\phi_7$ Directly on $Q_{E,T}$]
+\label{thm:phi7}
+Let $\alpha = 2\cos(2\pi/7)$ satisfy $\alpha^3 + \alpha^2 - 2\alpha - 1 = 0$, and let $(p_2, p_3, p_{4h}, p_5)$ denote the normalized division-polynomial parameters ($p_5 = p_2^4 p_{4h} - p_3^3$).
+\begin{enumerate}
+  \item The canonical basis $\langle Z_1, Z_2, Z_3 \rangle = H^0(Q_{E,T}, \Omega^1)$ is the exact simultaneous eigenbasis of $\phi_7^* = \pi_*\circ\sigma^*\circ\pi^*$, with diagonal action
+  \[
+    M_{\phi_7} = \operatorname{diag}(\alpha_1, \alpha_2, \alpha_3) = \operatorname{diag}(\alpha,\; \alpha^2-2,\; -\alpha^2-\alpha+1), \quad \det(M_{\phi_7}) = 1.
+  \]
+  \item Define the 9-term bidegree-$(2,1)$ polynomial (independent of the Dickson model and $f'(x_T)$):
+  \begin{align*}
+    \Phi_7(Z; W) &= p_2^2 p_3\big(\alpha Z_1^2 W_3 + (\alpha^2+\alpha-1) Z_1 Z_3 W_1\big) + p_3^2\big(\alpha^2 Z_1 Z_2 W_2 + (\alpha^2-1) Z_2^2 W_1\big) \\
+    &\quad + p_2^2 p_{4h}\big(-\alpha Z_2 Z_3 W_1 + (\alpha^2-1) Z_1 Z_3 W_2 - Z_1 Z_2 W_3\big) \\
+    &\quad + p_5\big(-Z_3^2 W_2 + (\alpha-1) Z_2 Z_3 W_3\big).
+  \end{align*}
+  Then $\Phi_7(Z; M_{\phi_7} Z) \equiv 0$ identically, and for every $P \in Q_{E,T}$, the line $L_P = \{\Phi_7(P;W)=0\}$ and conic $C_P = \{\Phi_7(W;P)=0\}$ intersect in the symmetric two-point divisor $\phi_7(P) = P' + P''$ on $Q_{E,T}$ ($\phi_7(O_0) = 2O_0$).
+  \item Over $\Z[\alpha, p_2^2, p_3, p_{4h}]/(\alpha^3+\alpha^2-2\alpha-1)$, there exist an explicit $\alpha$-independent quartic $A_1(Z)$ and a 31-monomial bidegree-$(2,3)$ polynomial $B_1(Z;W)$ satisfying the universal preservation syzygy
+  \begin{align*}
+    A_1(Z)\big(p_3 Q_{E,T}(W)\big) &- A_1(W)\big(p_3 Q_{E,T}(Z)\big) \\
+    &= B_1(Z;W)\Phi_7(Z;W) - B_1(W;Z)\Phi_7(W;Z).
+  \end{align*}
+\end{enumerate}
+\end{theorem}
+Theorem~\ref{thm:phi7} is machine-checked in \texttt{Phi7QuarticRM.lean} (10 theorems, zero \texttt{sorry}) and verified directly on $\Jac(Q_{E,T})(\F_p)$ over $p \in \{29, 43, 71\}$ (73/73 divisors satisfy $(\phi_7^3+\phi_7^2-2\phi_7-1)(P-O_0)=0$ via explicit principal rational functions; 75/75 Frobenius commutation checks).
+
+\subsection{Composite $n = 9$, Genus 5 ($n = 11$), and the Unified Odd-$n$ Theorem}
+\begin{theorem}[Unified Odd-$n$ Elliptic-Dickson RM Tower]
+\label{thm:odd-n}
+For odd $n = 2g+1 \ge 3$ and generic $(E, T)$ ($\Delta(E)\psi_2(T)\psi_n(T) \neq 0$):
+\begin{enumerate}
+  \item The normalization constants obey the universal law $c_n = -\psi_{n-1}(T)$, $\lambda_n = \psi_{n-1}(T)/\psi_{n-2}(T)$, $(-\psi_{n-1})^2\kappa_n = (\psi_{n-1}/\psi_{n-2})^n$ (verified for $n \in \{3,5,7,9,11,13\}$); the singular Dickson model has $p_a = g(2g-1)$ and $2g(g-1)$ nodes.
+  \item The direct Riemann--Roch differentials $\Omega_k = \big(G_T^{(k)}(V)/w_1^k - G_T^{(k)}((n-2)T-V)/w_2^k\big)\omega_E$ ($k = 1,\dots,g$) form a canonical basis on which $\phi_n^*$ acts strictly diagonally with eigenvalues $2\cos(2\pi k/n)$.
+  \item For every divisor $d \mid n$, the shift $W = V - (n/d - 1)T$ induces a canonical quotient map $X_{E,T}^{(n)} \twoheadrightarrow X_{E,(n/d)T}^{(d)}$ (in particular, for $n=9$ the genus-1 quotient is $X_{E,3T}^{(3)}$, not $X_{E,T}^{(3)}$, verified over $p = 19, 37, 73, 109$), yielding the isogeny decomposition
+  \[
+    \Jac(X_{E,T}^{(n)}) \sim \prod_{d \mid n,\, d > 1} A_{\mathrm{prim}}^{(d)}\big(E, (n/d)T\big), \qquad \dim A_{\mathrm{prim}}^{(d)} = \frac{\varphi(d)}{2}, \quad \mathrm{RM} = \Z[2\cos(2\pi/d)].
+  \]
+  For $n = 9$, $X_{E,T}^{(9)} = Q_2 \cap Q_3 \subset \PP^3$ splits off $A_{\mathrm{prim}}^{(9)}$ with cubic RM $\Z[\beta]/(\beta^3-3\beta+1)$ ($\disc = 81$). For $n = 11$, $X_{E,T}^{(11)} = Q_1 \cap Q_2 \cap Q_3 \subset \PP^4$ is a non-trigonal smooth complete intersection (Petri cubics full rank $15/15$; verified over $\F_{23}, \F_{67}$).
+\end{enumerate}
+\end{theorem}
+
+\section{Minimal Degree-3 Cubic Kummer RM and Classical Suite \texttt{Humbert254}}
+\label{sec:kummer}
+
+\subsection{Canonical Rank-1 Cubic Matrix $M(k)$ and Local Obstruction to Small Theta Constants}
+Because $\phi \in \OO_5$ ($\phi^2+\phi-1=0$) is a totally real unit of \emph{infinite order} ($\phi^n = (-1)^n(F_{n-1} - F_n\phi) \neq \pm 1$ for all $n \ge 1$), $(\phi^*\Theta)\cdot\Theta = 3$ and $\phi$ descends to a canonical rank-$1$ $4\times 4$ matrix $M(k)$ of cubic ($d = 3 < \deg[2] = 4$) integer polynomials on the Cassels--Flynn Kummer surface $\KK_{a,b} \subset \PP^3$:
+\[
+  M_{ij}(k) = \lambda(k)\,(\phi^{-1}(k))_i\,(\phi(k))_j, \qquad M(k)^T = \sigma(M(k)).
+\]
+Row~0 has 30 monomials (\texttt{[5,7,6,12]}), evaluating $\phi(k)$ in $12\mathbf{M}+4\mathbf{S}+21\mathbf{M}_c+0\mathbf{I}$ ($101.0$\,ns on M4 Pro) and simultaneously $(\phi(k), \phi^{-1}(k))$ in $61$ ops, giving $Q=\phi(P)$, $P+Q=\phi^{-1}(P)$, $P-Q=\phi^2(P)$ directly on $\KK$ with zero square roots and zero Jacobian lifts.
+
+\begin{proposition}[Local Obstruction to BCHL-Style Tiny Theta Constants on $\HH_5$]
+Exhaustive enumeration over $\PP^3(\F_p)$ proves that the smooth fast-Kummer locus $\HH_5(2,4)^{\mathrm{sm}}(\F_p)$ is strictly empty for $p \in \{11, 13, 29, 41\}$ ($11\cdot 13\cdot 29\cdot 41 = 170{,}027$), and an exhaustive Rust scan of $24{,}374{,}496$ primitive integer tuples $(a_0,b_0,c_0,d_0)\in[-100,100]^4$ finds zero smooth solutions. Thus any $\Q$-rational fast-Kummer point on $\HH_5$ has simultaneous bad reduction at $\{11,13,29,41\}$, ruling out tiny-integer theta constants like BCHL's $(11,-22,-19,-3)$~\cite{BCHL13}.
+\end{proposition}
+
+\subsection{Certified Twist-Secure Curve \texttt{Humbert254} and Constant-Time Rust Benchmarks}
+Using van Wamelen's $C_4$ quartic CM field $K = \Q[x]/(x^4 + 65x^2 + 845)$~\cite{vanWamelen99} ($D_K = 5^3\cdot 13^2$, $\mu(K) = \{\pm 1\} \implies \Aut(X) = \{\pm 1\}$, zero extra automorphisms), we recover the exact rational parameters $(a, b) = (247/250,\; 84669/100000)$ inside $X_{a,b}$ and scan 127-bit Crandall primes $p = 2^{127} - c \equiv \pm 1 \pmod 5$ via exact $4\times 4$ LLL on $\mathfrak{P}\sigma(\mathfrak{P}) \subset \OO_K$ to certify \texttt{Humbert254}:
+\begin{itemize}
+  \item \textbf{Field:} $p = 2^{127} - 14{,}420{,}319$ (\texttt{0x7fffffffffffffffffffffffff23f6a1}, $p\equiv 4\pmod 5$, $p\equiv 1\pmod 4$).
+  \item \textbf{Exact Orders (minimal cofactor $h=h'=16$):} $N = 16\cdot q$ ($q$ verified 251-bit prime) and quadratic twist $N' = 16\cdot q'$ ($q'$ verified 250-bit prime); embedding degrees $> 200$; \textbf{125.0-bit generic Pollard-$\rho$ security on both curve and twist} with zero finite-automorphism loss.
+  \item \textbf{GLV Lattice:} nearly orthogonal Babai basis yielding $\le 125$-bit signed half-scalars (124-bit typical).
+\end{itemize}
+
+Implemented in zero-dependency, strictly constant-time Rust (\texttt{research/humbert254/rust/}, semi-reduced \texttt{Fp127} in $[0,2^{127})$, branchless 4-state 2D GLV ladder at uniform 39 ops/bit, Renes--Smith~\cite{RS17} biquadratic qDSA verification $R_i^2 B_{jj} + R_j^2 B_{ii} = R_i R_j B_{ij}$ with zero inversions), live Apple M4 Pro benchmarks (\texttt{RUSTFLAGS="-C target-cpu=native"}) yield Table~\ref{tab:classical-bench}.
+
+\begin{table}[ht]
+\centering
+\caption{Certified \texttt{Humbert254} Constant-Time Rust Benchmarks on Apple M4 Pro vs.\ OpenSSL ARM64 Assembly \texttt{X25519}.}
+\label{tab:classical-bench}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Operation (Apple M4 Pro, \texttt{--release}) & Wall-Clock & Throughput & vs.\ OpenSSL \texttt{X25519} \\
+\midrule
+OpenSSL ARM64 asm \texttt{ecdhx25519} (baseline) & 17.99\,$\mu$s & 55,586 op/s & $1.00\times$ \\
+\texttt{Humbert254} 1D 251-bit Var-Base CT & 16.63\,$\mu$s & 60,132 op/s & $1.08\times$ faster \\
+\textbf{\texttt{Humbert254} 2D GLV 125-bit Fixed CT} & \textbf{14.52\,$\mu$s} & \textbf{68,865 op/s} & \textbf{$1.24\times$ faster} \\
+\textbf{\texttt{Humbert254} 2D GLV 125-bit Var CT} & \textbf{15.97\,$\mu$s} & \textbf{62,614 op/s} & \textbf{$1.13\times$ faster} \\
+\texttt{X-Humbert254} DH (full 32B API + SHA-256) & 23.32\,$\mu$s & 42,888 op/s & --- \\
+\texttt{qDSA-Humbert254} Sign (64B, Kummer-only) & 20.42\,$\mu$s & 48,983 op/s & --- \\
+\texttt{qDSA-Humbert254} Verify (64B, Kummer-only) & 44.70\,$\mu$s & 22,370 op/s & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Post-Quantum Dimension-2 Isogenies on $\HH_5$}
+\label{sec:pqc}
+
+On the same sparse family $X_{a,b} \in \HH_5$:
+\begin{enumerate}
+  \item \textbf{Ultra-fast $(5,5)$-isogeny $\psi_5 = \sqrt{5} = 2\phi + 1$:} $\psi_5(P) = \mathrm{DADD}(\phi^{-1}(P),\phi(P),P)$ is $\Q(a,b)$-rational of minimal projective degree $d=5$ and evaluates in \textbf{407--426\,ns} on Apple M4 Pro (pre-normalized $P$, 0 inversions; 1.38--1.45\,$\mu$s standalone).
+  \item \textbf{Closed-Form 5-Regular $(2,2)$-Isogeny Correspondence $T_2 : \HH_5 \rightrightarrows \HH_5$:}
+  Among the 15 Richelot kernels, exactly 5 are $\phi$-stable, parameterized by the 11-term depressed quintic resolvent
+  \[
+    R_5(t; a, b) = t^5 - 40a\,t^3 - 160(2a^2-b)\,t^2 - 80(11a^2+4ab-12b)\,t - 128(10a^2-5ab+4b^2-8b) = 0,
+  \]
+  with $\disc_t(R_5) = 2^{32} 5^5 (5a-4b-1)^2 \Delta_E(a,b)^2 = 5\cdot\square$. Its symmetric Richelot codomain $H_t(Z) = \sum_{j=0}^6 H_j Z^j$ satisfies identically over $\Z[a,b,t]$:
+  \[
+    H_2 \equiv 0, \qquad H_4 \equiv 0, \qquad H_3^2 - 5 H_1 H_5 - 20 H_0 H_6 \equiv 0 \pmod{R_5(t;a,b)},
+  \]
+  yielding closed-form $(a', b') = (-32H_3H_6^2/(5H_5^3),\; 256H_1H_6^4/H_5^5)$ (1.79\,$\mu$s over $\F_{p^2}$) and a 19-term closed-form birational backtracking involution $t_{\mathrm{back}} = 256\,\widetilde{Q}H_6/H_5^2$ (\texttt{+6M + 0I}).
+  \item \textbf{Ferrari Quartic Acceleration (266$\times$--349$\times$) and Superspecial Ramanujan Graph:}
+  Deflating $R_5$ by $(t - t_{\mathrm{back}})$ and solving the quartic via Euler--Ferrari (1 inversion-free Frobenius-factored \texttt{cbrt} + 3 \texttt{sqrt}s in $\F_{p^2}$) accelerates a full 2-bit non-backtracking step on the 5-regular Ramanujan superspecial graph $\mathcal{G}_2(\HH_5^{\mathrm{ssp}}, p)$ ($|V| = p^2/120 + O(p)$, 13/13 primes $p=13..61$ connected with $\lambda_2 \le 4.0$, diagonal split rigidity $E_1 \cong E_2$) from $4.19$\,ms (Cantor--Zassenhaus) to \textbf{12.00--14.78\,$\mu$s/step} (\textbf{6.00--7.39\,$\mu$s/bit}) over 128-bit $p$, and \textbf{33.13\,$\mu$s/step} (\textbf{16.57\,$\mu$s/bit}) over quantum-128-bit $p = 2^{256}-617$ (noting honestly that quantum Costello--Smith~\cite{CS20} hits the diagonal $E\times E$ in $O(p^{1/2})$, requiring 256-bit $p$ and an oblivious start vertex outside special curves like $X_{1,3/2}$, which is $(2,2)$-isogenous to $Y^2=Z^5-1$ at $t=-4$).
+\end{enumerate}
+
+\section{Machine-Checked Formal Verification in Lean~4.36}
+\label{sec:lean}
+
+Every algebraic core of Sections~\ref{sec:higher-genus}--\ref{sec:barriers} is formally verified in standalone Lean~4.36 (zero Mathlib, zero \texttt{sorry}, zero \texttt{native\_decide}, zero warnings, standard axioms \texttt{[propext, Classical.choice, Quot.sound]} only), totaling \textbf{71 public theorems across 6,351 lines} (Table~\ref{tab:lean}).
+
+\begin{table}[ht]
+\centering\small
+\caption{Standalone Lean~4.36 Verification Suite (All 6 Files Inside \texttt{research/humbert254/}).}
+\label{tab:lean}
+\begin{tabular}{@{}lrrp{7.8cm}@{}}
+\toprule
+Lean~4 File & Lines & Thms & Verified Content \\
+\midrule
+\texttt{EllipticDicksonModuli.lean} & 630 & 14 & $n=5,7$ models, $\disc(F_6)$, $\tau_{\mathrm{mod}}$, TTV, $n=7$ quartic/RM \\
+\texttt{KummerRM5Endomorphism.lean} & 2,588 & 11 & $M^T=\sigma(M)$, all 256 rank-1 minors, deg-12 $K(M_0)=Q\cdot K$, $\phi^n\neq\pm 1$ \\
+\texttt{DLPBarriers.lean} & 1,216 & 15 & Semaev ceiling, $p$-adic vanishing/coboundary, folding $\le 4D$, FMM, KLM \\
+\texttt{Phi7QuarticRM.lean} & 438 & 10 & 9-term $\Phi_7$, deg-$(4,4)$ syzygy, eigenmatrix, $n=9$ \& $n=11$ RM \\
+\texttt{H5RichelotPQC.lean} & 790 & 9 & $\psi_5^2=5$, $\disc_t(R_5)=5\cdot\square$, $H_2,H_4,H_3^2-5H_1H_5-20H_0H_6\equiv 0$, $E\times E$ \\
+\texttt{Humbert5Isogenies.lean} & 689 & 12 & $\mathcal{D}_{\mathrm{split}}$ B\'ezout eliminant, $\tau_{\mathrm{mod}}$ iso, $X_{1,3/2}\xrightarrow{(2,2)} (Y^2=Z^5-1)$ \\
+\midrule
+\textbf{Total} & \textbf{6,351} & \textbf{71} & \textbf{Exit 0, 0 \texttt{sorry}, 0 warnings, standard axioms only} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Cryptanalytic and Complexity-Theoretic Hardness Barriers}
+\label{sec:barriers}
+
+To certify the classical hardness of prime-field elliptic and genus-2 discrete logarithms, we synthesize our six-track obstruction framework (originally audited against interval ECDLP on \texttt{secp256k1} and directly governing \texttt{Humbert254}):
+
+\begin{theorem}[Semaev $F_{m+1}$ Coppersmith Ceiling and Non-Lattice $m$-SUM Barriers]
+For Semaev's $(m+1)$-st summation polynomial $F_{m+1}$ over $\F_p$~\cite{Semaev04}, $\mathcal{N}(f_R) = [0,2^{m-1}]^m$ and $\mathcal{N}(\tilde{f}_R) = \Delta_m(2^{m-1})$. By the 1D-slice theorem, for any shift set $S$, the global Coppersmith ceiling is $\gamma_{\mathrm{sym}}^{\max}(m) = \frac{2}{(m+1)2^{m-1}} < 1$ ($\forall m\ge 2$; $20\times$ deficit at $m=4$, $256\times$--$576\times$ at $m=7,8$). Non-lattice $m$-SUM evaluations over bases of size $B \approx p^{1/m}$ face: (i)~an unconditional FMM I/O bound $\Omega((Bp)^{2/3}) \gg \sqrt{p}$ even at $\omega=2$; (ii)~$\mathrm{TC}^0$-completeness blocking Williams's polynomial method; (iii)~Pl\"unnecke--Ruzsa / sum-product / B\'ezout dichotomies; and (iv)~an equality-tree depth lower bound $\ge \binom{B}{k}$ over $\F_p$ (closing KLM).
+\end{theorem}
+
+\begin{theorem}[Universal $p$-adic Cohomology Obstruction on the Serre--Tate Lift]
+For an ordinary prime-order curve $E(\F_p)\cong C_n$ ($\gcd(n,p)=1$), $\Hom(C_n, M) = H^i(C_n, M) = 0$ for every torsion-free $\Z_p$-module $M$, annihilating all $p$-adic homomorphisms ($\log_p$, Buium's $\psi_r$, $\int\omega$, $h_p$, $\Q_p$-pairings) on $\widetilde{E}(\Z_p)[n]$. Non-zero coboundaries satisfy $F(kG) = kF(G) + \sum_{j=1}^{k-1}\delta(jG,G)$; on \texttt{secp256k1}, $E_2 = 0$ and $\int_{\mathcal{O}}^{\mathrm{reg}\,\widetilde{P}}\eta \bmod p = Z(P)$ equals the modular quasilogarithm.
+\end{theorem}
+
+\begin{theorem}[Weak Oracles, Affine Folding, and the SLP Root-Concentrator Dichotomy]
+(1)~On a prime-order curve $E(\F_p)$, any rational $h \in \F_p(x)$ of degree $D < n/2$ glues at most $4D$ pairs under $\pi(j)=\pm j+M$ ($M\not\equiv 0\pmod n$).
+(2)~Any low-complexity observable has correlation $\le O(s^{1/6}p^{-1/12})$ with non-trivial multiplicative characters of $(\Z/n\Z)^\times$; paired with Weil--Deligne ($W\gg p^{2/3}$) and second-moment bounds ($W\ll p$), this closes weakly biased interval oracles across all $W$. For elliptic Legendre sequences ($n=2$), pairing via doubling sharpens $2k$-shift correlations to $2k\sqrt{p}+2k$ ($4\times$ sharper than M\'erai~\cite{Merai17}).
+(3)~Under GRH, over a freely chosen huge prime $\log_2 p = O((\ln W)^{3.2}/\ln\ln W)$, $x^{(p-1)/r}-1$ concentrates $B$-smooth integers in $[1,W)$ to give $K_0 \approx W^{0.545}$ and $\widetilde{O}(W^{0.455})$ search; conversely, any \emph{universal} ($\Q(x)$) one-sided SLP concentrator breaks Strassen's $o(N^{1/4})$ factoring barrier~\cite{Strassen77} and refutes Shub--Smale's $\tau$-conjecture~\cite{SS95} when $T = W^{o(1)}$.
+\end{theorem}
+
+\begin{remark}[GPU Silicon Ceilings and \texttt{Humbert254} Security]
+Hardware analysis of \texttt{RCKangaroo v4.0} ($K \approx 1.15$ vs.\ the low-memory generic floor $0.886$, $\approx 92\%$ of RTX~4090/5090 \texttt{IMAD} throughput) shows GPU collision speedups are capped at $1.15\times$--$1.42\times$. Because $\phi\in\OO_5$ has infinite order (formally proved in Lean~4) and $\Aut(X_{a,b}) = \{\pm 1\}$, \texttt{Humbert254} avoids \texttt{secp256k1}'s $\sqrt{6}$ automorphism loss and preserves full 125.0-bit generic security on both curve and twist.
+\end{remark}
+
+\section{Conclusion}
+We have demonstrated how a single algebraic-geometric construction---the elliptic-Dickson RM tower $X_{E,T}^{(n)}$---simultaneously delivers: (i)~explicit higher-genus RM geometry ($n=5,7,9,11$ and general odd $n$), (ii)~a certified constant-time genus-2 cryptographic suite \texttt{Humbert254} faster than OpenSSL ARM64 \texttt{X25519}, (iii)~a 266$\times$--349$\times$ Ferrari-accelerated post-quantum $(2,2)$/$(5,5)$ isogeny engine on $\HH_5^{\mathrm{ssp}}$, and (iv)~71 machine-checked Lean~4.36 theorems uniting constructive arithmetic with provable DLP hardness barriers.
+
+\begin{thebibliography}{99}
+\bibitem{BCHL13} J.~W.~Bos, C.~Costello, H.~Hisil, and K.~Lauter, \emph{Fast cryptography in genus 2}, EUROCRYPT 2013, LNCS 7881, pp.~194--210.
+\bibitem{CS20} C.~Costello and B.~Smith, \emph{The supersingular isogeny problem in genus 2 and beyond}, PQCrypto 2020, LNCS 12100, pp.~151--168.
+\bibitem{Gaudry07} P.~Gaudry, \emph{Fast genus 2 arithmetic based on theta functions}, J.\ Math.\ Cryptol.\ 1 (2007), 243--265.
+\bibitem{GKS11} P.~Gaudry, D.~Kohel, and B.~Smith, \emph{Counting points on genus 2 curves with real multiplication}, ASIACRYPT 2011, LNCS 7073, pp.~504--519.
+\bibitem{Merai17} L.~M\'erai, \emph{On the elliptic curve power generator}, Unif.\ Distrib.\ Theory 12 (2017), 59--76.
+\bibitem{RS17} J.~Renes and B.~Smith, \emph{qDSA: Small and secure digital signatures with curve-based Diffie--Hellman key pairs}, ASIACRYPT 2017, LNCS 10625, pp.~273--302.
+\bibitem{Semaev04} I.~Semaev, \emph{Summation polynomials and the discrete logarithm problem on elliptic curves}, IACR ePrint 2004/031.
+\bibitem{SS95} M.~Shub and S.~Smale, \emph{On the intractability of Hilbert's Nullstellensatz and an algebraic version of ``$\mathrm{NP}\neq\mathrm{P}$?''}, Duke Math.\ J.\ 81 (1995), 47--54.
+\bibitem{Strassen77} V.~Strassen, \emph{Einige Resultate \"uber Berechnungskomplexit\"at}, Jber.\ Deutsch.\ Math.-Verein.\ 78 (1977), 1--8.
+\bibitem{vanWamelen99} P.~van Wamelen, \emph{Examples of genus two CM curves defined over the rationals}, Math.\ Comp.\ 68 (1999), 307--320.
+\end{thebibliography}
+
+\end{document}

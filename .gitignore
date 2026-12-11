@@ -1,0 +1,11 @@
+target/
+**/target/
+__pycache__/
+**/__pycache__/
+*.pyc
+.DS_Store
+*.aux
+*.log
+*.out
+*.xdv
+paper/page*.png

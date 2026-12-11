@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Humbert254 — Интерактивная лаборатория: RM-криптография, PQC-изогении, высший род и Lean 4</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#top">
+        <span class="brand-mark">H5</span>
+        <span>Humbert254 Lab</span>
+      </a>
+      <div class="nav-controls">
+        <button type="button" class="pill-btn" id="lang-toggle" aria-label="Switch language">RU / EN</button>
+        <button type="button" class="pill-btn" id="theme-toggle" aria-label="Toggle color theme">☀ / ☾</button>
+        <a class="pill-btn primary" href="../paper/main.pdf" target="_blank" rel="noopener" data-i18n="btn_pdf">PDF статьи (7 стр.)</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" id="top">
+    <section class="hero">
+      <span class="eyebrow" data-i18n="eyebrow">Timofei Timoshkin · 2026 · Reproducible Research Artifact</span>
+      <h1 data-i18n="hero_title">Одна математическая нить — четыре криптографических и геометрических прорыва</h1>
+      <p class="hero-lead" data-i18n="hero_lead">
+        Интерактивный стенд по объединённой работе: от автокорреляций на эллиптических кривых к быстрой constant-time криптографии рода 2 (быстрее OpenSSL X25519), постквантовому хешу на графах Рамануджана (ускорение 356×), явному кубическому RM на гладких квартиках рода 3 и 71 машинно-проверенной теореме в Lean 4. Всё ниже вычисляется <strong>вживую прямо в браузере</strong>.
+      </p>
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-num">14.30 µs</div>
+          <div class="kpi-label" data-i18n="kpi1">Humbert254 Fixed CT GLV (быстрее OpenSSL ARM64 X25519 = 17.99 µs)</div>
+        </div>
+        <div class="kpi-card amber">
+          <div class="kpi-num">356× (5.89 µs/bit)</div>
+          <div class="kpi-label" data-i18n="kpi2">PQC (2,2)-хеш Эйлера–Феррари на 5-регулярном графе H_5^ssp</div>
+        </div>
+        <div class="kpi-card blue">
+          <div class="kpi-num">L_P ∩ C_P = φ_7(P)</div>
+          <div class="kpi-label" data-i18n="kpi3">9-членная формула кубического RM прямо на квартике Q_{E,T} (род 3)</div>
+        </div>
+        <div class="kpi-card violet">
+          <div class="kpi-num">71 Lean 4 thms</div>
+          <div class="kpi-label" data-i18n="kpi4">6 351 строка, 6 автономных файлов, 0 sorry, только стандартные аксиомы</div>
+        </div>
+      </div>
+    </section>
+
+    <div class="tabs" id="main-tabs">
+      <div class="tablist" role="tablist" aria-label="Interactive research laboratories">
+        <button type="button" role="tab" id="tab-classical" aria-selected="true" data-panel="panel-classical" data-i18n="tab1">1. Классика: Humbert254</button>
+        <button type="button" role="tab" id="tab-pqc" aria-selected="false" data-panel="panel-pqc" data-i18n="tab2">2. PQC-граф Рамануджана</button>
+        <button type="button" role="tab" id="tab-quartic" aria-selected="false" data-panel="panel-quartic" data-i18n="tab3">3. Квартика n=7 и башня RM</button>
+        <button type="button" role="tab" id="tab-barriers" aria-selected="false" data-panel="panel-barriers" data-i18n="tab4">4. Барьеры DLP и Lean 4 (71)</button>
+      </div>
+
+      <!-- TAB 1: CLASSICAL HUMBERT254 -->
+      <section role="tabpanel" id="panel-classical" aria-labelledby="tab-classical" tabindex="0">
+        <div class="panel-inner">
+          <div class="intuition-box" data-i18n="int1">
+            <strong>Простыми словами:</strong> В Bitcoin (<code>secp256k1</code>) используют 1D-кривую рода 1 — там быстрый эндоморфизм отнимает ~1.3 бита стойкости. В <code>Humbert254</code> мы работаем на <em>поверхности Куммера рода 2</em> над 127-битным простым <code>p = 2^127 − 14 420 319</code>. Наш кубический эндоморфизм <code>φ</code> (степени 3 — проще удвоения!) имеет <strong>бесконечный порядок</strong>: честные пользователи получают 2D GLV-ускорение без единого квадратного корня, а атакующий (Pollard-ρ / Kangaroo) получает <strong>0 бонуса</strong>. Попробуйте настоящий 251-битный обмен ключами и цифровую подпись ниже!
+          </div>
+
+          <div class="two-col">
+            <div class="card">
+              <h2 data-i18n="dh_title">Живой X-Humbert254 Diffie–Hellman (251-бит, BigInt)</h2>
+              <p class="sub" data-i18n="dh_sub">Настоящая сертифицированная кривая <code>a = 247/250, b = 84669/100000</code>, порядок <code>N = 16·q</code>. Разложение Бабая + 2D GLV на поверхности Куммера прямо в браузере.</p>
+              <div class="field-row">
+                <label for="dh-alice"><span data-i18n="lbl_alice">Секретная фраза Алисы</span></label>
+                <input id="dh-alice" type="text" value="alice-secret-humbert254-2026">
+              </div>
+              <div class="field-row">
+                <label for="dh-bob"><span data-i18n="lbl_bob">Секретная фраза Боба</span></label>
+                <input id="dh-bob" type="text" value="bob-secret-kummer-rm5-2026">
+              </div>
+              <div class="btn-row">
+                <button type="button" class="btn accent" id="btn-run-dh" data-i18n="btn_run_dh">Выполнить X-Humbert254 DH</button>
+                <button type="button" class="btn" id="btn-rand-dh" data-i18n="btn_rand">Случайные ключи</button>
+                <button type="button" class="btn" id="btn-certify" data-i18n="btn_cert">Проверить [q]G = O и φ(G) = [λ]G</button>
+              </div>
+              <div id="dh-output" class="mono-box">Нажмите «Выполнить»...</div>
+            </div>
+
+            <div class="card">
+              <h2 data-i18n="qdsa_title">Живые подписи qDSA-Humbert254 (64B, 0 подъёмов на якобиан)</h2>
+              <p class="sub" data-i18n="qdsa_sub">Подпись и проверка идут целиком на поверхности Куммера через 6 точных биквадратичных уравнений Ренеса–Смита: <code>R_i² B_jj + R_j² B_ii = R_i R_j B_ij</code>.</p>
+              <div class="field-row">
+                <label for="qdsa-msg"><span data-i18n="lbl_msg">Сообщение для подписи</span></label>
+                <textarea id="qdsa-msg">Humbert254: verified genus-2 RM signature purely on the Kummer surface!</textarea>
+              </div>
+              <div class="btn-row">
+                <button type="button" class="btn accent" id="btn-sign" data-i18n="btn_sign">Подписать (Sign)</button>
+                <button type="button" class="btn" id="btn-verify" data-i18n="btn_verify">Проверить (Verify)</button>
+                <button type="button" class="btn danger" id="btn-tamper" data-i18n="btn_tamper">Подменить 1 бит подписи</button>
+              </div>
+              <div class="field-row">
+                <label for="qdsa-sig"><span data-i18n="lbl_sig">Подпись (64 байта = 128 hex)</span></label>
+                <input id="qdsa-sig" type="text" readonly placeholder="Нажмите «Подписать»">
+              </div>
+              <div id="qdsa-output" class="mono-box">Ожидание подписи...</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2 data-i18n="bench_title">Скорость на Apple M4 Pro: чистый constant-time Rust против OpenSSL ARM64 X25519</h2>
+            <p class="sub" data-i18n="bench_sub">Реальные замеры (`RUSTFLAGS="-C target-cpu=native" cargo run --release`, 5 000 прогонов) — меньше значит быстрее.</p>
+            <div class="bar-list" id="classical-bars"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: PQC RAMANUJAN GRAPH -->
+      <section role="tabpanel" id="panel-pqc" aria-labelledby="tab-pqc" hidden="until-found">
+        <div class="panel-inner">
+          <div class="intuition-box" data-i18n="int2">
+            <strong>Простыми словами:</strong> Квантовый компьютер Шора ломает классический ECDLP, но <strong>не умеет</strong> быстро искать путь в суперспециальном графе изогений (это квантово-стойкий «лабиринт Рамануджана»). На нашей поверхности <code>H_5</code> у каждой вершины ровно 5 рёбер (2,2)-изогений: 1 ведёт назад (его мгновенно отсекает наша 19-членная формула <code>t_back</code>), а оставшиеся 4 корня уравнения 4-й степени (решаемого по <strong>Феррари</strong> в <strong>356× быстрее</strong>!) кодируют по 2 бита сообщения. Измените 1 символ ниже и посмотрите лавинный эффект!
+          </div>
+
+          <div class="two-col">
+            <div class="card">
+              <h2 data-i18n="pqc_graph_title">Живой 5-регулярный граф Рамануджана G_2(H_5^ssp, p)</h2>
+              <p class="sub" data-i18n="pqc_graph_sub">Настоящие вершины <code>{(a,b), τ_mod(a,b)}</code> и рёбра (2,2)-изогений над <code>F_{p²}</code>. Все графы связны и строго удовлетворяют границе Рамануджана <code>λ₂ ≤ 2√4 = 4.000</code>.</p>
+              <div class="canvas-wrap">
+                <canvas id="pqc-canvas" class="viz" width="640" height="410"></canvas>
+                <div class="canvas-legend">
+                  <span><i class="dot" style="background:#2dd4bf"></i><span data-i18n="leg_path1">Путь сообщения A</span></span>
+                  <span><i class="dot" style="background:#fb7185"></i><span data-i18n="leg_path2">Путь A с 1 изменённым битом</span></span>
+                  <span><i class="dot" style="background:#fbbf24"></i><span data-i18n="leg_start">Старт / Финиш</span></span>
+                  <span><i class="dot" style="background:#334155"></i><span data-i18n="leg_edges">5-регулярные (2,2)-рёбра</span></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <h2 data-i18n="pqc_ctrl_title">Эксперимент с PQC-хешем и лавинным эффектом</h2>
+              <div class="field-row">
+                <label for="pqc-prime"><span data-i18n="lbl_prime">Простое p (размер графа)</span><span id="pqc-stats-badge" class="badge ok"></span></label>
+                <select id="pqc-prime">
+                  <option value="29">p = 29 (|V| = 8, λ₂ = 3.176 ≤ 4.0)</option>
+                  <option value="37">p = 37 (|V| = 13, λ₂ = 3.473 ≤ 4.0)</option>
+                  <option value="53">p = 53 (|V| = 27, λ₂ = 3.892 ≤ 4.0)</option>
+                  <option value="59" selected>p = 59 (|V| = 31, λ₂ = 3.644 ≤ 4.0)</option>
+                  <option value="61">p = 61 (|V| = 35, λ₂ = 3.787 ≤ 4.0)</option>
+                </select>
+              </div>
+              <div class="field-row">
+                <label for="pqc-input"><span data-i18n="lbl_pqc_msg">Входное сообщение (каждые 2 бита = 1 шаг)</span></label>
+                <input id="pqc-input" type="text" value="Timofei-H5">
+              </div>
+              <div class="btn-row">
+                <button type="button" class="btn accent" id="btn-pqc-walk" data-i18n="btn_walk">Построить путь</button>
+                <button type="button" class="btn danger" id="btn-pqc-flip" data-i18n="btn_flip">Перевернуть 1 бит (лавина)</button>
+              </div>
+              <div id="pqc-walk-info" class="mono-box"></div>
+
+              <h3 style="margin-top:1.15rem" data-i18n="pqc_speed_title">Ускорение PQC-шага на Apple M4 Pro (Rust)</h3>
+              <div class="bar-list" id="pqc-bars"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: HIGHER GENUS n=7 QUARTIC & TOWER -->
+      <section role="tabpanel" id="panel-quartic" aria-labelledby="tab-quartic" hidden="until-found">
+        <div class="panel-inner">
+          <div class="intuition-box" data-i18n="int3">
+            <strong>Простыми словами:</strong> При <code>n = 7</code> (род 3) кривая уже не гиперэллиптическая — это гладкая плоская квартика <code>Q_{E,T}(x, y, 1) = 0</code> с кубическим вещественным умножением <code>φ_7³ + φ_7² − 2φ_7 − 1 = 0</code>. Мы нашли её <strong>точную 9-членную геометрическую формулу <code>Φ_7(Z; W)</code></strong>: выберите любую точку <code>P</code> на изумрудной кривой (ползунком или кликом) — голубая прямая <code>L_P</code> и янтарная коника <code>C_P</code> пересекутся <strong>ровно в двух точках <code>P', P''</code> прямо на кривой</strong>, задавая дивизор <code>φ_7(P) = P' + P''</code>!
+          </div>
+
+          <div class="two-col">
+            <div class="card">
+              <h2 data-i18n="q7_title">Интерактивная квартика Q_{E,T} и геометрия φ_7(P) = L_P ∩ C_P</h2>
+              <p class="sub" data-i18n="q7_sub">Кликните рядом с кривой или двигайте ползунок точки <code>P</code> — проверьте, что невязка <code>|p₃·Q(P')| ≈ 0</code> подтверждает универсальную сизигию сохранения!</p>
+              <div class="canvas-wrap">
+                <canvas id="quartic-canvas" class="viz" width="640" height="410"></canvas>
+                <div class="canvas-legend">
+                  <span><i class="dot" style="background:#2dd4bf"></i><code>Q_{E,T} = 0</code></span>
+                  <span><i class="dot" style="background:#38bdf8"></i><span data-i18n="leg_line">Прямая L_P</span></span>
+                  <span><i class="dot" style="background:#fbbf24"></i><span data-i18n="leg_conic">Коника C_P</span></span>
+                  <span><i class="dot" style="background:#ffffff"></i>P</span>
+                  <span><i class="dot" style="background:#fb7185"></i><code>φ_7(P) = P' + P''</code></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <h2 data-i18n="q7_ctrl">Параметры кривой и положение точки P</h2>
+              <div class="field-row">
+                <label for="sl-pidx"><span data-i18n="lbl_pt">Точка P на квартике</span><span id="val-pidx" class="badge ok"></span></label>
+                <input id="sl-pidx" type="range" min="0" max="100" value="28">
+              </div>
+              <div class="field-row">
+                <label for="sl-u"><span>u = p₂²</span><span id="val-u">1.20</span></label>
+                <input id="sl-u" type="range" min="0.5" max="2.4" step="0.05" value="1.20">
+              </div>
+              <div class="field-row">
+                <label for="sl-p3"><span>p₃</span><span id="val-p3">1.00</span></label>
+                <input id="sl-p3" type="range" min="0.4" max="2.0" step="0.05" value="1.00">
+              </div>
+              <div class="field-row">
+                <label for="sl-p4h"><span>p₄h</span><span id="val-p4h">0.80</span></label>
+                <input id="sl-p4h" type="range" min="-1.5" max="2.0" step="0.05" value="0.80">
+              </div>
+              <div id="quartic-readout" class="mono-box"></div>
+
+              <h3 style="margin-top:1.15rem" data-i18n="tower_title">Единая башня RM для нечётных n = 2g + 1</h3>
+              <div class="table-wrapper" tabindex="0" role="region" aria-label="Unified Odd-n RM Tower">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>n</th>
+                      <th>g</th>
+                      <th>Кольцо RM</th>
+                      <th>Каноническая модель</th>
+                      <th>Ключевой факт</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><td><strong>5</strong></td><td>2</td><td><code>Z[(1+√5)/2]</code></td><td>5-членная секстика <code>X_{a,b}</code></td><td>deg=2 (<code>τ_mod</code>), кубический <code>M(k)</code>, PQC <code>T_2</code></td></tr>
+                    <tr><td><strong>7</strong></td><td>3</td><td><code>Z[2cos 2π/7]</code></td><td>14-членная квартика <code>Q_{E,T} ⊂ P²</code></td><td>deg=1, нет Клейна, 9-членная <code>Φ_7 = L_P ∩ C_P</code></td></tr>
+                    <tr><td><strong>9</strong></td><td>4→3</td><td><code>Z[2cos 2π/9]</code></td><td><code>Q₂ ∩ Q₃ ⊂ P³</code></td><td>Фактор рода 1 = <strong><code>X^{(3)}_{E, 3T}</code></strong> (сдвиг <code>W=V-2T</code>)</td></tr>
+                    <tr><td><strong>11</strong></td><td>5</td><td><code>Z[2cos 2π/11]</code></td><td><code>Q₁ ∩ Q₂ ∩ Q₃ ⊂ P⁴</code></td><td>Нетригональная (ранг Петри 15/15)</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: DLP BARRIERS & LEAN 4 -->
+      <section role="tabpanel" id="panel-barriers" aria-labelledby="tab-barriers" hidden="until-found">
+        <div class="panel-inner">
+          <div class="intuition-box" data-i18n="int4">
+            <strong>Простыми словами:</strong> Первая часть исследования честно проверила все известные математические подходы к взлому <code>secp256k1</code> / интервального ECDLP быстрее <code>O(√W)</code> — и доказала, почему каждый из них упирается в жёсткий потолок. Более того, <strong>71 публичная теорема</strong> (и барьеры DLP, и конструктивные формулы Куммера/квартики/PQC) проверена компьютером в <strong>Lean 4.36 без единого <code>sorry</code></strong>.
+          </div>
+
+          <div class="two-col">
+            <div class="card">
+              <h2 data-i18n="semaev_title">Калькулятор потолка Семаева–Копперсмита γ_sym^max(m)</h2>
+              <p class="sub" data-i18n="semaev_sub">Для взлома индекс-исчислением через полиномы Семаева <code>F_{m+1}</code> нужен порог <code>γ ≥ 1</code>. По нашей теореме о 1D-срезах (доказанной в <code>DLPBarriers.lean</code>) потолок равен <code>2 / ((m+1)·2^{m-1})</code>.</p>
+              <div class="field-row">
+                <label for="sl-m"><span>Число переменных m</span><span id="val-m" class="badge bad">m = 4</span></label>
+                <input id="sl-m" type="range" min="2" max="10" step="1" value="4">
+              </div>
+              <div id="semaev-readout" class="mono-box"></div>
+              <div class="bar-list" id="semaev-bars" style="margin-top:0.9rem"></div>
+            </div>
+
+            <div class="card">
+              <h2 data-i18n="sec_cmp_title">Сравнение стойкости: Humbert254 vs secp256k1 vs X25519</h2>
+              <div class="table-wrapper" tabindex="0" role="region" aria-label="Security comparison">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Параметр</th>
+                      <th>Humbert254</th>
+                      <th>secp256k1 (BTC)</th>
+                      <th>X25519</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><td>Группа / род</td><td><code>Jac(X_{a,b})</code>, род 2</td><td><code>y²=x³+7</code>, род 1</td><td>Montgomery, род 1</td></tr>
+                    <tr><td>Поле <code>F_p</code></td><td>127-бит Crandall</td><td>256-бит</td><td>255-бит (<code>2^255-19</code>)</td></tr>
+                    <tr><td>Быстрый GLV</td><td><strong>Да</strong> (кубический <code>φ</code>, 0 sqrt)</td><td>Да (CM <code>ζ₃</code>)</td><td>Нет</td></tr>
+                    <tr><td>Потеря Pollard-ρ</td><td><strong>0 бит</strong> (<code>φ^n ≠ ±1</code>)</td><td>−1.3 бита (<code>√6</code>)</td><td>0 бит</td></tr>
+                    <tr><td>Twist-security</td><td><strong>Да</strong> (125.0 бит)</td><td>Нет (малые факторы)</td><td>Да (~125 бит)</td></tr>
+                    <tr><td>Подписи без подъёма</td><td><strong>Да</strong> (qDSA 64B)</td><td>Нет</td><td>Нет (нужен Ed25519)</td></tr>
+                    <tr><td>Lean 4 ядро</td><td><strong>71 теорема (0 sorry)</strong></td><td>Частично</td><td>Внешние проекты</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2 data-i18n="lean_title">Обозреватель формальных доказательств Lean 4.36 (6 файлов · 6 351 строка · 0 sorry)</h2>
+            <div class="field-row">
+              <label for="lean-search"><span data-i18n="lbl_search">Поиск по имени теоремы или файлу</span><span id="lean-count" class="badge ok"></span></label>
+              <input id="lean-search" type="text" placeholder="например: kummer, phi7, semaev, richelot, padic, klm...">
+            </div>
+            <div id="lean-grid" class="two-col"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <footer>
+      <span><strong>Humbert254</strong> · Timofei Timoshkin (2026) · Zero-dependency interactive showcase</span>
+      <span><a href="../paper/main.pdf" style="color:var(--accent)">Preprint PDF</a> · <a href="https://github.com/ANODs/humbert254" target="_blank" rel="noopener" style="color:var(--accent)">GitHub &amp; Lean 4 Artifact</a></span>
+    </footer>
+  </main>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+[package]
+name = "humbert254"
+version = "0.1.0"
+edition = "2021"
+description = "Formally verified, constant-time genus-2 Real Multiplication (O_5) cryptography on the Humbert surface H_5: X-Humbert254 ECDH, qDSA-Humbert254 signatures, and EC-Dickson PRF."
+
+[lib]
+name = "humbert254"
+path = "src/lib.rs"
+
+[[bin]]
+name = "humbert254_bench"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"

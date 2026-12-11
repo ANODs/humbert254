@@ -1,0 +1,1244 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[a4paper,left=2.35cm,right=2.35cm,top=2.35cm,bottom=2.45cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{placeins}
+\usepackage[dvipsnames,table]{xcolor}
+\usepackage{enumitem}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage[colorlinks=true,linkcolor=NavyBlue,citecolor=NavyBlue,urlcolor=NavyBlue]{hyperref}
+\usepackage[capitalise,noabbrev]{cleveref}
+
+\definecolor{AccentNavy}{HTML}{1B365D}
+\definecolor{AccentTeal}{HTML}{0F766E}
+\definecolor{RuleGray}{HTML}{CBD5E1}
+\definecolor{RowTint}{HTML}{F8FAFC}
+
+% Section header styling (clean IACR/LNCS-inspired)
+\titleformat{\section}{\large\bfseries\color{AccentNavy}}{\thesection}{0.75em}{}
+\titleformat{\subsection}{\normalsize\bfseries\color{AccentNavy}}{\thesubsection}{0.65em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries}{\thesubsubsection}{0.6em}{}
+
+% Running headers & footers
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\color{gray}\textsc{HumbertSign}: Post-Quantum Isogeny Signatures on the Humbert Surface $\mathcal{H}_5$}
+\fancyhead[R]{\footnotesize\color{gray}T.~Timoshkin}
+\fancyfoot[C]{\footnotesize\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{RuleGray}\leaders\hrule height \headrulewidth\hfill}}
+\setlength{\headheight}{22pt}
+
+% Theorem environments
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+% Macros
+\newcommand{\FF}{\mathbb{F}}
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\RR}{\mathbb{R}}
+\newcommand{\CC}{\mathbb{C}}
+\newcommand{\PP}{\mathbb{P}}
+\newcommand{\HH}{\mathcal{H}}
+\newcommand{\KK}{\mathcal{K}}
+\newcommand{\MM}{\mathcal{M}}
+\newcommand{\OO}{\mathcal{O}}
+\newcommand{\BB}{\mathcal{B}}
+\newcommand{\frakp}{\mathfrak{p}}
+\newcommand{\nrd}{\operatorname{nrd}}
+\newcommand{\Trd}{\operatorname{Trd}}
+\newcommand{\Tr}{\operatorname{Tr}}
+\newcommand{\Nm}{\operatorname{N}}
+\newcommand{\End}{\operatorname{End}}
+\newcommand{\Aut}{\operatorname{Aut}}
+\newcommand{\Jac}{\operatorname{Jac}}
+\newcommand{\Res}{\operatorname{Res}}
+\newcommand{\disc}{\operatorname{disc}}
+\newcommand{\Cls}{\operatorname{Cls}}
+\newcommand{\Mass}{\operatorname{Mass}}
+\newcommand{\Sp}{\operatorname{Sp}}
+\newcommand{\SL}{\operatorname{SL}}
+\newcommand{\SHAKE}{\textnormal{\texttt{SHAKE256}}}
+\newcommand{\HumbertSign}{\textsf{HumbertSign}}
+\newcommand{\PhiStep}{\texttt{PhiStep}}
+\newcommand{\opM}{\mathbf{M}}
+\newcommand{\opS}{\mathbf{S}}
+\newcommand{\opI}{\mathbf{I}}
+
+\allowdisplaybreaks
+\emergencystretch=1.6em
+\setlist[itemize]{itemsep=2pt,topsep=4pt}
+\setlist[enumerate]{itemsep=2pt,topsep=4pt}
+
+\begin{document}
+\thispagestyle{plain}
+
+% ============================================================================
+% TITLE BLOCK
+% ============================================================================
+\begin{center}
+  {\Large\bfseries\color{AccentNavy}
+    HumbertSign: Post-Quantum Signatures, Closed-Form Kummer Pushforward,\\[3pt]
+    Totally-Positive Split-Prime Isogenies, and Verified $\OO_5$-KLPT\\[3pt]
+    Arithmetic on the Humbert Surface $\HH_5$\par}
+  \vspace{12pt}
+  {\large\bfseries Timofei Timoshkin}\\[3pt]
+  {\small Independent Researcher \quad$\cdot$\quad \href{mailto:timoshkin.timofey@gmail.com}{\texttt{timoshkin.timofey@gmail.com}}}\\[4pt]
+  {\small
+    \textbf{Public Artifact:} \url{https://github.com/ANODs/humbert254}
+    \quad$\cdot$\quad
+    \textbf{Interactive Lab:} \url{https://anods.github.io/humbert254/}
+  }
+\end{center}
+
+\vspace{4pt}
+\noindent\rule{\textwidth}{0.6pt}
+
+% ============================================================================
+% ABSTRACT
+% ============================================================================
+\begin{abstract}
+\noindent
+Following the polynomial-time breaks of SIDH and the recent \textsf{RM-KLPT} pathfinding framework for superspecial abelian surfaces with real multiplication (Chen et al., IACR ePrint 2026/2427), native dimension-$2$ isogeny signatures on Hilbert modular surfaces have emerged as a compelling post-quantum frontier. We present \HumbertSign{}, a self-contained post-quantum signature architecture built natively on the Humbert surface $\HH_5$ parametrizing principally polarized abelian surfaces with real multiplication (RM) by $\OO_5 = \ZZ[\phi]$ ($\phi^2 + \phi - 1 = 0$, narrow class number $h^+(\OO_5)=1$), supported by four interlocking algebraic, algorithmic, and formally verified pillars:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt,topsep=3pt]
+  \item \textbf{Closed-Form Kummer $(2,2)$-Isogeny Pushforward.} Working directly on the explicit family $X_{a,b}: Y^2 = Z^6 - 4Z^5 + 10aZ^3 - 4bZ + (5a^2-4b)$ and its Cassels--Flynn Kummer surface $\KK_{a,b} \subset \PP^3$, we derive a closed-form pushforward $\Phi_t : \KK_{a,b} \to \KK_{a',b'}$ for every $\phi$-stable Richelot root $R_5(t;a,b)=0$. Exploiting Klein-$4$ invariant quadrics and $S_3$-symmetry collapses $40$ quadratic entries to $9$ exact zeros and $20$ integer polynomials in $\ZZ[a,b,t]$, requiring \textbf{no sextic factoring} and costing exactly $\mathbf{3\opS + 39\opM + 0\opI}$ per pushed point (\textbf{630\,ns/point} and \textbf{0.92\,ms} for a $128$-step $3$-point chain over $256$-bit $\FF_{p^2}$ in zero-dependency Rust on Apple M4~Pro).
+  \item \textbf{Totally-Positive Split-Prime Isogenies and Ramanujan Hecke Graphs.} While $\psi_5 = \sqrt{5} = 2\phi+1$ has norm $-5$ and yields a $(5,5)$-endomorphism, twisting by the fundamental unit $u=\phi+1$ yields $\pi_5 = 3+\phi \in \OO_5^+$ of norm $+5$. We prove that every totally-positive prime $\pi_\ell \in \OO_5^+$ of norm $\ell \in \{5,11,19,29,31,41,\dots\}$ induces an $(\ell+1)$-regular self-dual degree-$\ell$ correspondence $T_{\pi_\ell}$ strictly preserving $\HH_5$, verify $T_{\pi_5}$ and $T_{\pi_{11}}$ to $46$ decimal digits via complex Hilbert period matrices and Gundlach invariants, and compute exact quaternion Brandt matrices across $9$ split and inert primes ($p \in \{11,\dots,53\}$) certifying $100\%$ Ramanujan expansion ($\lambda_2 \le 2\sqrt{k-1}$) and an exact matrix isomorphism with the $(a,b)$ curve graph at $p=29$.
+  \item \textbf{Dual-Compressed \HumbertSign{} Protocol and Zero-Dependency Rust Verifier.} By transmitting only the non-backtracking response and dual-challenge branch bitstreams ($\sigma = (\mathtt{resp\_bits}\parallel\mathtt{dual\_ch\_bits})$, \textbf{zero field elements on the wire}), the verifier recovers $X_{\mathrm{com}}$ backwards from $X_{\mathrm{pk}}$ via closed-form Euler--Ferrari quartic deflation and our $19$-term backtracking involution $t_{\mathrm{back}}$. We provide a dead-honest NIST Level~1 and ultra-conservative security analysis accounting for the diagonal split locus $|V_{\mathrm{split}}| \sim p/12$, and benchmark zero-dependency Rust verifiers on Apple M4~Pro for certified Crandall primes $P_{136} = 2^{136}-257$ (\textbf{13.42--13.80\,$\mu$s/step}, \textbf{5.40--8.03\,ms} verify, $\mathrm{pk}_{ab}+\sigma = \mathbf{153\text{--}198\,\mathrm{B}}$ vs.\ SQIsign-NIST-R2's $213\,\mathrm{B}$) and $P_{256} = 2^{256}-617$ (\textbf{21.43--31.27\,ms} verify, $\mathbf{273\text{--}347\,\mathrm{B}}$).
+  \item \textbf{Cryptographic-Scale $\OO_5$-KLPT and 56 Lean~4.36 Theorems.} We prove a \emph{Zero-Unit-Obstruction Theorem} for norm-Euclidean $\OO_5[i]$-Cornacchia using $\varepsilon = 2+\phi = (1+\phi)^2 \in (\OO_5^\times)^2$ and implement full cryptographic-scale $\OO_5$-KLPT in $B_p = (-1,-p/\QQ(\sqrt{5}))$: $20/20$ verified signatures at $P_{136}$ (avg.\ \textbf{66.1\,ms} in pure Python, $e_2 = 442\text{--}452 = 3.28\log_2 p$) and $10/10$ at $P_{256}$ (avg.\ \textbf{387.1\,ms}, $e_2 = 802\text{--}811 = 3.15\log_2 p$), plus coprime $\pi_5^{e_5}$ responses. All algebraic cores are machine-checked in \textbf{56 standalone Lean~4.36 theorems} ($3{,}067$ lines, zero Mathlib, zero \texttt{sorry}, zero \texttt{native\_decide}, standard axioms only).
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Keywords:} Post-quantum signatures, Humbert surface $\HH_5$, real multiplication, Richelot $(2,2)$-isogenies, Kummer pushforward, totally-positive split-prime isogenies, $\OO_5$-KLPT, Lean~4 formal verification.
+\end{abstract}
+\noindent\rule{\textwidth}{0.6pt}
+
+\vspace{4pt}
+
+% ============================================================================
+% SECTION 1: INTRODUCTION
+% ============================================================================
+\section{Introduction}
+\label{sec:intro}
+
+Isogeny-based cryptography occupies a unique niche in post-quantum cryptography: it delivers by far the smallest combined public-key and signature footprints among all known quantum-resistant primitives. Following the polynomial-time key-recovery attacks on SIDH~\cite{CD23,MMPPW23,Robert23}, higher-dimensional abelian varieties transitioned rapidly from cryptanalytic tools into constructive building blocks. In particular, the SQIsign family~\cite{DKLPW20,SQIsignR2} evolved through SQIsign2D-West~\cite{BDDLMPRW24} and algorithmic dimension-$2$ theta-model $(2,2)$-isogenies~\cite{DMPR24}, achieving Level~1 combined sizes of $213$\,bytes ($65$\,B public key and $148$\,B signature) while relying on dimension-$2$ Kani-style isogenies~\cite{Kani97} to translate quaternion ideals over $\QQ$ into elliptic curve maps.
+
+A complementary and conceptually purer path is to work \emph{natively} inside a dimension-$2$ superspecial isogeny graph equipped with maximal real multiplication (RM) by a real quadratic ring $\OO_D$. Originally proposed by Charles, Goren, and Lauter~\cite{CGL09} for cryptographic hashing, RM superspecial abelian surfaces form optimal Ramanujan expander graphs whose endomorphism rings are maximal $\OO_D$-orders inside totally definite quaternion algebras over $\QQ(\sqrt{D})$. In October 2026, Chen, Decru, Kutas, Montessinos, Spindler, and Swanson~\cite{RMKLPT26} introduced \textsf{RM-KLPT}, solving the algebraic pathfinding problem over real quadratic fields by extending the classical KLPT algorithm~\cite{KLPT14}. Their work carried a dual lesson: it breaks second-preimage resistance of RM-CGL hash functions whenever the starting surface's endomorphism ring is known, \emph{and simultaneously} unlocks native RM-SQIsign digital signatures whose response paths are significantly shorter than unstructured dimension-$2$ pathfinding and whose base prime $p$ is roughly half the bit-length of genus-$1$ schemes at matched graph size.
+
+Realizing this paradigm concretely over finite fields $\FF_{p^2}$, however, demands explicit, fast, factoring-free algebraic geometry on a specific Hilbert modular surface, a compact signature encoding that avoids generic $4$-bit-per-step Richelot overhead~\cite{CDS20}, exact control of split-prime correspondences for coprime non-backtracking responses, and cryptographic-scale RM-KLPT arithmetic free of unit obstructions.
+
+In this paper, we deliver a complete, self-contained mathematical, algorithmic, and formally verified realization on the minimal-discriminant Humbert surface $\HH_5$ ($\OO_5 = \ZZ[\phi]$, $\phi^2 + \phi - 1 = 0$), building directly on the two-parameter genus-$2$ model $X_{a,b}$ introduced from elliptic-Dickson covers in~\cite{Timoshkin26} (whose classical constant-time DH/qDSA and unrelated topics are outside our scope here; every definition needed for post-quantum isogeny cryptography on $\HH_5$ is reproduced in full in \cref{sec:prelims}).
+
+\subsection{Summary of Contributions}
+Our work is structured around four tightly integrated contributions:
+\begin{enumerate}[leftmargin=1.6em]
+  \item \textbf{Factoring-Free Kummer $(2,2)$-Isogeny Pushforward (\cref{sec:pushforward}).}
+  For any $\phi$-stable $(2,2)$-isogeny $(a,b) \xrightarrow{t} (a',b')$ indexed by a root of the depressed quintic $R_5(t;a,b)=0$, we derive the closed-form quadratic map $\Phi_t : \KK_{a,b} \to \KK_{a',b'}$ directly in Cassels--Flynn coordinates $(k_1:k_2:k_3:k_4) \in \PP^3$. Starting from the $4$-dimensional space of Klein-$4$ kernel-invariant quadrics and exploiting $S_3$-symmetry and $\HH_5$-structure modulo $R_5$, we prove that all $40$ quadratic entries collapse to $9$ exact zeros and $20$ integer polynomials $C_{00},\dots,C_{19} \in \ZZ[a,b,t]$ of degree $\le 4$ in $t$, sharing a single factor $C_{03} = D_{\mathrm{pol}}$. Per-point evaluation requires exactly $\mathbf{3\opS + 39\opM + 0\opI}$ and works unconditionally even when the sextic $F_{a,b}(Z)$ is irreducible over $\FF_{p^2}$. On an Apple M4~Pro in zero-dependency Rust over $256$-bit $\FF_{p^2}$ ($p = 2^{128}-237$), pushing a point takes \textbf{630--661\,ns}, and evaluating a $128$-step $(2^{128},2^{128})$ chain while pushing $3$ points simultaneously takes \textbf{0.92--0.98\,ms} (or \textbf{2.31--2.33\,ms} from a compressed $2$-bit Ferrari sequence).
+
+  \item \textbf{Totally-Positive Split-Prime Isogenies and Certified Ramanujan Graphs (\cref{sec:splitl}).}
+  We clarify why the $(5,5)$-endomorphism $\psi_5 = \sqrt{5} = 2\phi+1$ has negative norm $N(\psi_5)=-5$ and fails to define a degree-$5$ polarization, whereas twisting by the fundamental unit $u = \phi+1$ produces $\pi_5 = 3+\phi \in \OO_5^+$ of norm $+5$. We prove that every totally-positive prime $\pi_\ell \in \OO_5^+$ of prime norm $\ell \in \{5,11,19,29,31,41,\dots\}$ induces an $(\ell+1)$-regular, self-dual, degree-$\ell$ correspondence $T_{\pi_\ell}$ preserving principal polarizations and $\OO_5$-RM. We prove that the $(a,b)$-plane is the oriented Hilbert modular surface $\MM_{\OO_5}$, that $\tau_{\mathrm{mod}}(a,b) = (af_0^2/b^3, f_0^4/b^5)$ coincides identically with the swap involution $(z_1,z_2) \mapsto (z_2,z_1)$, and that $T_{\pi_5}$ descends to a canonical $6$-regular graph on $\HH_5$ whereas $T_{\pi_{11}}$ and $T_{\bar{\pi}_{11}}$ form a conjugate pair of $12$-regular graphs swapped by $\tau_{\mathrm{mod}}$. All geometric properties are verified to $46$ decimal digits via complex Hilbert period matrices (resolving the inverse-different coset shift $b_k = k/\sqrt{5}$), and exact quaternion Brandt matrices across $9$ split and inert primes ($p \in \{11,13,17,19,23,29,31,37,53\}$) certify $100\%$ Ramanujan expansion and an exact entry-by-entry permutation isomorphism with the $(a,b)$ curve graph at $p=29$.
+
+  \item \textbf{\HumbertSign{}: Dual-Compressed Signatures, Honest Security, and Rust Verifier (\cref{sec:protocol,sec:impl}).}
+  We specify \HumbertSign{}, a Fiat--Shamir identification signature over $\mathcal{G}_2(\HH_5^{\mathrm{ssp}}, p)$ with three wire encodings, highlighted by our \textbf{Dual-2b} format $\sigma = (\mathtt{resp\_bits}\parallel\mathtt{dual\_ch\_bits})$ containing \textbf{zero field elements}: the verifier walks $X_{\mathrm{pk}} \to X_{\mathrm{ch}} \to X_{\mathrm{com}}$ using closed-form Euler--Ferrari deflation and our $19$-term backtracking involution $t_{\mathrm{back}}$, recomputes the $\SHAKE$ challenge, and checks exact step-by-step duality. We give a rigorous security analysis incorporating the exact Eichler mass $|V(\HH_5^{\mathrm{ssp}})| = p^2/120 + O(p)$ and diagonal split locus $|V_{\mathrm{split}}| \sim p/12$, motivating two certified Crandall primes with $v_3(p^2-1)=1$ (enabling $0$-loop, $0$-table constant-time Frobenius cube roots):
+  \begin{itemize}[leftmargin=1.4em]
+    \item $P_{136} = 2^{136}-257$ (SQIsign-I matched: $2^{132.7}$ classical Costello--Smith, $2^{66.3}$ Grover--CS iterations vs.\ SQIsign-I's $2^{63}$): raw measured $\OO_5$-KLPT ($e_2=452$) achieves $\mathrm{pk}_{ab} = 68\,\mathrm{B}$, $\sigma = 130\,\mathrm{B}$, $\mathrm{pk}_{ab}+\sigma = \mathbf{198\,\mathrm{B}}$ (\textbf{8.03\,ms} verify on Apple M4~Pro), shrinking to $\mathbf{153\,\mathrm{B}}$ (\textbf{5.40\,ms} verify) at the ideal $2\log_2 p$ 2D-Kani bound ($e_2=272$).
+    \item $P_{256} = 2^{256}-617$ (ultra-conservative: $2^{252.7}$ classical, full $2^{126.3}$-iteration Grover--CS margin): raw $\OO_5$-KLPT ($e_2=811$) achieves $\mathrm{pk}_{ab}+\sigma = \mathbf{347\,\mathrm{B}}$ (\textbf{31.27\,ms} verify), shrinking to $\mathbf{273\,\mathrm{B}}$ (\textbf{21.43\,ms} verify) at the 2D-Kani bound ($e_2=512$).
+  \end{itemize}
+
+  \item \textbf{Cryptographic-Scale $\OO_5$-KLPT and Standalone Lean~4.36 Verification (\cref{sec:klpt,sec:lean}).}
+  In the totally definite quaternion algebra $B_p = (-1,-p/\QQ(\sqrt{5}))$ with explicit maximal order $\OO_0$ of Gram determinant $p^2$, we prove that $\OO_5[i] = \ZZ[\phi,i]$ is norm-Euclidean with explicit covering bound $81/100 < 1$ and that the totally-positive fundamental unit $\varepsilon = 2+\phi = (1+\phi)^2$ is a perfect square, eliminating all unit obstructions in $\OO_5$-Cornacchia. Combined with exact overflow-free integer de~Weger $8$D-LLL and $4$D Strong Approximation, our solver passes $46/46$ algebraic checks across small primes, $20/20$ random $136$-bit signatures (avg.\ \textbf{66.1\,ms} pure Python, $e_2 = 442\text{--}452 = 3.28\log_2 p$), $10/10$ random $256$-bit signatures (avg.\ \textbf{387.1\,ms}, $e_2 = 802\text{--}811 = 3.15\log_2 p$), and $6/6$ coprime $\pi_5^{e_5}$ runs. Every core algebraic theorem is formally certified in \textbf{56 standalone Lean~4.36 theorems} ($3{,}067$ lines across $4$ files, zero Mathlib, zero \texttt{sorry}, zero \texttt{native\_decide}, standard axioms only).
+\end{enumerate}
+
+\subsection{Honest Scope and Engineering Boundaries}
+\label{sec:scope}
+To avoid any ambiguity between proved results and future engineering work, we state our scope boundaries explicitly upfront:
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{Fully proved, implemented, and verified end-to-end:} (i)~all closed-form $\HH_5$ formulas ($R_5$, $(a',b')$, $t_{\mathrm{back}}$, $\Phi_t$, $\psi_5$, Gundlach invariants); (ii)~exact $T_{\pi_5}, T_{\pi_{11}}$ complex period and quaternion Brandt computations; (iii)~full geometric end-to-end \HumbertSign{} Sign+Verify prototypes at small primes ($p \in \{29,59,89,109\}$) and exact quaternion-ideal signing at $p=19$; (iv)~full cryptographic-scale $\OO_5$-KLPT for arbitrary left $\OO_0$-ideals at $136$-bit and $256$-bit $p$ ($2^{e_2}$ and $\pi_5^{e_5}$ modes); (v)~production-grade zero-dependency Rust verifiers on $P_{136}$ and $P_{256}$ (benchmarked instruction-for-instruction via a transparent synthetic transcript harness); and (vi)~all $56$ Lean~4.36 theorems.
+  \item \textbf{Remaining engineering milestones for a black-box $136$-bit/$256$-bit geometric \texttt{Sign} binary:} (1)~extending our left-$\OO_0$-ideal $\OO_5$-KLPT engine to two-ideal \texttt{SigningKLPT} over an arbitrary public-key order $\OO_{\mathrm{pk}}$ without factoring through $\OO_0$; and (2)~implementing cryptographic-scale $\OO_5$-\texttt{IdealToIsogeny} (or dimension-$2$ Kani translation over $\OO_5$) to convert the smooth output ideal $I_{\mathrm{resp}}$ directly into the explicit $2$-bit $(a,b)$ Richelot branch sequence on $\HH_5(\FF_{p^2})$---which simultaneously compresses $e_2$ from our measured raw $\sim 3.15\text{--}3.28\log_2 p$ down toward the ideal $2\log_2 p$ bound.
+\end{itemize}
+
+\paragraph{Organization.}
+\cref{sec:prelims} gives a self-contained exposition of $X_{a,b}$, $\KK_{a,b}$, $\tau_{\mathrm{mod}}$, $R_5$, $t_{\mathrm{back}}$, and the Euler--Ferrari step. \cref{sec:pushforward} derives, verifies, and benchmarks $\Phi_t$. \cref{sec:splitl} develops totally-positive split-prime isogenies $T_{\pi_\ell}$ and their Ramanujan Brandt graphs. \cref{sec:protocol} specifies \HumbertSign{} and analyzes its classical and quantum security. \cref{sec:klpt} presents our cryptographic-scale $\OO_5$-KLPT solver and Zero-Unit-Obstruction Cornacchia theorem. \cref{sec:impl} details the Rust implementations, Apple M4~Pro benchmarks, and scope roadmap. \cref{sec:lean} audits all $56$ Lean~4.36 theorems, \cref{sec:conclusion} concludes, and \cref{app:formulas} collects explicit polynomial formulas and repository pointers.
+
+% ============================================================================
+% SECTION 2: SELF-CONTAINED PRELIMINARIES ON H_5
+% ============================================================================
+\section{Self-Contained Preliminaries on the Humbert Surface \texorpdfstring{$\HH_5$}{H\_5}}
+\label{sec:prelims}
+
+Let $F = \QQ(\sqrt{5})$ with ring of integers $\OO_5 = \ZZ[\phi]$, where $\phi = \frac{-1+\sqrt{5}}{2}$ satisfies
+\begin{equation}
+  \phi^2 + \phi - 1 = 0, \qquad \bar{\phi} = -1 - \phi = \frac{-1-\sqrt{5}}{2}.
+  \label{eq:phi_quad}
+\end{equation}
+For $x = c_0 + c_1\phi \in \OO_5$, its Galois conjugate, field trace, and field norm are
+\begin{equation}
+  \bar{x} = (c_0 - c_1) - c_1\phi, \qquad \Tr_{F/\QQ}(x) = 2c_0 - c_1, \qquad \Nm_{F/\QQ}(x) = c_0^2 - c_0 c_1 - c_1^2,
+  \label{eq:o5_tr_norm}
+\end{equation}
+related identically by $\Tr(x)^2 - 5 c_1^2 = 4\Nm(x)$. Let $\sigma_1, \sigma_2 : F \hookrightarrow \RR$ be the two real embeddings with $\sigma_1(\phi) = \frac{-1+\sqrt{5}}{2} \approx 0.6180$ and $\sigma_2(\phi) = \frac{-1-\sqrt{5}}{2} \approx -1.6180$. An element $x \in \OO_5$ is \emph{totally positive} ($x \in \OO_5^+$) iff $\sigma_1(x) > 0$ and $\sigma_2(x) > 0$, which by $\Tr(x)^2 - 5 c_1^2 = 4\Nm(x)$ is algebraically equivalent to $\Tr(x) > 0 \wedge \Nm(x) > 0$. The fundamental unit $u = 1 + \phi = \phi^{-1}$ has $\Nm(u) = -1$; consequently, the narrow class number equals the ordinary class number $h^+(\OO_5) = h(\OO_5) = 1$, every ideal of $\OO_5$ admits a totally-positive generator, and the totally-positive unit group is generated by
+\begin{equation}
+  \varepsilon := u^2 = (1+\phi)^2 = 2 + \phi \in \OO_5^+, \qquad \Nm(\varepsilon) = +1, \quad \Tr(\varepsilon) = 3.
+  \label{eq:eps_unit}
+\end{equation}
+
+\subsection{The Canonical Genus-$2$ Family \texorpdfstring{$X_{a,b}$}{X\_\{a,b\}} and Cassels--Flynn Kummer Surface \texorpdfstring{$\KK_{a,b}$}{K\_\{a,b\}}}
+Over any field $K$ with $\operatorname{char}(K) \notin \{2,3,5\}$, we parametrize principally polarized abelian surfaces with $\OO_5$-RM via the two-parameter hyperelliptic sextic family~\cite{Timoshkin26}:
+\begin{equation}
+  X_{a,b} \;:\; Y^2 = F_{a,b}(Z) := Z^6 - 4Z^5 + 10a Z^3 - 4b Z + (5a^2 - 4b),
+  \label{eq:Xab}
+\end{equation}
+so $f_6 = 1$, $f_5 = -4$, $f_4 = 0$, $f_3 = 10a$, $f_2 = 0$, $f_1 = -4b$, and $f_0 = 5a^2 - 4b$. Its sextic discriminant factors cleanly as a square up to a constant:
+\begin{equation}
+  \disc(F_{a,b}) = 12{,}800{,}000\,\Delta_E(a,b)^2,
+  \label{eq:disc_F}
+\end{equation}
+where the irreducible quintic discriminant factor is
+\begin{equation}
+  \Delta_E(a,b) := 27a^5 - 25a^4 - 45a^3 b + 40a^2 b + 20ab^2 - b^3 - 16b^2.
+  \label{eq:Delta_E}
+\end{equation}
+Hence $X_{a,b}$ is a smooth genus-$2$ curve whenever $\Delta_E(a,b) \neq 0$, and its Jacobian $J_{a,b} = \Jac(X_{a,b})$ admits a Rosati-fixed embedding $\iota : \OO_5 \hookrightarrow \End^\dagger(J_{a,b})$.
+
+The Kummer surface $\KK_{a,b} = J_{a,b}/\{\pm 1\} \subset \PP^3$ in Cassels--Flynn coordinates $(k_1:k_2:k_3:k_4)$~\cite{CF96} maps a generic divisor class $[(x_1,y_1)+(x_2,y_2)-\infty^+-\infty^-]$ to
+\[
+  k_1 = 1, \quad k_2 = x_1 + x_2, \quad k_3 = x_1 x_2, \quad k_4 = \frac{F_0(1,k_2,k_3) - 2y_1 y_2}{(x_1-x_2)^2},
+\]
+with identity $O = (0:0:0:1)$, where for any sextic $F(Z) = \sum_{j=0}^6 f_j Z^j$,
+\begin{equation}
+  F_0(k_1,k_2,k_3) := 2f_0 k_1^3 + f_1 k_1^2 k_2 + 2f_2 k_1^2 k_3 + f_3 k_1 k_2 k_3 + 2f_4 k_1 k_3^2 + f_5 k_2 k_3^2 + 2f_6 k_3^3.
+  \label{eq:F0}
+\end{equation}
+Specializing the Cassels--Flynn quartic to $X_{a,b}$ (where $f_2 = f_4 = 0$) yields the explicit quartic equation $\KK_{a,b}(k_1,k_2,k_3,k_4) := K_2 k_4^2 + K_1 k_4 + K_0 = 0$:
+\begin{align}
+  K_2 &= k_2^2 - 4 k_1 k_3, \qquad K_1 = -2\bigl(2f_0 k_1^3 + f_1 k_1^2 k_2 + f_3 k_1 k_2 k_3 + f_5 k_2 k_3^2 + 2f_6 k_3^3\bigr), \nonumber\\
+  K_0 &= f_1^2 k_1^4 - 4f_0 f_3 k_1^3 k_2 - 2f_1 f_3 k_1^3 k_3 + 4f_0 f_5 k_1^2 k_2 k_3 + (f_3^2 + 2f_1 f_5 - 4f_0 f_6) k_1^2 k_3^2 \label{eq:kummer_H5}\\
+      &\quad - 4f_0 f_5 k_1 k_2^3 + (8f_0 f_6 - 4f_1 f_5) k_1 k_2^2 k_3 + 4f_1 f_6 k_1 k_2 k_3^2 - 2f_3 f_5 k_1 k_3^3 \nonumber\\
+      &\quad - 4f_0 f_6 k_2^4 - 4f_1 f_6 k_2^3 k_3 - 4f_3 f_6 k_2 k_3^3 + f_5^2 k_3^4. \nonumber
+\end{align}
+
+\paragraph{The $(5,5)$-Endomorphism $\psi_5 = \sqrt{5}$.}
+Inside $\OO_5$, the ramified element $\psi_5 := 2\phi + 1 = \sqrt{5}$ satisfies $\psi_5^2 = 5$, $\phi(\phi+1)=1$, $\psi_5 = \phi + \phi^{-1}$, and $\phi^{-1} - \phi = 1$. Under Galois conjugation $\phi \mapsto -1-\phi$, $\psi_5 \mapsto -\psi_5$; hence on the Kummer surface $\KK_{a,b} = J_{a,b}/\{\pm 1\}$, $\psi_5$ is strictly $K$-rational even when $\sqrt{5} \notin K$, and evaluates via a single differential addition $\psi_5(P) = \mathrm{DADD}(\phi^{-1}(P), \phi(P), P)$ ($407\text{--}412\,\mathrm{ns}$ over $128$-bit $\FF_p$ in zero-inversion Rust~\cite{Timoshkin26}). However, as we prove in \cref{sec:splitl}, $\Nm(\psi_5) = -5 < 0$, so $\psi_5$ is a $(5,5)$-endomorphism rather than a degree-$5$ polarization.
+
+\subsection{Oriented Hilbert Modular Surface \texorpdfstring{$\MM_{\OO_5}$}{M\_\{O\_5\}}, Swap Involution \texorpdfstring{$\tau_{\mathrm{mod}}$}{tau\_mod}, and Gundlach Invariants}
+The affine $(a,b)$-plane parametrizes the \emph{oriented} Hilbert modular surface $\MM_{\OO_5}$ (pairs $(A,\iota)$ with a chosen embedding of $\OO_5$). Reversing the RM orientation $\phi \mapsto \bar{\phi} = -1-\phi$ acts by the birational modular involution
+\begin{equation}
+  \tau_{\mathrm{mod}}(a,b) := \left(\frac{a f_0^2}{b^3},\; \frac{f_0^4}{b^5}\right), \qquad f_0 = 5a^2 - 4b,
+  \label{eq:tau_mod}
+\end{equation}
+so that the unoriented Humbert surface is the quotient $\HH_5 = \MM_{\OO_5}/\langle \tau_{\mathrm{mod}} \rangle$.
+
+\begin{proposition}[Gundlach Weight-$2$ Square Identity and Rational $\HH_5$ Coordinates]
+\label{prop:gundlach}
+Over any field $K$ with $\operatorname{char}(K) \notin \{2,3,5\}$ and $a,b,f_0 \neq 0$:
+\begin{enumerate}[leftmargin=1.5em]
+  \item The Clebsch invariants $A = \frac{5}{3}(3a^2-8b)$ and $B = \frac{2}{9}(147a^4-184a^2 b + 112b^2)$ of $X_{a,b}$ satisfy the unique perfect-square combination
+  \begin{equation}
+    B - \frac{8}{75}A^2 = \frac{10}{27}(9a^2 - 4b)^2,
+    \label{eq:gundlach_g2}
+  \end{equation}
+  corresponding to Siegel's $\psi_4 = g_2^2$ on $\HH_5$ with Gundlach's weight-$2$ form~\cite{Gundlach63} $g_2 \propto 9a^2 - 4b$ and weight-$5$ cusp form $s_5 \propto \Delta_E(a,b)$.
+  \item The rational coordinates
+  \begin{equation}
+    w := \frac{b}{a^2}, \qquad s := a + \frac{a f_0^2}{b^3} = a + a'
+    \label{eq:ws_coords}
+  \end{equation}
+  are strictly $\tau_{\mathrm{mod}}$-invariant, and the discriminant factor linearizes in $s$ as
+  \begin{equation}
+    \Delta_E(a,b) = a^5\bigl((27 - 45w + 20w^2) - w^3 s\bigr).
+    \label{eq:Delta_linear}
+  \end{equation}
+  \item The fixed locus of $\tau_{\mathrm{mod}}$ (corresponding to the diagonal modular curve $z_1 = z_2$ in $\mathbb{H}\times\mathbb{H}$) is characterized exactly by
+  \begin{equation}
+    \tau_{\mathrm{mod}}(a,b) = (a,b) \iff (5a^2 - 4b)^2 = b^3.
+    \label{eq:tau_fixed}
+  \end{equation}
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+All three identities are purely algebraic in $K(a,b)$: clearing denominators in~\eqref{eq:gundlach_g2} reduces to $3(147a^4 - 184a^2b + 112b^2) - 4(3a^2-8b)^2 = 5(9a^2-4b)^2$. For~\eqref{eq:ws_coords}, setting $(a',b') = \tau_{\mathrm{mod}}(a,b)$ gives $f_0' = 5(a')^2 - 4b' = f_0^5/b^6$, whence $b'/(a')^2 = (f_0^4/b^5)/(a^2 f_0^4/b^6) = b/a^2 = w$ and $a'(f_0')^2/(b')^3 = a$, proving $s' = s$. Expanding $a^5((27-45w+20w^2)-w^3 s)$ with $w = b/a^2$ and $s = a + a(5a^2-4b)^2/b^3$ cancels $b^3$ and recovers~\eqref{eq:Delta_E}. Finally, $a f_0^2/b^3 = a \iff f_0^2 = b^3$, which in turn forces $f_0^4/b^5 = b^6/b^5 = b$. All three claims are machine-checked in Lean~4 (\cref{sec:lean}, \texttt{H5TotallyPositiveIsogenies.lean}).
+\end{proof}
+
+\subsection{The $5$-Regular \texorpdfstring{$\phi$}{phi}-Stable Richelot Correspondence \texorpdfstring{$T_2$}{T\_2} and Euler--Ferrari Step}
+Because $2$ is inert in $\OO_5$ ($\OO_5/2\OO_5 \cong \FF_4$), the $2$-torsion $J_{a,b}[2] \cong \FF_4^2$ contains exactly $|\PP^1(\FF_4)| = 5$ $\phi$-stable maximal isotropic $(2,2)$-subgroups out of the $15$ classical Richelot kernels. Each such kernel corresponds to a factorization $F_{a,b}(Z) = G_1(Z)G_2(Z)G_3(Z)$ into three monic quadratics $G_i(Z) = Z^2 + u_i Z + v_i$ indexed by a root $t$ of the $11$-term depressed quintic resolvent:
+\begin{equation}
+\begin{aligned}
+  R_5(t; a,b) &:= t^5 - 40a\,t^3 - 160(2a^2-b)\,t^2 \\
+              &\quad - 80(11a^2+4ab-12b)\,t - 128(10a^2-5ab+4b^2-8b) = 0.
+\end{aligned}
+  \label{eq:R5}
+\end{equation}
+As formally proved in \texttt{H5RichelotPQC.lean}, its $t$-discriminant factors over any commutative ring as
+\begin{equation}
+  \disc_t\bigl(R_5(t; a,b)\bigr) = 2^{32}\cdot 5^5\cdot (5a-4b-1)^2 \cdot \Delta_E(a,b)^2 = 5\cdot \square.
+  \label{eq:disc_R5}
+\end{equation}
+For each root $t$, the Richelot codomain sextic $\tilde{F}(Z) = \delta_{\det}^{-1} H_1(Z)H_2(Z)H_3(Z)$ (with $H_i = G_j' G_k - G_j G_k'$ cyclically) has scaled coefficients $H_j(a,b,t) \in \ZZ[a,b,t]$ ($j \in \{0,\dots,6\}$, degree $\le 4$ in $t$) satisfying the exact closure identities modulo $R_5(t;a,b)$:
+\begin{equation}
+  H_2 \equiv 0, \qquad H_4 \equiv 0, \qquad H_3^2 - 5 H_1 H_5 - 20 H_0 H_6 \equiv 0 \pmod{R_5(t; a,b)}.
+  \label{eq:richelot_closure}
+\end{equation}
+Rescaling $\tilde{Z} = -\frac{H_5}{4 H_6} Z'$ normalizes the codomain strictly back into the canonical $X_{a',b'}$ family:
+\begin{equation}
+  a' = -\frac{32 H_3 H_6^2}{5 H_5^3}, \qquad b' = \frac{256 H_1 H_6^4}{H_5^5}, \qquad 5(a')^2 - 4b' = \frac{4096 H_0 H_6^5}{H_5^6}.
+  \label{eq:ab_prime}
+\end{equation}
+Crucially, the dual $(2,2)$-isogeny from $X_{a',b'}$ back to $X_{a,b}$ is given in closed form---reusing the single inversion $r = H_6/H_5$, $H_5^{-1}$ from~\eqref{eq:ab_prime}---by the birational backtracking involution
+\begin{equation}
+  t_{\mathrm{back}}(a,b,t) = \frac{256\, H_6(a,b,t)\, n_{\mathrm{back}}(a,b,t)}{H_5(a,b,t)^2},
+  \label{eq:t_back}
+\end{equation}
+where $n_{\mathrm{back}}(a,b,t)$ is a $19$-term integer polynomial of degree $4$ in $t$ (listed explicitly in \cref{app:formulas}).
+
+\paragraph{Explicit Euler--Ferrari Quartic Deflation ($266\times$ Speedup over Cantor--Zassenhaus).}
+At every step along a non-backtracking walk on the $5$-regular superspecial graph $\mathcal{G}_2(\HH_5^{\mathrm{ssp}}, p)$ over $\FF_{p^2}$ (for split $p \equiv 1,4\pmod 5$), all $5$ roots of $R_5(t;a,b)$ lie in $\FF_{p^2}$. Because $t_{\mathrm{back}}$ is delivered at $0$ extra inversions by~\eqref{eq:t_back}, synthetic division deflates $R_5(t;a,b) = (t - t_{\mathrm{back}})Q_4(t)$ to a monic quartic $Q_4(t) = t^4 + c_3 t^3 + c_2 t^2 + c_1 t + c_0$ ($c_3 = t_{\mathrm{back}}$ since $R_5$ is depressed). Shifting $t = y - c_3/4$ yields the depressed quartic $y^4 + P y^2 + Q y + R = 0$.
+\begin{itemize}[leftmargin=1.5em]
+  \item When $Q = 0$ (biquadratic edge case), the $4$ roots follow immediately from $3$ square roots in $\FF_{p^2}$.
+  \item Generically ($Q \neq 0$), solving Ferrari's resolvent cubic $u^3 + 2Pu^2 + (P^2 - 4R)u - Q^2 = 0$ via Cardano requires a single cube root and square root in $\FF_{p^2}$; because $\omega \in \FF_{p^2}$ and all $4$ roots of $Q_4$ lie in $\FF_{p^2}$, Cardano's discriminant $\Delta_3$ is guaranteed to be a square in $\FF_{p^2}$ and $-q_c/2 + \sqrt{\Delta_3}$ is guaranteed to be a cube in $\FF_{p^2}$ (\textbf{zero \emph{casus irreducibilis}}!). Choosing a nonzero root $u$ gives $m = \sqrt{u}$ and splits $y^4 + Py^2 + Qy + R = (y^2 + my + \frac{P+u-Q/m}{2})(y^2 - my + \frac{P+u+Q/m}{2})$, whose $4$ roots take $2$ final square roots.
+\end{itemize}
+Sorting the $4$ non-backtracking roots lexicographically in $\FF_{p^2}$ establishes a canonical $2$-bit-per-step branch map. Over $p = 2^{128}-237$ on Apple M4~Pro, replacing Cantor--Zassenhaus ($3.93\text{--}4.17\,\mathrm{ms}$/step) with our closed-form Euler--Ferrari solver ($14.78\text{--}15.73\,\mu\mathrm{s}$/step, verified $200/200$ steps bit-for-bit identical to CZ) yields a \textbf{$266\times$ speedup}, and reaches \textbf{$13.42\text{--}13.80\,\mu\mathrm{s}$/step} on our $0$-loop cube-root prime $P_{136} = 2^{136}-257$ (\cref{sec:klpt}).
+
+\paragraph{Universal Superspecial Base Curve.}
+For every prime $p \equiv 4 \pmod 5$, the curve $C_5 : Y^2 = Z^5 - 1$ ($\Aut(C_5) \cong \mu_{10}$) is superspecial, and its unique $\FF_p$-rational smooth $(2,2)$-neighbor at $t = -4$ is the universal superspecial base curve
+\begin{equation}
+  X_{\mathrm{seed}} := X_{1,3/2} \;:\; Y^2 = Z^6 - 4Z^5 + 10Z^3 - 6Z - 1,
+  \label{eq:X_seed}
+\end{equation}
+with explicit known maximal $\OO_5$-endomorphism order $\OO_{\mathrm{seed}} \subset B_{p,\infty} \otimes \QQ(\sqrt{5})$.
+
+% ============================================================================
+% SECTION 3: CLOSED-FORM KUMMER (2,2)-ISOGENY PUSHFORWARD
+% ============================================================================
+\section{Closed-Form Kummer $(2,2)$-Isogeny Pushforward \texorpdfstring{$\Phi_t : \KK_{a,b} \to \KK_{a',b'}$}{Phi\_t : K\_\{a,b\} -> K\_\{a',b'\}}}
+\label{sec:pushforward}
+
+While~\eqref{eq:ab_prime} computes the codomain $(a',b')$ along a $(2,2)$-isogeny chain, cryptographic protocols (torsion-point verification, Kani glue-and-split constructions, and commitment checking) require pushing points $P \in \KK_{a,b}$ through the $(2,2)$-isogeny without lifting to the Jacobian or factoring the sextic $F_{a,b}(Z)$. We now derive an exact, factoring-free closed-form pushforward $\Phi_t : \KK_{a,b} \to \KK_{a',b'}$ directly in Cassels--Flynn coordinates.
+
+\subsection{Universal Cassels--Flynn Richelot Pushforward via Klein-$4$ Invariant Quadrics}
+Consider first an arbitrary smooth genus-$2$ sextic $F(Z) = G_1(Z)G_2(Z)G_3(Z)$ over a commutative ring $R$ with monic quadratics $G_i(Z) = Z^2 + u_i Z + v_i$ ($i=1,2,3$). Let
+\begin{equation}
+\begin{aligned}
+  \delta &:= \det\begin{pmatrix} 1 & u_1 & v_1 \\ 1 & u_2 & v_2 \\ 1 & u_3 & v_3 \end{pmatrix},
+  \qquad \delta_{\det} := -\delta, \\
+  R_1 &:= \Res(G_2,G_3), \qquad R_2 := \Res(G_3,G_1), \qquad R_3 := \Res(G_1,G_2).
+\end{aligned}
+  \label{eq:delta_res}
+\end{equation}
+The Richelot kernel $K_t = \{O, T_1, T_2, T_3\} \subset \KK_F \subset \PP^3$ consists of the identity $O = (0:0:0:1)$ and the three $2$-torsion points
+\begin{equation}
+  T_i = (1 : -u_i : v_i : w_i), \qquad w_1 := -(u_2 u_3 v_1 + v_1^2 + v_1 v_2 + v_1 v_3 + v_2 v_3),
+  \label{eq:kernel_pts}
+\end{equation}
+with $w_2, w_3$ defined cyclically; a direct expansion verifies $F_0(1,-u_i,v_i) = (u_i^2 - 4v_i) w_i$ identically in $\ZZ[u_1,\dots,v_3]$. Define the four dual tetrahedron face linear forms vanishing on the faces of $\{O, T_1, T_2, T_3\}$:
+\begin{equation}
+  \ell_1 := (u_3 v_2 - u_2 v_3) k_1 + (v_2 - v_3) k_2 + (u_2 - u_3) k_3 \;\; (\text{cyclic } \ell_2, \ell_3),
+  \qquad \ell_0 := \delta k_4 + \sum_{i=1}^3 w_i \ell_i.
+  \label{eq:tetra_faces}
+\end{equation}
+
+\begin{proposition}[Universal $S_3$-Invariant Richelot Kummer Pushforward]
+\label{prop:univ_richelot}
+In coordinates $(\ell_0:\ell_1:\ell_2:\ell_3)$, the translation action of $K_t \cong (\ZZ/2\ZZ)^2$ on $\KK_F$ is diagonalized by the three signed involutions $W_1, W_2, W_3$, where
+\[
+  W_1 : (\ell_0, \ell_1, \ell_2, \ell_3) \longmapsto \bigl(R_2 R_3 \ell_1,\; \ell_0,\; R_2 \ell_3,\; R_3 \ell_2\bigr)
+\]
+(and cyclically for $W_2, W_3$). The space of $K_t$-translation-invariant quadrics on $\PP^3$ is $4$-dimensional, spanned by
+\begin{equation}
+\begin{aligned}
+  q_0 &= \ell_0^2 + R_2 R_3 \ell_1^2 + R_3 R_1 \ell_2^2 + R_1 R_2 \ell_3^2, \\
+  q_1 &= \ell_0 \ell_1 + R_1 \ell_2 \ell_3, \qquad
+  q_2 = \ell_0 \ell_2 + R_2 \ell_3 \ell_1, \qquad
+  q_3 = \ell_0 \ell_3 + R_3 \ell_1 \ell_2.
+\end{aligned}
+  \label{eq:klein4_quads}
+\end{equation}
+The universal Richelot Kummer pushforward $\tilde{\Phi}_{\mathrm{univ}} : \KK_F \to \KK_{\tilde{F}}$ onto the Kummer surface of $\tilde{F}(Z) = \delta_{\det}^{-1} H_1(Z)H_2(Z)H_3(Z)$ is given by
+\begin{equation}
+\begin{aligned}
+  \tilde{k}_1 &= q_1 + q_2 + q_3, \qquad
+  \tilde{k}_2 = -(u_1 q_1 + u_2 q_2 + u_3 q_3), \\
+  \tilde{k}_3 &= v_1 q_1 + v_2 q_2 + v_3 q_3, \qquad
+  \tilde{k}_4 = -q_0 + \frac{d_1 q_1 + d_2 q_2 + d_3 q_3}{\delta_{\det}},
+\end{aligned}
+  \label{eq:phi_univ}
+\end{equation}
+where $d_1 := -2(v_1 - v_2)(v_1 - v_3)\bigl(u_1(v_2 - v_3) + u_2(v_1 - v_3) + u_3(v_2 - v_1)\bigr)$ (and cyclic $d_2, d_3$). Moreover:
+\begin{enumerate}[leftmargin=1.5em]
+  \item $\delta_{\det}$ divides $d_1 q_1 + d_2 q_2 + d_3 q_3$ identically in $\ZZ[u_i,v_i,k_j]$;
+  \item $\tilde{\Phi}_{\mathrm{univ}}$ is strictly $S_3$-invariant under all permutations of $\{G_1, G_2, G_3\}$;
+  \item $\tilde{\Phi}_{\mathrm{univ}}(O) = (0:0:0:\delta^3)$ and $\tilde{\Phi}_{\mathrm{univ}}(T_i) = (0:0:0:R_j R_k \delta^3)$ for $\{i,j,k\}=\{1,2,3\}$ (so the entire kernel $K_t$ maps to the projective origin $O'$ whenever $\delta R_1 R_2 R_3 \neq 0$).
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+Direct substitution checks $\ell_i(T_j) = -\delta \cdot \delta_{ij}$ for $i,j \in \{1,2,3\}$ and $\ell_0(T_j) = 0$, while $\ell_i(O) = 0$ and $\ell_0(O) = \delta$. Hence at $O$ we have $q_1=q_2=q_3=0$ and $q_0=\delta^2$, while at $T_1$ we have $q_1=q_2=q_3=0$ and $q_0 = R_2 R_3 \delta^2$, yielding~(3) after clearing $\delta_{\det} = -\delta$. Applying $W_1$ transforms $(q_0, q_1, q_2, q_3) \mapsto R_2 R_3 (q_0, q_1, q_2, q_3)$ with a common projective factor, confirming exact $K_t$-invariance. Under swapping $G_2 \leftrightarrow G_3$, $\delta \mapsto -\delta$, $\ell_1 \mapsto -\ell_1$, $\ell_2 \leftrightarrow -\ell_3$, $\ell_0 \mapsto -\ell_0$, so $(q_0, q_1, q_2, q_3) \mapsto (q_0, q_1, q_3, q_2)$ and $d_1 \mapsto -d_1$, $d_2 \leftrightarrow -d_3$, leaving $(\tilde{k}_1, \tilde{k}_2, \tilde{k}_3, \tilde{k}_4)$ invariant. Because $\tilde{k}_1, \tilde{k}_2, \tilde{k}_3$ encode the quadratic relation on $\tilde{F}$ and $\tilde{k}_4$ satisfies the Cassels--Flynn quadratic at the $2$-torsion images, all four forms map $\KK_F$ onto $\KK_{\tilde{F}}$; properties (1)--(3) and Klein-$4$/$S_3$ invariance are all machine-checked over arbitrary \texttt{CommRing R} in \texttt{H5KummerPushforward.lean}.
+\end{proof}
+
+\subsection{Collapse to $20$ Integer Polynomials on \texorpdfstring{$\HH_5$}{H\_5} and Exact \texorpdfstring{$3\opS + 39\opM + 0\opI$}{3S+39M+0I} Cost}
+On $X_{a,b}$, every $\phi$-stable Richelot splitting indexed by a root $t$ of $R_5(t;a,b)=0$ fixes all $9$ polarized elementary symmetric invariants of $\{(u_i, v_i)\}_{i=1}^3$ rationally in $(a,b,t)$ through a single auxiliary invariant $s = s_{\mathrm{num}16}(a,b,t)/(16(5a-4b-1))$ (explicitly given in \cref{app:formulas}):
+\begin{align}
+  \sum u_i &= -4, & \sum u_i u_j &= -t, & u_1 u_2 u_3 &= -s, \nonumber\\
+  \sum v_i &= t, & \sum v_i v_j &= s + \tfrac{t^2}{4}, & v_1 v_2 v_3 &= 5a^2 - 4b, \label{eq:weyl_invariants}\\
+  \sum_{i\neq j} u_i v_j &= 10a + s, & \sum u_i u_j v_k &= -(s + \tfrac{t^2}{4}), & \sum u_i v_j v_k &= -4b. \nonumber
+\end{align}
+Because~\eqref{eq:phi_univ} is strictly $S_3$-invariant, each of the $40$ quadratic coefficients of $(\tilde{k}_1, \tilde{k}_2, \tilde{k}_3, \tilde{k}_4)$ in the $10$ monomials $\{k_i k_j\}_{1\le i\le j\le 4}$ rewrites uniquely via Weyl vector-invariant reduction into $\QQ[a,b,t,s]$. Substituting $s = s_{\mathrm{num}16}/(16(5a-4b-1))$ and reducing modulo $R_5(t;a,b)$ produces a dramatic algebraic collapse.
+
+\begin{theorem}[Closed-Form $\HH_5$ Kummer Pushforward and Exact Cost]
+\label{thm:phi_t_h5}
+Let $(a,b) \in \MM_{\OO_5}$ with $5a-4b-1 \neq 0$, and let $t$ be a root of $R_5(t;a,b)=0$ with $H_5(a,b,t)H_6(a,b,t) \neq 0$. Define the rescaled quadrics $K_j := \frac{16(5a-4b-1)}{5}\,\tilde{k}_j \bmod R_5(t;a,b)$ for $j = 1,2,3,4$. Then:
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Integrality and Divisibility by $5$:} Every coefficient of $K_1, K_2, K_3, K_4$ is an exact integer polynomial in $\ZZ[a,b,t]$ of degree $\le 4$ in $t$ ($16$ to $35$ terms each).
+  \item \textbf{$9$ Exact Zeros and $20$-Polynomial Symmetry Collapse:} Out of $40$ quadratic entries, $9$ vanish identically ($k_2k_4, k_3k_4, k_4^2$ in $K_1$; $k_1k_4, k_3k_4, k_4^2$ in $K_2$; $k_1k_4, k_2k_4, k_4^2$ in $K_3$), and the remaining $31$ entries are determined by only $20$ distinct polynomials $C_{00},\dots,C_{19} \in \ZZ[a,b,t]$:
+  \begin{equation}
+  \begin{aligned}
+    K_1 &= C_{00} k_1^2 + C_{01} k_1 k_2 + C_{02} k_1 k_3 + C_{04} k_2^2 + C_{05} k_2 k_3 + C_{06} k_3^2 + C_{03} k_1 k_4, \\
+    K_2 &= C_{07} k_1^2 + C_{00} k_1 k_2 + C_{08} k_1 k_3 + C_{09} k_2^2 + C_{10} k_2 k_3 - C_{05} k_3^2 + C_{03} k_2 k_4, \\
+    K_3 &= C_{11} k_1^2 - C_{07} k_1 k_2 + C_{12} k_1 k_3 + C_{13} k_2^2 + C_{01} k_2 k_3 + C_{10} k_3^2 + C_{03} k_3 k_4, \\
+    K_4 &= C_{14} k_1^2 + C_{15} k_1 k_2 + C_{16} k_1 k_3 + C_{17} k_2^2 + C_{18} k_2 k_3 + C_{19} k_3^2 \\
+        &\quad + (C_{00} k_1 + C_{01} k_2 + C_{10} k_3) k_4 + C_{03} k_4^2,
+  \end{aligned}
+  \label{eq:K_forms}
+  \end{equation}
+  where $C_{03} = D_{\mathrm{pol}}(a,b,t) := -\frac{16(5a-4b-1)}{5}\delta^2 \pmod{R_5}$ ($17$ terms) is shared across all four coordinates.
+  \item \textbf{Canonical $\HH_5$ Rescaling:} Under the canonical coordinate normalization $\tilde{Z} = -\frac{H_5}{4 H_6} Z'$, the pushforward $\Phi_t : \KK_{a,b} \to \KK_{a',b'}$ is given in cleared-denominator form by
+  \begin{equation}
+    \Phi_t(k) = \bigl(H_5^4 K_1,\; -4 H_5^3 H_6 K_2,\; 16 H_5^2 H_6^2 K_3,\; -256 H_6^3 C_{03} K_4\bigr),
+    \label{eq:phi_cleared}
+  \end{equation}
+  and in zero-extra-inversion runtime form (reusing $r = H_6/H_5$ and $H_5^{-1}$ from~\eqref{eq:ab_prime}) by
+  \begin{equation}
+    \Phi_t(k) = \bigl(K_1,\; (-4r) K_2,\; (16 r^2) K_3,\; (-256 r^3 C_{03} H_5^{-1}) K_4\bigr).
+    \label{eq:phi_runtime}
+  \end{equation}
+  \item \textbf{Exact Per-Point Cost:} Given precomputed $(C_{00},\dots,C_{19}, s_1, s_2, s_3)$ for a step, evaluating $\Phi_t(k)$ costs exactly $\mathbf{3\opS + 39\opM + 0\opI}$ per Kummer point.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Exact symbolic substitution of~\eqref{eq:weyl_invariants} into~\eqref{eq:phi_univ} over $\QQ(u_i,v_i)$ and multivariate reduction modulo $R_5(t;a,b)$ establishes that the factor $5$ divides every numerator after clearing by $16(5a-4b-1)$, yields the exact $9$ zero entries and the $11$ cross-coordinate equalities in~\eqref{eq:K_forms} (e.g., $K_1[k_1^2] = K_2[k_1k_2] = K_4[k_1k_4] = C_{00}$ and $K_1[k_1k_4] = K_2[k_2k_4] = K_3[k_3k_4] = K_4[k_4^2] = C_{03}$), and determines the canonical rescaling~\eqref{eq:phi_cleared} from the homogeneity weights $(0,1,2,3)$ of $(k_1,k_2,k_3,k_4)$ under $Z' \mapsto -\frac{4H_6}{H_5}\tilde{Z}$ together with the leading-coefficient factor $H_6/H_5$ on $\tilde{F}$. Dividing~\eqref{eq:phi_cleared} projectively by $H_5^4$ yields~\eqref{eq:phi_runtime}. The operation count follows directly from Algorithm~\ref{alg:phistep}: $3\opS + 3\opM$ for the $6$ quadratic monomials in $(k_1,k_2,k_3)$, $5\opM$ for $C_{03} k_4 \cdot (k_1,k_2,k_3,k_4)$, $4\opM$ for $(C_{00}k_1 + C_{01}k_2 + C_{10}k_3)k_4$, $24\opM$ for the remaining $6$ quadratic terms in each of $K_1,\dots,K_4$, and $3\opM$ for output scaling $(s_1,s_2,s_3)$, totaling $3\opS + (3+5+4+24+3)\opM = 3\opS + 39\opM + 0\opI$.
+\end{proof}
+
+\begin{algorithm}[t]
+\caption{\texttt{PhiStep::eval\_cf} --- Zero-Inversion Kummer Pushforward $\Phi_t : \KK_{a,b} \to \KK_{a',b'}$ ($3\opS + 39\opM + 0\opI$)}
+\label{alg:phistep}
+\begin{algorithmic}[1]
+\Require Precomputed step operator $\texttt{step} = (C_{00},\dots,C_{19}, s_1, s_2, s_3)$ with $s_1=-4r$, $s_2=16r^2$, $s_3=-256r^3 C_{03}H_5^{-1}$; input point $k = (k_1:k_2:k_3:k_4) \in \KK_{a,b}$.
+\Ensure Pushed Kummer point $\Phi_t(k) = (k'_1:k'_2:k'_3:k'_4) \in \KK_{a',b'}$.
+\State $m_{11} \gets k_1^2,\; m_{22} \gets k_2^2,\; m_{33} \gets k_3^2$ \Comment{$3\opS$}
+\State $m_{12} \gets k_1 k_2,\; m_{13} \gets k_1 k_3,\; m_{23} \gets k_2 k_3$ \Comment{$3\opM$}
+\State $d_4 \gets C_{03} k_4;\quad (t_1,t_2,t_3,t_4) \gets (d_4 k_1,\; d_4 k_2,\; d_4 k_3,\; d_4 k_4)$ \Comment{$5\opM$}
+\State $\ell_4 \gets (C_{00} k_1 + C_{01} k_2 + C_{10} k_3)\cdot k_4$ \Comment{$4\opM$}
+\State $K_1 \gets C_{00} m_{11} + C_{01} m_{12} + C_{02} m_{13} + C_{04} m_{22} + C_{05} m_{23} + C_{06} m_{33} + t_1$ \Comment{$6\opM$}
+\State $K_2 \gets C_{07} m_{11} + C_{00} m_{12} + C_{08} m_{13} + C_{09} m_{22} + C_{10} m_{23} - C_{05} m_{33} + t_2$ \Comment{$6\opM$}
+\State $K_3 \gets C_{11} m_{11} - C_{07} m_{12} + C_{12} m_{13} + C_{13} m_{22} + C_{01} m_{23} + C_{10} m_{33} + t_3$ \Comment{$6\opM$}
+\State $K_4 \gets C_{14} m_{11} + C_{15} m_{12} + C_{16} m_{13} + C_{17} m_{22} + C_{18} m_{23} + C_{19} m_{33} + \ell_4 + t_4$ \Comment{$6\opM$}
+\State \Return $(K_1,\; s_1 K_2,\; s_2 K_3,\; s_3 K_4)$ \Comment{$3\opM$; total $3\opS+39\opM+0\opI$}
+\end{algorithmic}
+\end{algorithm}
+
+\begin{remark}[Advantage over Squared-Theta / Hadamard Coordinates on $\HH_5$]
+Transforming $X_{a,b}$ to canonical squared-theta Kummer coordinates $\KK_{\mathrm{can}}$ requires computing a $4\times 4$ change-of-basis matrix from a quadratic splitting of $F_{a,b}(Z)$ at every step~\cite{DMPR24}. By contrast, our direct Cassels--Flynn pushforward $\Phi_t$ requires \textbf{zero sextic factoring}, works unconditionally even when $F_{a,b}(Z)$ is irreducible over $\FF_{p^2}$, and shares all $14$ $(a,b)$-monomials and the single inversion $H_5^{-1}$ with the codomain and $t_{\mathrm{back}}$ formulas.
+\end{remark}
+
+\subsection{Experimental Verification and Apple M4~Pro Rust Benchmarks}
+We verified $\Phi_t$ across small exact/split fields ($\FF_{53}, \FF_{59}, \FF_{101}, \FF_{251}$), a $128$-bit ordinary prime $p = 2^{128}-1305$, a $100$-step superspecial chain in Python, and a $128$-step superspecial chain in zero-dependency Rust (\texttt{rust\_h5\_push/}) over $256$-bit $\FF_{p^2}$ ($p = 2^{128}-237$). Every single test passed $100\%$ (\cref{tab:phi_verify}): image membership $\KK_{a',b'}(\Phi_t(k))=0$, exact kernel annihilation $K_t \to O'$, exact dual composition $\Phi_{t_{\mathrm{back}}}(\Phi_t(k)) = [2]k$ cross-checked against independent Hermite cubic Jacobian doubling, and $\OO_5$-linearity $\Phi_t(\phi(P)) = \phi'(\Phi_t(P))$.
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{Verification Suite for $\Phi_t : \KK_{a,b} \to \KK_{a',b'}$ (Python \texttt{verify\_phi\_t.py} \& Rust \texttt{rust\_h5\_push}, $100\%$ PASS).}
+\label{tab:phi_verify}
+\setlength{\tabcolsep}{3.8pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lllrrrr@{}}
+\toprule
+Test Suite & Field / Prime & Curve(s) & $\KK'(\Phi_t(k))=0$ & Kernel $K_t\to O'$ & Dual $[2]k$ & $\Phi_t\circ\phi=\phi'\circ\Phi_t$ \\
+\midrule
+Small prime & $\FF_{53}$ & $(2,1)$ (3 rts) & 75/75 & 3/3 & 60/60 & n/a ($\sqrt{5}\notin\FF_{53}$) \\
+Split prime & $\FF_{59}$ & $(1,46)$ (5 rts) & 125/125 & 20/20 & 85/85 & 124/124 \\
+Split prime & $\FF_{101}$ & $(1,7)$ (5 rts) & 125/125 & 20/20 & 115/115 & 119/119 \\
+Split prime & $\FF_{251}$ & $(1,23)$ (5 rts) & 125/125 & 20/20 & 125/125 & 125/125 \\
+$128$-bit ordinary & $\FF_p$, $2^{128}\!-\!1305$ & $(43,136)$ (5 rts) & 110/110 & 5/5 & 110/110 & 110/110 \\
+$100$-step chain (Py) & $\FF_{p^2}$, $2^{128}\!-\!237$ & $X_{1,3/2}$ ssp. & 300/300 & $T_0$ 100 steps & 11/11 chkpts & 100/100 \\
+$128$-step chain (Rust) & $\FF_{p^2}$, $2^{128}\!-\!237$ & $X_{1,3/2}$ ssp. & 384/384 & $T_0$ 128 steps & 9/9 chkpts & 128/128 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\cref{tab:phi_bench} reports wall-clock timings on Apple M4~Pro (\texttt{RUSTFLAGS="-C target-cpu=native" cargo run --release}, Rust 2021, fat LTO, zero external crates). Evaluating a full $128$-step $(2^{128},2^{128})$ chain while pushing $3$ points simultaneously takes \textbf{0.92--0.98\,ms} from explicit roots (or \textbf{2.31--2.33\,ms} from a compressed $256$-bit Ferrari branch sequence), with a marginal cost of only \textbf{50--80\,$\mu$s across all $128$ steps} per extra pushed point.
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{Apple M4~Pro Timings for \texttt{rust\_h5\_push} over $256$-bit $\FF_{p^2}$ ($p = 2^{128}-237$, two independent runs).}
+\label{tab:phi_bench}
+\setlength{\tabcolsep}{4.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrl@{}}
+\toprule
+Operation (Zero-Dependency Rust, $\FF_{p^2}$) & Run 1 & Run 2 & Cost / Notes \\
+\midrule
+\texttt{Fp2S::mul} / \texttt{Fp2S::sqr} (baselines) & 15.18 / 11.26\,ns & 13.99 / 10.75\,ns & Karatsuba $\FF_{p^2}$ arithmetic \\
+\textbf{\texttt{PhiStep::eval\_cf} (1 Kummer point)} & \textbf{661.05\,ns} & \textbf{630.08\,ns} & \textbf{$3\opS+39\opM+0\opI$ ($43.6$--$45.1\,\opM$)} \\
+\texttt{PhiStep::from\_step} (codomain+$t_{\mathrm{back}}$+$C_{00..19}$) & 4.52\,$\mu$s & 4.53\,$\mu$s & Shared $(a,b)$-monomials \& $1\opI$ \\
+\texttt{phi\_t\_eval\_cf} (step + 1 pt push) & 5.08\,$\mu$s & 5.03\,$\mu$s & Complete single $(2,2)$ step \\
+\midrule
+\texttt{eval\_2e\_chain\_roots} (128 st, 0 pts) & 210.51\,$\mu$s & 214.77\,$\mu$s & $1.64$--$1.68\,\mu$s/step baseline \\
+\texttt{eval\_2e\_chain\_roots} (128 st, 1 / 2 pts) & 820.0 / 863.7\,$\mu$s & 837.9 / 859.8\,$\mu$s & $6.41$--$6.75\,\mu$s/step \\
+\textbf{\texttt{eval\_2e\_chain\_roots} (128 st, 3 pts)} & \textbf{980.53\,$\mu$s} & \textbf{918.16\,$\mu$s} & \textbf{$<1$\,ms ($7.17$--$7.66\,\mu$s/step)} \\
+\midrule
+\texttt{eval\_2e\_chain\_compressed} (128 st, 0 pts) & 1,556.72\,$\mu$s & 1,568.64\,$\mu$s & Ferrari $2$-bit codomain only \\
+\textbf{\texttt{eval\_2e\_chain\_compressed} (128 st, 3 pts)} & \textbf{2,310.43\,$\mu$s} & \textbf{2,333.96\,$\mu$s} & \textbf{2.31--2.33\,ms (256-bit input)} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+% ============================================================================
+% SECTION 4: TOTALLY-POSITIVE SPLIT-PRIME ISOGENIES
+% ============================================================================
+\section{Totally-Positive Split-Prime Isogenies and Ramanujan Hecke Graphs}
+\label{sec:splitl}
+
+A central architectural advantage of working over $\OO_5 = \ZZ[\phi]$ is the availability of \emph{degree-$\ell$} (rather than degree-$\ell^2$) principally polarized isogenies at every prime $\ell$ that ramifies or splits in $\OO_5$, providing coprime non-backtracking graphs alongside $T_2$.
+
+\subsection{Why \texorpdfstring{$\psi_5 = \sqrt{5}$}{psi\_5 = sqrt(5)} Fails While \texorpdfstring{$\pi_5 = 3+\phi$}{pi\_5 = 3+phi} Succeeds}
+Let $(A, \lambda, \iota) \in \MM_{\OO_5}$ be a principally polarized abelian surface with Rosati-fixed $\OO_5$-RM. Given $\alpha \in \OO_5$, the symmetric homomorphism $\mu = \lambda \circ \alpha : A \to \hat{A}$ is a \emph{polarization} if and only if $\alpha$ is totally positive ($\sigma_1(\alpha), \sigma_2(\alpha) > 0$). For $\psi_5 = 2\phi + 1 = \sqrt{5}$, we have $\sigma_1(\psi_5) = +\sqrt{5} > 0$ but $\sigma_2(\psi_5) = -\sqrt{5} < 0$ ($\Nm(\psi_5) = -5 < 0$), so $\lambda \circ \psi_5$ has indefinite signature $(1,1)$ and is \emph{not} a polarization. Instead, $\ker(\psi_5) = A[\sqrt{5}] \cong \FF_5^2$ is maximal isotropic for the principal $5$-Weil pairing $e_5$, making $\psi_5 : A \to A$ a $(5,5)$-endomorphism with $\psi_5^*(\lambda) = 5\lambda$.
+
+Twisting $\psi_5$ by the fundamental unit $u = \phi + 1$ ($\Nm(u) = -1$, $\sigma_1(u) > 0$, $\sigma_2(u) < 0$) flips the negative embedding:
+\begin{equation}
+\begin{aligned}
+  \pi_5 &:= u \psi_5 = (\phi + 1)(2\phi + 1) = 3 + \phi \in \OO_5^+, \\
+  \sigma_1(\pi_5) &= \frac{5+\sqrt{5}}{2} \approx 3.618, \qquad
+  \sigma_2(\pi_5) = \frac{5-\sqrt{5}}{2} \approx 1.382,
+\end{aligned}
+  \label{eq:pi5}
+\end{equation}
+with $\Nm(\pi_5) = +5$ and $\Tr(\pi_5) = 5$. More generally, every rational prime $\ell \equiv \pm 1 \pmod 5$ splits in $\OO_5$ into totally-positive prime elements $\ell = \pi_\ell \bar{\pi}_\ell$, e.g., $\pi_{11} = 3-\phi$, $\pi_{19} = 4-\phi$, $\pi_{29} = 5-\phi$, $\pi_{31} = 7+2\phi$, $\pi_{41} = 6-\phi$ (part of the infinite totally-positive family $\alpha_m = m - \phi$ of norm $m^2+m-1$ for all $m \ge 1$).
+
+\begin{theorem}[$\HH_5$-Closure, Self-Duality, and $\tau_{\mathrm{swap}}$-Behavior of $T_{\pi_\ell}$]
+\label{thm:split_prime_isog}
+Let $(A, \lambda, \iota) \in \MM_{\OO_5}$ and let $\pi_\ell \in \OO_5^+$ be any totally-positive prime element of prime norm $\ell = \Nm(\pi_\ell) \in \{5, 11, 19, 29, 31, 41, \dots\}$. Then:
+\begin{enumerate}[leftmargin=1.5em]
+  \item $\mu := \lambda \circ \pi_\ell : A \to \hat{A}$ is a polarization of degree $\ell^2$ and type $(1,\ell)$, with kernel $K(\mu) = A[\pi_\ell] \cong \FF_\ell^2$.
+  \item Every $1$-dimensional subspace $L_i \subset A[\pi_\ell]$ ($i = 0, \dots, \ell$, cyclic of order $\ell$) is automatically both \emph{maximal isotropic} for the non-degenerate alternating $\mu$-Weil pairing $e^\mu$ and \emph{$\OO_5$-stable}. Hence the quotient $f_i : A \to A' := A/L_i$ carries a unique principal polarization $\lambda'$ with $f_i^*(\lambda') = \lambda \circ \pi_\ell$ and inherits Rosati-fixed $\OO_5$-RM.
+  \item \textbf{Self-Duality:} The polarization-dual $g_i := \lambda^{-1} \circ \hat{f}_i \circ \lambda' : A' \to A$ satisfies $g_i \circ f_i = \pi_\ell$, $f_i \circ g_i = \pi'_\ell$, and $g_i^*(\lambda) = \lambda' \circ \pi'_\ell$; thus $T_{\pi_\ell}$ defines an undirected $(\ell+1)$-regular graph on $\MM_{\OO_5}$.
+  \item \textbf{Action of $\tau_{\mathrm{swap}}$ ($\phi \leftrightarrow -1-\phi$):}
+  \begin{itemize}[leftmargin=1.2em]
+    \item For $\ell = 5$: $\pi_5 = u^2 \bar{\pi}_5$ with $u = \phi+1 \in \OO_5^\times$, so $u : A \xrightarrow{\sim} A$ induces $(A,\lambda\circ\pi_5) \cong (A,\lambda\circ\bar{\pi}_5)$ preserving every line in $A[\sqrt{5}]$. Consequently, $T_{\pi_5} = T_{\bar{\pi}_5}$ descends to a \textbf{single canonical $6$-regular graph on $\HH_5$}.
+    \item For split $\ell \equiv \pm 1 \pmod 5$ (in particular $\pi_{11} = 3-\phi$ vs.\ $\bar{\pi}_{11} = 4+\phi$): $(\pi_\ell) \neq (\bar{\pi}_\ell)$, so $T_{\pi_\ell}$ and $T_{\bar{\pi}_\ell}$ are \textbf{two distinct self-dual $(\ell+1)$-regular graphs on $\MM_{\OO_5}$} swapped by $\tau_{\mathrm{mod}}$.
+  \end{itemize}
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Since $\pi_\ell \in \OO_5^+$, the Rosati-symmetric endomorphism $\pi_\ell$ is totally positive, so $\mu = \lambda \circ \pi_\ell$ is a polarization of degree $\deg(\pi_\ell) = \Nm_{F/\QQ}(\pi_\ell)^2 = \ell^2$. Because $\pi_\ell$ is not divisible by $\ell$ in $\OO_5$, $\ker(\pi_\ell) = A[\pi_\ell] \cong (\OO_5/(\pi_\ell))^2 \cong \FF_\ell^2$ has exponent $\ell$, so $\mu$ has type $(1,\ell)$. On a $2$-dimensional $\FF_\ell$-space, every $1$-dimensional subspace $L_i$ is isotropic for any alternating pairing $e^\mu$, and since $|L_i| = \ell = \sqrt{|K(\mu)|}$, it is maximal isotropic; Mumford's descent theorem therefore yields a unique principal polarization $\lambda'$ on $A' = A/L_i$ with $f_i^*(\lambda') = \mu$. Because $\OO_5$ acts on $A[\pi_\ell]$ through the quotient field $\OO_5/(\pi_\ell) \cong \FF_\ell$---i.e., by scalar multiplication---every $1$-dimensional subspace $L_i$ is automatically $\OO_5$-stable, so $\OO_5$ descends to $A'$ and remains Rosati-fixed for $\lambda'$. For~(3), $\hat{f}_i \circ \lambda' \circ f_i = f_i^*(\lambda') = \lambda \circ \pi_\ell$, so $g_i \circ f_i = \pi_\ell$ and similarly $f_i \circ g_i = \pi'_\ell$, whence $g_i^*(\lambda) = \lambda' \circ \pi'_\ell$. Finally, for~(4), $\pi_5 = 3+\phi = (2+\phi)(2-\phi) = u^2 \bar{\pi}_5$ holds directly in $\OO_5$, whereas if $\bar{\pi}_{11} = 4+\phi = (3-\phi)(c+d\phi)$, equating coordinates yields $3c - d = 4$ and $-c + 4d = 1 \implies 11d = 7$, impossible in $\ZZ$. All algebraic parts of~(4) are formally verified in \texttt{H5TotallyPositiveIsogenies.lean}.
+\end{proof}
+
+\subsection{Complex Hilbert Period Verification (50-Digit Precision)}
+To verify \cref{thm:split_prime_isog} and \cref{prop:gundlach} analytically, we embed $(z_1, z_2) \in \mathbb{H} \times \mathbb{H} \hookrightarrow \mathbb{H}_2$ via
+\begin{equation}
+  \Omega(z_1, z_2) = \begin{pmatrix} z_1 + z_2 & \omega_1 z_1 + \omega_2 z_2 \\ \omega_1 z_1 + \omega_2 z_2 & \omega_1^2 z_1 + \omega_2^2 z_2 \end{pmatrix},
+  \qquad \omega_i = \sigma_i(\phi+1),
+  \label{eq:hilbert_embed}
+\end{equation}
+satisfying Humbert's relation $\Omega_{22}-\Omega_{12}-\Omega_{11}=0$. Evaluating Siegel theta constants to $50$ decimal digits and inverting Clebsch--Gundlach invariants $(A,B,C,D) \mapsto (w,s) \mapsto (a,b)$ via \cref{prop:gundlach} yields five exact confirmations:
+\begin{enumerate}[leftmargin=1.5em]
+  \item Generic $(z_1,z_2) \mapsto (a,b)$ matches $D/A^5$ to $2.99\times 10^{-52}$, and $\psi_4^5/\chi_{10}^2 = \frac{5^{10}}{2^{24}}(9a^2-4b)^{10}/\Delta_E^4$ to $44$ digits.
+  \item Setting $z_1 = z_2$ lands identically on $\tau_{\mathrm{mod}}(a,b) = (a,b)$ ($|a-\tau_{\mathrm{mod}}(a)| = 7.3\times 10^{-25}$ and $|(5a^2-4b)^2 - b^3| = 7.25\times 10^{-25}$), proving $\tau_{\mathrm{mod}} \equiv \tau_{\mathrm{swap}}$.
+  \item Hilbert Hecke $T_2$ ($5$ neighbors) matches closed-form $R_5$ and~\eqref{eq:ab_prime} to $3.94\times 10^{-46}$.
+  \item \textbf{Inverse-Different Coset Formula for $T_{\pi_5}$:} Because the period lattice $\Lambda = \OO_5 z + \OO_5^\vee$ uses the inverse different $\OO_5^\vee = \frac{1}{\sqrt{5}}\OO_5$ and $\pi_5 \OO_5^\vee = \OO_5$, rational integer shifts act trivially mod $\Sp_4(\ZZ)$; the true $6$ cosets use $b_k = k/\sqrt{5} \in \OO_5^\vee / \pi_5\OO_5^\vee$ ($k=0,\dots,4$):
+  \begin{equation}
+    T_{\pi_5}(z_1, z_2) = \bigl\{(\pi_{5,1} z_1, \pi_{5,2} z_2)\bigr\} \cup \left\{\left(\frac{z_1 + k/\sqrt{5}}{\pi_{5,1}},\; \frac{z_2 - k/\sqrt{5}}{\pi_{5,2}}\right)\right\}_{k=0}^4.
+    \label{eq:Tpi5_hilbert}
+  \end{equation}
+  All $6$ neighbors are distinct (min pairwise gap $0.674$), lie on $\HH_5$ (max err $3.46\times 10^{-46}$), are $\tau_{\mathrm{swap}}$-invariant ($8.76\times 10^{-47}$), and are self-dual ($2.24\times 10^{-49}$).
+  \item For $T_{\pi_{11}}$ ($\pi_{11} = 3-\phi$), all $12$ neighbors are distinct (min gap $0.0294$), lie on $\HH_5$ ($2.57\times 10^{-45}$), are self-dual within $T_{\pi_{11}}$ ($2.53\times 10^{-49}$, vs.\ $0.220$ in $T_{\bar{\pi}_{11}}$), and satisfy $\tau_{\mathrm{swap}}(T_{\pi_{11}}) = T_{\bar{\pi}_{11}}$ ($1.96\times 10^{-44}$).
+\end{enumerate}
+An honest $50$-digit rational-interpolation probe (\texttt{exp5b\_exact\_Tpi5\_probe.py}) confirms that eliminating the auxiliary kernel parameter for $T_{\pi_5}$ produces algebraic degree $>10$ in $(w,s)$ (analogous to eliminating $t$ from $R_5$ for $T_2$); hence finite-field evaluation of $T_{\pi_5}$ should operate either directly on the $6$ cyclic order-$5$ kernels $L_i \subset \ker(\psi_5)$ on $\KK_{a,b}$ or via quaternion Brandt arithmetic.
+
+\subsection{Superspecial Eichler Mass, Exact Brandt Matrices, and Ramanujan Spectra}
+For split primes $p \equiv 1,4\pmod 5$, $(p) = \frakp_1 \frakp_2$ in $\OO_5$, and the endomorphism algebra of superspecial $\OO_5$-RM surfaces is $B_F = B_{p,\infty} \otimes_{\QQ} \QQ(\sqrt{5})$, ramified at the $4$ places $\{\infty_1, \infty_2, \frakp_1, \frakp_2\}$. Since $|\zeta_{\QQ(\sqrt{5})}(-1)| = \frac{1}{30}$, the Eichler mass formula gives
+\begin{equation}
+\begin{aligned}
+  \Mass_{\mathrm{orient}}(p) &= \sum_{[I]\in\Cls(\OO_0)} \frac{2}{|\OO_L(I)^1|} = \frac{1}{2}\bigl|\zeta_{\QQ(\sqrt{5})}(-1)\bigr|(p-1)^2 = \frac{(p-1)^2}{60}, \\
+  \Mass_{\HH_5}(p) &= \frac{(p-1)^2}{120}.
+\end{aligned}
+  \label{eq:eichler_mass}
+\end{equation}
+Geometric breadth-first search from $X_{1,3/2}$ across split primes $p \equiv 4 \pmod 5$ (\cref{tab:ssp_counts}) confirms the asymptotic growth $(p-1)^2/120$ (with small-prime ratios $1.091\text{--}1.224$ from curves carrying extra automorphisms) and Ramanujan expansion $\lambda_2(T_2^{\mathrm{sm}}) < 4.0$.
+
+\begin{table}[t]
+\centering\small
+\caption{Geometric Superspecial $\HH_5$ Vertex Counts via BFS from $X_{1,3/2}$ ($p \equiv 4\pmod 5$).}
+\label{tab:ssp_counts}
+\setlength{\tabcolsep}{7pt}
+\begin{tabular}{@{}rrrrrrr@{}}
+\toprule
+Prime $p$ & $|V_{\HH_5}^{\mathrm{sm}}|$ & $|V_{a,b}^{\mathrm{sm}}|$ & $\tau_{\mathrm{mod}}$-fixed & $(p-1)^2/120$ & Ratio & $\lambda_2(T_2^{\mathrm{sm}}) < 4.0$ \\
+\midrule
+19 & 3 & 3 & 3 & 2.700 & 1.111 & 1.6813 \\
+29 & 8 & 10 & 6 & 6.533 & 1.224 & 3.1764 \\
+59 & 31 & 50 & 12 & 28.033 & 1.106 & 3.6435 \\
+79 & 56 & 93 & 18 & 50.700 & 1.105 & 3.8174 \\
+89 & 71 & 120 & 21 & 64.533 & 1.100 & 3.8704 \\
+109 & 106 & 185 & 27 & 97.200 & 1.091 & 3.9512 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Computing exact quaternion Brandt matrices $B(2), B(\pi_5), B(\pi_{11})$ via our Lean-certified AM-GM principality test ($x \in \OO_5^+ \implies \Tr(x) \ge 2$ with $\Tr(x)=2 \iff x=1$) across $4$ split primes (maximal orders in $B_{p,\infty}\otimes F$) and $5$ inert primes (Icosian Eichler orders $\OO_0(p)$ in $B_{\infty_1,\infty_2}$ of mass $(p^2+1)/60$; noting honestly that the true Goren--Oort inert superspecial mass is $(p^2-1)/60$) yields \cref{tab:brandt}. Every single graph commutes ($[B_2, B_5, B_{11}] = 0$), satisfies $P B_{\pi_5} P = B_{\pi_5}$ and $P B_{\pi_{11}} P = B_{\bar{\pi}_{11}}$, and meets the optimal Ramanujan bound $\lambda_2 \le 2\sqrt{k-1}$ (\cref{fig:bench_spectral}b).
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{Exact Quaternion Brandt Matrices and Certified Ramanujan Spectral Gaps Across $9$ Split and Inert Primes ($100\%$ Commuting, $100\%$ Ramanujan).}
+\label{tab:brandt}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}rlrrcrrr@{}}
+\toprule
+$p$ & Type / Quaternion Order & $|V_{\mathrm{or}}|$ & Mass & Comm.\ & $\lambda_2(T_2)\le 4.000$ & $\lambda_2(T_{\pi_5})\le 4.472$ & $\lambda_2(T_{\pi_{11}})\le 6.633$ \\
+\midrule
+11 & Split, max in $B_{11,\infty}\!\otimes\! F$ & 4 & $5/3$ & \checkmark & 3.3723 & 4.3723 & (ramified) \\
+19 & Split, max in $B_{19,\infty}\!\otimes\! F$ & 8 & $27/5$ & \checkmark & 4.0000 & 4.1554 & 5.8730 \\
+29 & Split, max in $B_{29,\infty}\!\otimes\! F$ & 16 & $196/15$ & \checkmark & 3.9754 & 4.3723 & 6.3723 \\
+31 & Split, max in $B_{31,\infty}\!\otimes\! F$ & 16 & $15$ & \checkmark & 3.9521 & 4.4675 & 6.0000 \\
+\midrule
+13 & Inert, Icosian $\OO_0(13)$ & 4 & $17/6$ & \checkmark & 3.1563 & 4.4286 & 3.6751 \\
+17 & Inert, Icosian $\OO_0(17)$ & 6 & $29/6$ & \checkmark & 3.9819 & 3.4006 & 3.8472 \\
+23 & Inert, Icosian $\OO_0(23)$ & 10 & $53/6$ & \checkmark & 3.9151 & 4.1407 & 5.2361 \\
+37 & Inert, Icosian $\OO_0(37)$ & 24 & $137/6$ & \checkmark & 4.0000 & 4.2203 & 5.6983 \\
+53 & Inert, Icosian $\OO_0(53)$ & 48 & $281/6$ & \checkmark & 3.9962 & 4.4332 & 6.1638 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Exact Matrix-Level Isomorphism at $p = 29$.}
+At $p = 29$, quotienting the $16$-vertex oriented Brandt matrix by $\tau_{\mathrm{swap}}$ gives $13$ unoriented vertices; removing the $5$ boundary/split orbits (\texttt{Split:$E_0{\times}E_0$} [Aut 2], \texttt{Split:$E_1{\times}E_1$} [Aut 2], \texttt{Split:$E_{j=0}{\times}E_{j=0}$} [Aut 6], $C_5: Y^2=Z^5-1$ [Aut 10], and the Aut-$6$ boundary orbit) yields an \textbf{exact entry-by-entry permutation isomorphism} $\Pi Q_{2,\mathrm{sm}} \Pi^T = A_{\mathrm{site}}(29)$ (eigenvalue discrepancy $0.00$) with the $8$-vertex smooth $(a,b)$ curve graph, directly transferring the exact $6$-regular $T_{\pi_5}$ adjacency table onto the smooth $(a,b)$ curves (\cref{tab:p29_iso}, induced $\lambda_2 = 3.1613$).
+
+\begin{table}[t]
+\centering\small
+\caption{Exact $6$-Regular $T_{\pi_5}$ ($\pi_5 = 3+\phi$, deg $5$) Adjacency Table on Smooth $\HH_5(\FF_{29^2})$ Curves via Exact Matrix Isomorphism $\Pi Q_{2,\mathrm{sm}}\Pi^T = A_{\mathrm{site}}(29)$ (where $w^2+1=0$ in $\FF_{29^2}$).}
+\label{tab:p29_iso}
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Smooth $\HH_5(\FF_{29^2})$ Curve $(a,b)$ & Exact $6$-Regular $T_{\pi_5}$ Neighbors (with multiplicity) \\
+\midrule
+$v_0: (0, 16)$ & $\mathrm{Split}(E_0^2),\; v_6\;(\times 2),\; \mathrm{Split}(E_{j=0}^2),\; v_2\;(\times 2)$ \\
+\textbf{$v_1: (1, 16) = X_{1,3/2}$ (seed)} & \textbf{$v_6\;(\times 2),\; v_2,\; v_1\text{ (self-loop)},\; v_4,\; v_5$ (all 6 smooth!)} \\
+$v_2: (24, 9)$ & $\mathrm{Split}(E_1^2)\;(\times 2),\; v_1\;(\times 2),\; v_0\;(\times 2)$ \\
+$v_3: (28, 1)$ & $\mathrm{Split}(E_1^2),\; v_6\;(\times 2),\; \mathrm{Split}(E_{j=0}^2),\; v_7\;(\times 2)$ \\
+$v_4: (6+25w, 28+18w)$ & $\mathrm{Split}(E_0^2),\; \mathrm{Split}(E_1^2),\; v_1\;(\times 2),\; v_5\;(\times 2)$ \\
+$v_5: (6+4w, 28+11w)$ & $\mathrm{Split}(E_0^2),\; \mathrm{Split}(E_1^2),\; v_1\;(\times 2),\; v_4\;(\times 2)$ \\
+$v_6: (21+11w, 6+21w)$ & $v_6\;(\times 2),\; v_1\;(\times 2),\; v_0,\; v_3$ \\
+$v_7: (24, 13)$ & $\mathrm{Split}(E_0^2)\;(\times 2),\; C_5\;(\times 2),\; v_3\;(\times 2)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ============================================================================
+% SECTION 5: THE HUMBERTSIGN SIGNATURE SCHEME
+% ============================================================================
+\section{The \HumbertSign{} Signature Scheme}
+\label{sec:protocol}
+
+\HumbertSign{} adapts the SQIsign identification-to-signature paradigm~\cite{DKLPW20,BDDLMPRW24} natively onto the $5$-regular Ramanujan graph $\mathcal{G}_2(\HH_5^{\mathrm{ssp}}, p)$, achieving $2$ bits per Richelot step via our closed-form Ferrari step and eliminating field elements from the signature wire format via dual-compressed recovery of $X_{\mathrm{com}}$ (\cref{fig:protocol}).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig1_protocol.pdf}
+  \caption{\HumbertSign{} commutative identification diagram on $\mathcal{G}_2(\HH_5^{\mathrm{ssp}}, p)$ and the $4$-step Dual-Compressed (\texttt{Dual-2b}) zero-field-element verification pipeline. Because the verifier walks $X_{\mathrm{pk}} \to X_{\mathrm{ch}} \to X_{\mathrm{com}}$ backwards using $t_{\mathrm{back}}$, the commitment curve $X_{\mathrm{com}}$ occupies $0$ bytes on the wire.}
+  \label{fig:protocol}
+\end{figure}
+
+\subsection{Protocol Specification and Dual-Compressed Encoding}
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{\texttt{Setup}($1^\lambda$):} Select a certified split Crandall prime $p \equiv 3\pmod 4$, $p \equiv 4\pmod 5$, $p \equiv 2\pmod 9$ (\cref{sec:klpt}), challenge length $L_{\mathrm{ch}} = 64$ ($128$-bit challenge entropy), fixed response length $L_{\mathrm{resp}}$, and public superspecial seed curve $X_{\mathrm{seed}} = X_{1,3/2}$ with known maximal order $\OO_{\mathrm{seed}} \subset B_p$.
+  \item \textbf{\texttt{KeyGen}():} Sample a secret random non-backtracking $(2,2)$-walk (connecting right $\OO_{\mathrm{seed}}$-ideal $I_{\mathrm{sk}}$) from $X_{\mathrm{seed}}$ to $X_{\mathrm{pk}} = (a_{\mathrm{pk}}, b_{\mathrm{pk}}) \in \FF_{p^2}^2$. Output $\mathrm{pk}_{ab} = (a_{\mathrm{pk}}, b_{\mathrm{pk}})$ (optionally $\mathrm{pk}_{\mathrm{anc}} = (a_{\mathrm{pk}}, b_{\mathrm{pk}}, t_{\mathrm{anc}})$ storing one public root $R_5(t_{\mathrm{anc}}; a_{\mathrm{pk}}, b_{\mathrm{pk}}) = 0$ so step~$0$ of \texttt{Verify} avoids Cantor--Zassenhaus completely) and $\mathrm{sk} = (I_{\mathrm{sk}}, \OO_{\mathrm{pk}} = \OO_L(I_{\mathrm{sk}}))$.
+  \item \textbf{\texttt{Sign}($\mathrm{sk}, \mathrm{msg}$):}
+  \begin{enumerate}[leftmargin=1.4em]
+    \item \emph{Commit:} Sample a fresh random non-backtracking walk $I_{\mathrm{com}} : X_{\mathrm{seed}} \to X_{\mathrm{com}}$.
+    \item \emph{Fiat--Shamir Challenge:} Compute $c = \SHAKE(\text{\texttt{"HumbertSign-v2|"}} \parallel \mathrm{pk}_{ab} \parallel X_{\mathrm{com}} \parallel \mathrm{msg})$ and walk $L_{\mathrm{ch}}$ non-backtracking Ferrari steps $\psi_{\mathrm{ch}} : X_{\mathrm{com}} \to X_{\mathrm{ch}}$ (with ideal $I_{\mathrm{ch}}$).
+    \item \emph{Zero-Knowledge Response:} Form the connecting $(\OO_{\mathrm{ch}}, \OO_{\mathrm{pk}})$-ideal $J = I_{\mathrm{ch}} \cdot I_{\mathrm{com}} \cdot \overline{I_{\mathrm{sk}}}$. Compute an equivalent fixed-length primitive norm-$2^{L_{\mathrm{resp}}}$ ideal $I_{\mathrm{resp}} \sim J$ (via $\OO_5$-KLPT / 2D-Kani) whose final step at $X_{\mathrm{ch}}$ does not backtrack into $\widehat{\psi_{\mathrm{ch}}}$, yielding $\psi_{\mathrm{resp}} : X_{\mathrm{pk}} \to X_{\mathrm{ch}}$.
+    \item \emph{Wire Encoding:} Output $\sigma$ in one of three modes:
+    \begin{itemize}[leftmargin=1.2em]
+      \item \textbf{\texttt{Dual-2b} (Zero Field Elements):} $\sigma = (\mathtt{resp\_first} \in \{0..4\},\; \mathtt{resp\_tail},\; \mathtt{dual\_ch})$, where $\mathtt{resp\_tail}$ packs $2(L_{\mathrm{resp}}-1)$ bits for $\psi_{\mathrm{resp}}$ and $\mathtt{dual\_ch}$ packs $2 L_{\mathrm{ch}}$ bits for $\widehat{\psi_{\mathrm{ch}}} : X_{\mathrm{ch}} \to X_{\mathrm{com}}$ (starting non-backtracking from $t_{\mathrm{back}}$ of $\psi_{\mathrm{resp}}$!). Exact wire size is
+      \begin{equation}
+        |\sigma_{\mathrm{Dual\text{-}2b}}| = \left\lceil \frac{3 + 2(L_{\mathrm{resp}} - 1) + 2 L_{\mathrm{ch}}}{8} \right\rceil \text{ bytes.}
+        \label{eq:dual2b_size}
+      \end{equation}
+      \item \textbf{\texttt{X\_com+2b}:} $\sigma = (X_{\mathrm{com}}, \mathtt{resp\_first}, \mathtt{resp\_tail})$, saving $L_{\mathrm{ch}}$ Ferrari steps at verification at the cost of transmitting $X_{\mathrm{com}} \in \FF_{p^2}^2$.
+      \item \textbf{\texttt{Explicit-Root} (Zero \texttt{sqrt}/\texttt{cbrt} Verify):} $\sigma = (X_{\mathrm{com}}, \{t_{\mathrm{ch},i}\}, \{t_{\mathrm{resp},i}\})$, trading larger wire size for ultra-fast algebraic verification ($0.87\text{--}4.72\,\mathrm{ms}$).
+    \end{itemize}
+  \end{enumerate}
+  \item \textbf{\texttt{Verify}($\mathrm{pk}, \mathrm{msg}, \sigma$):} Given in full in Algorithm~\ref{alg:verify} for \texttt{Dual-2b} mode. Because step~$0$ of $\mathtt{dual\_ch}$ deflates $R_5(t; X_{\mathrm{ch}})$ by $t_{\mathrm{back}}$ from the final step of $\psi_{\mathrm{resp}}$, \textbf{non-backtracking at $X_{\mathrm{ch}}$ is enforced structurally by construction}.
+\end{itemize}
+
+\begin{algorithm}[t]
+\caption{\texttt{HumbertSign.Verify} in Zero-Field-Element \texttt{Dual-2b} Mode ($L_{\mathrm{resp}} + 2L_{\mathrm{ch}}$ Ferrari steps, $0$ CZ)}
+\label{alg:verify}
+\begin{algorithmic}[1]
+\Require Public key $\mathrm{pk} = (a_{\mathrm{pk}}, b_{\mathrm{pk}}, t_{\mathrm{anc}})$, message $\mathrm{msg}$, signature $\sigma = (\mathtt{resp\_first}, \mathtt{resp\_tail}, \mathtt{dual\_ch})$.
+\Ensure $\mathsf{Accept}$ iff $\sigma$ is a valid non-backtracking Fiat--Shamir transcript.
+\State Check $R_5(t_{\mathrm{anc}}; a_{\mathrm{pk}}, b_{\mathrm{pk}}) = 0$ and $\mathtt{resp\_first} \in \{0..4\}$; else \Return $\mathsf{Reject}$.
+\State Deflate $R_5(t; a_{\mathrm{pk}}, b_{\mathrm{pk}})/(t - t_{\mathrm{anc}})$ via Ferrari; insert $t_{\mathrm{anc}}$ to obtain sorted roots $(r_0,\dots,r_4)$.
+\State $(a, b, t_{\mathrm{back}}) \gets \texttt{t2\_step\_with\_back}(a_{\mathrm{pk}}, b_{\mathrm{pk}}, r_{\mathtt{resp\_first}})$.
+\For{$i = 0$ \textbf{to} $L_{\mathrm{resp}} - 2$} \Comment{Response walk $X_{\mathrm{pk}} \to X_{\mathrm{ch}}$}
+  \State $(r_0,r_1,r_2,r_3) \gets \texttt{ferrari\_sorted\_branches}(a, b, t_{\mathrm{back}})$
+  \State $j \gets \texttt{unpack\_2bit}(\mathtt{resp\_tail}, i)$;\quad $(a, b, t_{\mathrm{back}}) \gets \texttt{t2\_step\_with\_back}(a, b, r_j)$
+\EndFor
+\State $(a_{\mathrm{ch}}, b_{\mathrm{ch}}) \gets (a, b)$;\quad initialize empty list $\mathcal{E}$.
+\For{$i = 0$ \textbf{to} $L_{\mathrm{ch}} - 1$} \Comment{Dual walk $X_{\mathrm{ch}} \to X_{\mathrm{com}}$ (enforces non-backtracking at $X_{\mathrm{ch}}$!)}
+  \State $(r_0,r_1,r_2,r_3) \gets \texttt{ferrari\_sorted\_branches}(a, b, t_{\mathrm{back}})$
+  \State $j \gets \texttt{unpack\_2bit}(\mathtt{dual\_ch}, i)$;\quad $(a', b', t'_{\mathrm{back}}) \gets \texttt{t2\_step\_with\_back}(a, b, r_j)$
+  \State Append $(a', b', t'_{\mathrm{back}}, a, b)$ to $\mathcal{E}$;\quad $(a, b, t_{\mathrm{back}}) \gets (a', b', t'_{\mathrm{back}})$
+\EndFor
+\State $(a_{\mathrm{com}}, b_{\mathrm{com}}, t_{\mathrm{fwd},0}) \gets (a, b, t_{\mathrm{back}})$ \Comment{Recovered $X_{\mathrm{com}}$ with $0$ bytes on wire}
+\State $c \gets \SHAKE(\text{\texttt{"HumbertSign-v2|"}} \parallel a_{\mathrm{pk}} \parallel b_{\mathrm{pk}} \parallel a_{\mathrm{com}} \parallel b_{\mathrm{com}} \parallel \mathrm{msg})$
+\State Deflate $R_5(t; a_{\mathrm{com}}, b_{\mathrm{com}})$ by $t_{\mathrm{fwd},0}$ via Ferrari; sort all $5$ roots $(r_0,\dots,r_4)$; set $t_0 \gets r_{c[0]\bmod 5}$.
+\If{$t_0 \neq \mathcal{E}[L_{\mathrm{ch}}-1].t'_{\mathrm{back}}$} \Return $\mathsf{Reject}$ \EndIf
+\State $(a_f, b_f, t_{f,\mathrm{back}}) \gets \texttt{t2\_step\_with\_back}(a_{\mathrm{com}}, b_{\mathrm{com}}, t_0)$.
+\For{$i = 1$ \textbf{to} $L_{\mathrm{ch}} - 1$} \Comment{Forward Fiat--Shamir replay $X_{\mathrm{com}} \to X'_{\mathrm{ch}}$}
+  \State $e \gets \mathcal{E}[L_{\mathrm{ch}} - 1 - i]$
+  \If{$(a_f, b_f) \neq (e.a', e.b')$} \Return $\mathsf{Reject}$ \EndIf
+  \State $(r_0,r_1,r_2,r_3) \gets \texttt{ferrari\_sorted\_branches}(a_f, b_f, t_{f,\mathrm{back}})$;\quad $t_f \gets r_{c[i] \bmod 4}$
+  \If{$t_f \neq e.t'_{\mathrm{back}}$} \Return $\mathsf{Reject}$ \EndIf
+  \State $(a_f, b_f, t_{f,\mathrm{back}}) \gets \texttt{t2\_step\_with\_back}(a_f, b_f, t_f)$
+\EndFor
+\State \Return $\mathsf{Accept}$ \textbf{if} $(a_f, b_f) = (a_{\mathrm{ch}}, b_{\mathrm{ch}})$ \textbf{else} $\mathsf{Reject}$.
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{Coprime $\pi_5$-Response Variant.}
+Replacing the response norm $2^{L_{\mathrm{resp}}}$ by $\pi_5^{e_5}$ (norm $5^{e_5}$ in $T_{\pi_5}$) guarantees $\gcd(4^{L_{\mathrm{ch}}}, 5^{e_5}) = 1$ (proved in Lean~4, \texttt{humbertsign\_walk\_norm\_coprime}), rendering backtracking between the $T_2$ challenge and $T_{\pi_5}$ response algebraically impossible without rejection sampling.
+
+\paragraph{End-to-End Prototype Verification.}
+\cref{tab:proto_verify} summarizes our full end-to-end geometric and quaternion-ideal \HumbertSign{} prototypes across $p \in \{19, 29, 59, 89, 109\}$. Both the stateless zero-CZ mode and the zero-field-element \texttt{Dual-2b} mode passed $100\%$ of honest verifications and rejected $100\%$ of forgery attempts, confirming exact edge involution on every smooth vertex away from the chart pole $5a-4b-1=0$.
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{End-to-End Small-Prime Geometric and Quaternion-Ideal \HumbertSign{} Prototype Verification ($100\%$ PASS).}
+\label{tab:proto_verify}
+\setlength{\tabcolsep}{4.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lllp{6.2cm}@{}}
+\toprule
+Prototype Suite & Primes Tested & Outcome & Key Verified Evidence \\
+\midrule
+Stateless zero-CZ (\texttt{humbertsign\_prototype.py}) & $p\in\{29,59,89,109\}$ & 40/40 PASS, 16/16 REJECT & Uniform exact ZK DP rerouting ($10{,}716$--$882{,}847$ valid paths/sig); Verify $0.54$--$0.68$\,ms (Py) \\
+\texttt{Dual-2b} zero-FE (\texttt{humbertsign\_dual\_compressed}) & $p\in\{29,59,89,109\}$ & 40/40 PASS, 12/12 REJECT & $100\%$ exact edge involution on smooth vertices (filtering $5a-4b-1=0$); $5$--$6$\,B toy sigs \\
+Quaternion ideal (\texttt{exp9\_quaternion\_humbertsign}) & $p=19$, $B_{19,\infty}\!\otimes\! F$ & 100\% PASS & Explicit $\OO_{C_5}$ ($|\OO^1|=10$)$\to\OO_{\mathrm{seed}}$; verified $I_{\mathrm{resp},2}$ (norm $2^6$) \& coprime $I_{\mathrm{resp},5}$ (norm $5^2$), $q_K=2$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Dead-Honest Classical and Quantum Security Analysis}
+\label{sec:security}
+Unforgeability of \HumbertSign{} reduces in the random-oracle model to the hardness of the $\HH_5$-$\OO_5$-Endomorphism Ring / Isogeny Path problem on $\mathcal{G}_2(\HH_5^{\mathrm{ssp}}, p)$ (analogous to SQIsign~\cite{DKLPW20,BDDLMPRW24}, with statistical zero-knowledge requiring that $I_{\mathrm{resp}}$ be drawn from a distribution independent of $I_{\mathrm{sk}}$ via fixed-length randomized $\OO_5$-KLPT or 2D-Kani rerouting).
+
+To size $p$ honestly, we must account for the split product locus inside $\HH_5^{\mathrm{ssp}}$. First, we establish a sharp rigidity property of split surfaces on $\HH_5$:
+
+\begin{proposition}[Diagonal Split Product Rigidity on $\HH_5$]
+\label{prop:split_rigid}
+Every split principally polarized abelian surface $E_1 \times E_2$ admitting Rosati-fixed RM by $\OO_5 = \ZZ[\phi]$ satisfies $E_1 \cong E_2$ (i.e., lies strictly on the diagonal locus $E \times E$).
+\end{proposition}
+\begin{proof}
+A Rosati-symmetric endomorphism on $E_1 \times E_2$ has matrix $\Phi = \begin{psmallmatrix} a & \hat{\beta} \\ \beta & d \end{psmallmatrix}$ with $a, d \in \ZZ$ and $\beta : E_1 \to E_2$. Enforcing $\Phi^2 + \Phi - I = 0$ gives $\Tr(\Phi) = a + d = -1$ and $\det(\Phi) = ad - \deg\beta = -1$, so $\deg\beta = 1 - a - a^2 \ge 0$. For $a \in \ZZ$, $a(a+1) \le 1$ forces $a \in \{-1, 0\}$ and $\deg\beta = 1$, hence $\beta : E_1 \xrightarrow{\sim} E_2$ is an isomorphism (machine-checked in \texttt{H5RichelotPQC.lean}, \texttt{h5\_split\_matrix\_rigidity}).
+\end{proof}
+
+By \cref{prop:split_rigid} and~\eqref{eq:eichler_mass}, $|V(\HH_5^{\mathrm{ssp}})| = \frac{p^2}{120} + O(p)$, while the diagonal split locus $E \times E$ has size $|V_{\mathrm{split}}| \approx \frac{p}{12}$, giving split fraction $\rho_{\mathrm{split}} = |V_{\mathrm{split}}| / |V(\HH_5^{\mathrm{ssp}})| \approx \frac{10}{p}$. Consequently, the best known key-recovery attacks have exact costs:
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{Classical Costello--Smith / Meet-in-the-Middle~\cite{CS20}:} Walking to $V_{\mathrm{split}}$ takes $\widetilde{O}(p/10)$ steps (reduced to the elliptic curve graph of size $p/12$).
+  \item \textbf{Quantum Grover--Costello--Smith (Zero QRAM):} Applying Grover search over random walks hitting $V_{\mathrm{split}}$ requires $\widetilde{O}(\sqrt{p/10})$ quantum walk evaluations.
+  \item \textbf{Quantum Tani Claw-Finding (Free QRAM)~\cite{Tani09}:} Generic claw finding on $|V(\HH_5^{\mathrm{ssp}})| \sim p^2/120$ costs $\widetilde{O}\bigl((p^2/120)^{1/3}\bigr) = \widetilde{O}(p^{2/3}/5)$.
+\end{itemize}
+
+\begin{remark}[Honest Parameter Sizing: $P_{136}$ vs.\ $P_{256}$]
+Crucially, a $128$-bit prime yields only $\sim 2^{62.3}$ Grover--CS iterations---\emph{not} a full $2^{128}$ quantum-query margin. Notice, however, that NIST Level~1 SQIsign~\cite{SQIsignR2} over a $256$-bit prime likewise faces Grover--Delfs--Galbraith search to the $\FF_p$-subfield locus in $\widetilde{O}(p^{1/4}) \approx 2^{63}$ quantum iterations (each iteration evaluating a large-degree isogeny circuit, putting the total gate count above AES-128). \cref{tab:security_matrix} therefore presents \emph{both} SQIsign-I matched parameters ($P_{136} = 2^{136}-257$, strictly exceeding SQIsign-I on all three metrics) and ultra-conservative full-Grover-margin parameters ($P_{256} = 2^{256}-617$, achieving $2^{126.3}$ Grover iterations even ignoring circuit depth!).
+\end{remark}
+
+\begin{table}[t]
+\centering\small
+\caption{Classical and Quantum Security Comparison Across \HumbertSign{} Parameter Sets vs.\ SQIsign-NIST-R2.}
+\label{tab:security_matrix}
+\setlength{\tabcolsep}{5.5pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Scheme / Parameter Set & Prime $p$ & $|V|$ & Cl.\ Attack & Q-Grover (0 QRAM) & Q-Tani & $\mathrm{pk}_{ab}$ (B) \\
+\midrule
+\textbf{\HumbertSign{} \texttt{P136\_257}} & $136$-bit & $2^{265.1}$ & $2^{132.7}$ & $2^{66.3}$ iters & $2^{88.4}$ & 68 \\
+\HumbertSign{} $192$-bit (mid) & $192$-bit & $2^{377.1}$ & $2^{188.7}$ & $2^{94.3}$ iters & $2^{125.7}$ & 96 \\
+\textbf{\HumbertSign{} \texttt{P256\_617}} & $256$-bit & $2^{505.1}$ & $2^{252.7}$ & $2^{126.3}$ iters & $2^{168.4}$ & 128 \\
+\midrule
+\emph{Ref:} SQIsign-NIST-R2 (L1) & $256$-bit & $2^{252.4}$ & $2^{126.0}$ & $2^{63.0}$ iters & $2^{84.0}$ & 65 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ============================================================================
+% SECTION 6: CRYPTOGRAPHIC-SCALE O5-KLPT & CORNACCHIA
+% ============================================================================
+\section{Cryptographic-Scale \texorpdfstring{$\OO_5$}{O\_5}-KLPT and Zero-Unit-Obstruction Cornacchia}
+\label{sec:klpt}
+
+We now construct and verify the first real cryptographic-scale ($136$-bit and $256$-bit) $\OO_5$-KLPT engine in $B_p = (-1,-p/\QQ(\sqrt{5}))$, showing how the unique arithmetic of $\OO_5$ eliminates unit obstructions completely.
+
+\subsection{Explicit Maximal \texorpdfstring{$\OO_5$}{O\_5}-Order \texorpdfstring{$\OO_0$}{O\_0} and Certified Crandall Primes}
+For any prime $p \equiv 3\pmod 4$ and $p \equiv 4\pmod 5$, $(p) = \frakp_1\frakp_2$ splits in $\OO_5$ and $(-1,-p)_v = -1$ precisely at the four places $\{\infty_1, \infty_2, \frakp_1, \frakp_2\}$ (an even set, so $B_p$ is a valid totally definite quaternion algebra with $\disc(B_p) = (p)\OO_5$). Extending Pizer's classical order~\cite{Pizer80} over $\OO_5$ gives the explicit maximal $\OO_5$-order
+\begin{equation}
+  \OO_0 := \OO_5 \cdot 1 + \OO_5 \cdot i + \OO_5 \cdot \frac{i+j}{2} + \OO_5 \cdot \frac{1+k}{2},
+  \qquad i^2 = -1,\; j^2 = -p,\; ij = k = -ji,
+  \label{eq:O0_basis}
+\end{equation}
+whose reduced trace Gram matrix $G_{rs} = \Trd(e_r \bar{e}_s)$ has exact determinant
+\begin{equation}
+  \det\bigl(\Trd(e_r \bar{e}_s)\bigr)_{0\le r,s\le 3}
+  = \det\begin{pmatrix} 2 & 0 & 0 & 1 \\ 0 & 2 & 1 & 0 \\ 0 & 1 & \frac{p+1}{2} & 0 \\ 1 & 0 & 0 & \frac{p+1}{2} \end{pmatrix}
+  = \bigl(2\cdot\tfrac{p+1}{2} - 1\bigr)^2 = p^2,
+  \label{eq:O0_gram}
+\end{equation}
+certifying $\disc(\OO_0) = (p)\OO_5 = \disc(B_p)$ (proved for all $p = 4k+3$ in \texttt{O5GaussianCornacchia.lean}, Theorem~13).
+
+\begin{proposition}[Zero-Loop Single-Frobenius $\FF_{p^2}$ Cube Root for $p \equiv 2\pmod 9$]
+\label{prop:cbrt_0loop}
+Let $p$ be a prime satisfying $p \equiv 3\pmod 4$, $p \equiv 4\pmod 5$, and $p \equiv 2\pmod 9$. Then $v_3(p^2 - 1) = 1$, $q_p := \frac{2p - 4}{9} \in \ZZ_{>0}$, and $e := q_p(p+2) + 1$ satisfies
+\begin{equation}
+  3e = 2\cdot \frac{p^2 - 1}{3} + 1.
+  \label{eq:cbrt_id}
+\end{equation}
+Consequently, for every cube $z \in \FF_{p^2}^\times$, computing a single $\log_2 p$-bit exponentiation $u = z^{q_p}$ immediately yields a cube root via Frobenius $u^p = \bar{u}$:
+\begin{equation}
+  w := u \cdot z \cdot \Nm_{\FF_{p^2}/\FF_p}(u) = z^{q_p(p+2)+1}, \qquad w^3 = z,
+  \label{eq:cbrt_formula}
+\end{equation}
+with \textbf{zero loops, zero lookup tables, zero inversions, and strictly constant-time execution}.
+\end{proposition}
+\begin{proof}
+Write $p = 9k + 2$; then $q_p = 2k$, $p^2 - 1 = (9k+1)(9k+3) = 3(9k+1)(3k+1)$ has $3 \nmid (9k+1)(3k+1)$ so $v_3(p^2-1)=1$, and $3e = 3(2k(9k+4)+1) = 54k^2 + 24k + 3 = 2(27k^2+12k+1)+1 = 2\frac{p^2-1}{3}+1$. If $z = y^3 \in \FF_{p^2}^\times$, then $z^{(p^2-1)/3} = y^{p^2-1} = 1$, so $w^3 = z^{3e} = z\cdot (z^{(p^2-1)/3})^2 = z$. Finally, $u \cdot z \cdot \Nm(u) = u \cdot z \cdot u^{p+1} = z^{q_p(p+2)+1}$.
+\end{proof}
+
+Searching Crandall primes $p = 2^b - c$ satisfying \cref{prop:cbrt_0loop} (verified via $50$-base strong Miller--Rabin, \texttt{sympy.isprime}, and $200/200$ random $\FF_{p^2}$ tests) yields our two certified cryptographic primes (\cref{tab:primes}), both machine-checked in \texttt{O5GaussianCornacchia.lean}.
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{Certified Cryptographic Crandall Primes for \HumbertSign{} ($v_3(p^2-1)=1$, $0$-Loop Constant-Time \texttt{cbrt}).}
+\label{tab:primes}
+\setlength{\tabcolsep}{4.8pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Parameter & \texttt{P136\_257} (SQIsign-I Matched) & \texttt{P256\_617} (Ultra-Conservative) \\
+\midrule
+Exact Prime $p$ & $2^{136} - 257$ & $2^{256} - 617$ \\
+Crandall Offset $c$ & $257 = 2^8 + 1$ ($9$ bits) & $617$ ($10$ bits) \\
+Limb / Byte Width & $3\times\texttt{u64}$ (\texttt{limb[2] $\le$ 0xff}), \textbf{17\,B}/$\FF_p$ & $4\times\texttt{u64}$, \textbf{32\,B}/$\FF_p$ \\
+Congruences & $p\equiv 3\,(4),\; 4\,(5),\; 2\,(9)$ & $p\equiv 3\,(4),\; 4\,(5),\; 2\,(9)$ \\
+\texttt{cbrt} Chain $q_p = \frac{2p-4}{9}$ & \texttt{0x38e38e...38aa} ($133\opS+11\opM$) & \texttt{0x38e38e...385a} ($253\opS+13\opM$) \\
+$\HH_5$ Security Margin & Cl.\ $2^{132.7}$, Grover $2^{66.3}$, Tani $2^{88.4}$ & Cl.\ $2^{252.7}$, Grover $2^{126.3}$, Tani $2^{168.4}$ \\
+Maximal Order $\OO_0$ & $\OO_5\langle 1,i,\frac{i+j}{2},\frac{1+k}{2}\rangle$, $\det G = p^2$ & $\OO_5\langle 1,i,\frac{i+j}{2},\frac{1+k}{2}\rangle$, $\det G = p^2$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Zero-Unit-Obstruction \texorpdfstring{$\OO_5[i]$}{O\_5[i]} Euclidean Cornacchia Theorem}
+In classical KLPT over $\QQ$, the heart of \texttt{RepresentInteger} and \texttt{StrongApproximation} is Cornacchia's algorithm solving $x^2 + y^2 = M$ in $\ZZ$. Over a general real quadratic field $\OO_D$, solving $x^2 + y^2 = \pi_0$ can fail either because $\OO_D[i]$ is not a PID or because a generator $z = x+yi$ produces $x^2 + y^2 = \varepsilon \pi_0$ for a totally-positive unit $\varepsilon \notin (\OO_D^\times)^2$ (a \emph{unit obstruction}). For $\OO_5$, both obstructions vanish identically.
+
+\begin{theorem}[Zero-Unit-Obstruction {$\OO_5[i]$} Euclidean Cornacchia]
+\label{thm:cornacchia}
+Let $K = \QQ(\phi, i)$ with full ring of integers $\OO_K = \OO_5[i] = \ZZ[\phi, i]$ (since $\gcd(\disc(\OO_5),\disc(\ZZ[i])) = \gcd(5,-4)=1$).
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Norm-Euclideanness with Explicit Bound $81/100$:} $\OO_5[i]$ is norm-Euclidean with respect to the absolute norm $N_{K/\QQ}(x+yi) = \Nm_{F/\QQ}(x^2 + y^2)$ (hence a PID with class number $1$). Specifically, for any $a, b \in \OO_5[i]$ with $b \neq 0$, among the $16$ lattice corners $\{\lfloor \alpha_j \rfloor, \lfloor \alpha_j \rfloor + 1\}$ around $\alpha = a/b$ in the $\ZZ$-basis $\{1,\phi,i,\phi i\}$, there exists $q \in \OO_5[i]$ with
+  \begin{equation}
+    N_{K/\QQ}(a - qb) \le \frac{81}{100}\, N_{K/\QQ}(b) < N_{K/\QQ}(b).
+    \label{eq:euclid_bound}
+  \end{equation}
+  \item \textbf{Zero Unit Obstruction:} Let $\pi_0 \in \OO_5^+$ be a totally-positive prime element whose rational norm $q = \Nm_{F/\QQ}(\pi_0)$ is a prime $q \equiv 1\pmod 4$, and let $r \in \ZZ$ satisfy $r^2 \equiv -1 \pmod q$. Then $z = x + yi := \gcd_{\OO_5[i]}(\pi_0,\, r - i)$ generates the degree-$1$ prime ideal $(\pi_0, r-i) \subset \OO_5[i]$ and satisfies
+  \begin{equation}
+    x^2 + y^2 = \varepsilon^k \pi_0 \quad \text{for some } k \in \ZZ, \qquad \varepsilon = 2 + \phi = u^2.
+    \label{eq:corn_unit}
+  \end{equation}
+  Setting $(x', y') := (u^{-k} x,\; u^{-k} y) \in \OO_5^2$ yields an \textbf{exact solution $(x')^2 + (y')^2 = \pi_0$ with zero unit obstruction}.
+  \item \textbf{Ramified Factors:} The ramified factors $2$ and $\pi_5 = 3+\phi$ are themselves explicit sums of two squares in $\OO_5$: $2 = 1^2 + 1^2$ and $\pi_5 = (1+\phi)^2 + 1^2$, while $\pi_5^2 = \varepsilon \cdot 5$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+For~(1), embed $\OO_5 \hookrightarrow \RR^2$ via $x \mapsto (\sigma_1(x), \sigma_2(x))$ with squared Euclidean norm $\|x\|_2^2 = \sigma_1(x)^2 + \sigma_2(x)^2 = \Tr_{F/\QQ}(x^2)$. In orthogonal coordinates $u = \frac{\sigma_1+\sigma_2}{2} = c_0 - \frac{1}{2}c_1$ and $v = \frac{\sigma_1-\sigma_2}{2} = \frac{\sqrt{5}}{2} c_1$, we have $\|x\|_2^2 = 2(u^2+v^2)$, and the unit $\{1,\phi\}$-parallelogram has vertices $(0,0)$, $(1,0)$, $(-\frac{1}{2}, \frac{\sqrt{5}}{2})$, and $(\frac{1}{2}, \frac{\sqrt{5}}{2})$. Splitting along the diagonal from $(0,0)$ to $(\frac{1}{2},\frac{\sqrt{5}}{2})$ decomposes this parallelogram into two congruent \emph{acute} isosceles triangles of base $1$ and legs $\sqrt{3/2}$, each having circumcenter at distance $\sqrt{\frac{1}{4}+\frac{1}{5}} = \sqrt{9/20}$ from its three vertices (for $(0,0),(1,0),(\frac{1}{2},\frac{\sqrt{5}}{2})$, the circumcenter is $(\frac{1}{2}, \frac{1}{\sqrt{5}})$). Hence every point in the $\{1,\phi\}$-parallelogram lies within squared norm $\le 2\cdot\frac{9}{20} = \frac{9}{10}$ of one of its $4$ corners. Applying this independently to the real and imaginary parts of $\alpha = a/b = x + yi \in K$ selects one of the $4 \times 4 = 16$ corners $q = q_x + q_y i \in \OO_5[i]$ such that $\delta := \alpha - q$ satisfies
+\[
+  |\sigma_1(\delta)|^2 + |\sigma_2(\delta)|^2 = \|x - q_x\|_2^2 + \|y - q_y\|_2^2 \le \frac{9}{10} + \frac{9}{10} = \frac{9}{5}.
+\]
+By the AM-GM inequality, $N_{K/\QQ}(\delta) = |\sigma_1(\delta)|^2 |\sigma_2(\delta)|^2 \le \bigl(\frac{|\sigma_1(\delta)|^2 + |\sigma_2(\delta)|^2}{2}\bigr)^2 \le \bigl(\frac{9}{10}\bigr)^2 = \frac{81}{100} < 1$, proving~\eqref{eq:euclid_bound}.
+
+For~(2), since $q \equiv 1\pmod 4$, $-1$ is a square in $\FF_q \cong \OO_5/(\pi_0)$, so $(\pi_0)$ splits in $\OO_5[i]$ as $(\pi_0, r-i)(\pi_0, r+i)$. Because $\OO_5[i]$ is a Euclidean domain, $z = \gcd_{\OO_5[i]}(\pi_0, r-i)$ generates $(\pi_0, r-i)$ and has relative norm $N_{\OO_5[i]/\OO_5}(z) = x^2 + y^2 \in \OO_5^+$ generating the same ideal $(\pi_0) \subset \OO_5$. Hence $(x^2+y^2)/\pi_0$ is a totally-positive unit of $\OO_5$, which must equal $\varepsilon^k = u^{2k}$ for some $k \in \ZZ$. Multiplying $x, y$ by $u^{-k} \in \OO_5^\times$ divides $x^2+y^2$ by $u^{2k} = \varepsilon^k$, yielding $(x')^2 + (y')^2 = \pi_0$ identically (machine-checked in \texttt{O5GaussianCornacchia.lean}, Theorems~1--7). Statement~(3) is direct calculation: $(1+\phi)^2 + 1^2 = (2+\phi)+1 = 3+\phi = \pi_5$ and $\pi_5^2 = (3+\phi)^2 = 10 + 5\phi = 5(2+\phi) = 5\varepsilon$.
+\end{proof}
+
+\subsection{The Four-Stage \texorpdfstring{$\OO_5$}{O\_5}-KLPT Algorithm and Experimental Verification}
+Representing elements of $\OO_0$ in its $\ZZ$-basis $\ZZ^8$, every integral left $\OO_0$-ideal $I$ is stored canonically as an $8\times 8$ integer Hermite normal form (HNF) matrix $H$ of index $[\OO_0 : I] = \Nm_{F/\QQ}(\Nm(I))^2$, where primitivity at $2$ ($I \not\subset 2\OO_0$) is checked directly by $\gcd(H) \equiv 1\pmod 2$. Algorithm~\ref{alg:o5klpt} details our four-stage $\OO_5$-KLPT solver \texttt{o5\_klpt\_power2} (and its coprime $\pi_5^{e_5}$ twin \texttt{o5\_klpt\_pi5}, which exploits $\pi_5^2 = \varepsilon \cdot 5$ to target exact balanced powers $5^k$).
+
+\begin{algorithm}[t]
+\caption{\texttt{O5-KLPT SignCore} --- Cryptographic-Scale Equivalent Smooth Ideal in $B_p = (-1,-p/\QQ(\sqrt{5}))$}
+\label{alg:o5klpt}
+\begin{algorithmic}[1]
+\Require Left $\OO_0$-ideal $J$ ($8\times 8$ HNF) of $\OO_5$-norm $N_J \in \OO_5^+$; prime $p \equiv 3\,(4), 4\,(5)$; mode $\in \{2^{e_2}, \pi_5^{e_5}\}$.
+\Ensure Primitive left $\OO_0$-ideal $I_{\mathrm{resp}} \sim J$ of exact norm $2^{e_2}$ (or $\pi_5^{e_5}$) and exact witness $\beta_J \in J$.
+\State \textbf{Stage 1 (\texttt{EquivPrimeIdeal}):} Form the $8\times 8$ positive-definite integer Gram matrix $G_{rs} = \Tr_{F/\QQ}(\Trd(b_r \bar{b}_s))$ on $J$; reduce via overflow-free integer de~Weger LLL~\cite{deWeger87}. Find a short $\alpha \in J$ whose relative norm $\nu = \nrd(\alpha)/N_J \in \OO_5^+$ has rational odd prime norm $q = \Nm_{F/\QQ}(\nu) = O(p)$. Balance $\nu \gets \varepsilon^k \nu$ (scaling $\alpha \gets u^k \alpha$) so $\sigma_1(\nu)/\sigma_2(\nu) \in [\varepsilon^{-1}, \varepsilon]$, and set $I' \gets J\cdot (\bar{\alpha}/N_J)$.
+\State \textbf{Stage 2 (\texttt{RepresentInteger}):} Choose $e_1 \approx \frac{1}{2}\log_2 p + 16$ and $M_1 = \nu \cdot 2^{e_1}$ (or $\nu \cdot 5^{k_1}$). Sample $(z,w) \in \OO_5^2$ inside the Minkowski box with $z+w \not\equiv 0 \pmod 2$ (automatically ensuring $\Nm(R) \equiv 1\pmod 4$ for $R = M_1 - p(z^2+w^2)$!). Strip $\{2, \pi_5\}$ factors via \cref{thm:cornacchia}(3); when the cofactor $R'$ has prime norm $q' \equiv 1\pmod 4$, solve $x^2+y^2 = R'$ via $\OO_5[i]$-GCD Cornacchia (\cref{thm:cornacchia}(2)). Swap $(x,y)$ if needed to ensure $\gamma = x + yi + zj + wk \notin 2\OO_0$.
+\State \textbf{Stage 3 (\texttt{IdealModConstraint}):} Over $\FF_q \cong \OO_5/(\nu)$ ($\phi \equiv -\nu_0 \nu_1^{-1}\pmod q$), reduce the $2$D subspace $I'/(\nu\OO_0) \subset \FF_q^4$ and solve the rank-$1$ linear system $\gamma(C_0 + D_0 i)j \in I' \pmod{\nu\OO_0}$ for $(C_0, D_0) \in \FF_q^2 \setminus \{(0,0)\}$.
+\State \textbf{Stage 4 (\texttt{StrongApproximation}):} Choose $e' \approx 2.5\log_2 p + 20$ and $M_2 = 2^{e'}$ (or $5^{k_2}$) such that $M_2 \cdot \bigl(p(C_0^2+D_0^2)\bigr)^{-1}$ is a square mod $q$; solve $\lambda^2 p(C_0^2+D_0^2) \equiv M_2 \pmod q$, set $(Z_0, W_0) = \lambda(C_0, D_0)$. Solve the linear congruence $2p(Z_0 z_1 + W_0 w_1) \equiv (M_2 - p(Z_0^2+W_0^2))/\nu \pmod\nu$, reduce the $4$D $\ZZ$-lattice $L_{ZW} = \{(\nu z_1, \nu w_1) : Z_0 z_1 + W_0 w_1 \equiv 0\pmod\nu\}$ (covolume $q^3$) via exact $4$D LLL + Babai nearest-plane, and spiral-search small offsets until $R = (M_2 - p(Z^2+W^2))/\nu^2 \in \OO_5^+$ solves $x_1^2 + y_1^2 = R$ via \cref{thm:cornacchia}. Set $\mu = \nu x_1 + \nu y_1 i + Zj + Wk$.
+\State \textbf{Witness \& Output:} Set $\beta_J \gets \frac{1}{\nu}\gamma \mu \alpha \in J$ and $I_{\mathrm{resp}} \gets J\cdot (\bar{\beta}_J / N_J)$ (exact norm $M_1 M_2 / \nu = 2^{e_1+e'}$).
+\State \Return $(I_{\mathrm{resp}}, \beta_J)$.
+\end{algorithmic}
+\end{algorithm}
+
+\begin{proposition}[Exact Witness Norm Preservation]
+\label{prop:klpt_witness}
+If $\alpha \in J$ satisfies $\nrd(\alpha) = N_J \nu$, $\gamma \in \OO_0$ satisfies $\nrd(\gamma) = \nu M_1$, $\mu \in \OO_0$ satisfies $\nrd(\mu) = M_2$, and $\nu \beta_J = (\gamma\mu)\alpha$ with $\nu \neq 0$, then $\nrd(\beta_J) = N_J M_1 M_2$ identically in $\OO_5$.
+\end{proposition}
+\begin{proof}
+Taking reduced norms (multiplicative over $\OO_5$ by the Euler $4$-square identity) gives $\nu^2 \nrd(\beta_J) = \nrd(\gamma)\nrd(\mu)\nrd(\alpha) = \nu^2 N_J M_1 M_2$; canceling $\nu^2 \neq 0$ in the integral domain $\OO_5$ gives the claim (formally certified in \texttt{O5GaussianCornacchia.lean}, Theorems~3, 8, and~12).
+\end{proof}
+
+\paragraph{Experimental Verification ($46/46$ PASS at Small, $136$-Bit, and $256$-Bit Primes).}
+In \texttt{o5\_klpt\_crypto.py}, every single generated signature was audited against all five exact algebraic checks: (1)~$I_{\mathrm{resp}}$ is an integral left $\OO_0$-ideal; (2)~$\beta_J \in J \subset \OO_0$; (3)~$\nrd(\beta_J) = N_J \cdot 2^{e_2}$ (or $N_J \cdot 5^{e_5/2}$) and $[\OO_0 : I_{\mathrm{resp}}] = 2^{4e_2}$ (or $5^{2e_5}$); (4)~$I_{\mathrm{resp}} = J\cdot(\bar{\beta}_J / N_J)$ (strict HNF equality); and (5)~$I_{\mathrm{resp}} \not\subset 2\OO_0$ (strictly primitive / non-backtracking). \cref{tab:klpt_results} summarizes the full $46$-run suite: $\OO_5[i]$-Cornacchia converges in $\sim 44$ GCD steps at $150$-bit norms and $\sim 77$ steps at $270$-bit norms, and measured path lengths are $e_2 \approx \mathbf{3.15\text{--}3.28\log_2 p}$ (beating the conservative $4\log_2 p$ textbook KLPT bound!), running in only \textbf{66.1\,ms} ($136$-bit) and \textbf{387.1\,ms} ($256$-bit) in pure interpreted Python.
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{Measured Cryptographic-Scale $\OO_5$-KLPT Verification Suite (\texttt{o5\_klpt\_crypto.py}, Pure Python, Apple M4~Pro, $100\%$ Algebraically Verified).}
+\label{tab:klpt_results}
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcrrrrl@{}}
+\toprule
+Test Suite & Pass & Avg.\ $q$ & $e_2$ (min/avg/max) & $e_2/\log_2 p$ & Sign (avg / med) & Breakdown (LLL/Rep/SA) \\
+\midrule
+Small $p\in\{19,59,79\}$ & 30/30\textsuperscript{\dag} & --- & $35\text{--}44$ & --- & $<10$\,ms & $+5/5$ AM-GM $q_K=2$ \\
+\textbf{\texttt{P136\_257} ($2^{e_2}$)} & \textbf{20/20} & 140.6\,b & \textbf{442 / 446.6 / 452} & \textbf{3.28$\times$} & \textbf{66.1 / 63.4\,ms} & 42.6 / 4.9 / 16.7\,ms \\
+\texttt{P136\_257} (coprime $\pi_5^{e_5}$) & 3/3 & $\sim$140\,b & $e_5 = 384,390,390$ & 2.85$\times$ & 69.4\,ms & 55.5--81.3\,ms \\
+\textbf{\texttt{P256\_617} ($2^{e_2}$)} & \textbf{10/10} & 260.2\,b & \textbf{802 / 806.7 / 811} & \textbf{3.15$\times$} & \textbf{387.1 / 398.9\,ms} & 226.1 / 32.7 / 123.6\,ms \\
+\texttt{P256\_617} (coprime $\pi_5^{e_5}$) & 3/3 & $\sim$260\,b & $e_5 = 700,700,700$ & 2.73$\times$ & 363.7\,ms & 276.4--457.8\,ms \\
+\bottomrule
+\multicolumn{7}{@{}l@{}}{\scriptsize\textsuperscript{\dag}15 power-of-$2$ + 15 coprime $\pi_5^{e_5}$ runs; $p=19$ independently cross-checked via Track-C Brandt AM-GM principality test.}
+\end{tabular}}
+\end{table}
+
+% ============================================================================
+% SECTION 7: IMPLEMENTATION, BENCHMARKS, AND HONEST SCOPE BOUNDARIES
+% ============================================================================
+\section{Implementation, Apple M4~Pro Benchmarks, and Scope Boundaries}
+\label{sec:impl}
+
+We implemented two standalone, zero-dependency Rust crates compiled with \texttt{RUSTFLAGS="-C target-cpu=native" cargo run --release} (zero external crates, zero compiler warnings):
+\begin{itemize}[leftmargin=1.5em]
+  \item \texttt{rust\_h5\_push/} (\cref{sec:pushforward}): $256$-bit $\FF_{p^2}$ ($p = 2^{128}-237$) closed-form \PhiStep{} Kummer pushforward and $128$-step chain engine.
+  \item \texttt{rust\_humbertsign/}: complete \HumbertSign{} verifier supporting both \texttt{P136\_257} ($3$-limb \texttt{[u64; 3]} \texttt{Fp136} with Crandall $c=257$) and \texttt{P256\_617} ($4$-limb \texttt{[u64; 4]} \texttt{Fp256} with Crandall $c=617$), implementing $0$-loop Frobenius \texttt{cbrt} (\cref{prop:cbrt_0loop}), built-in FIPS-202 \SHAKE{}, Euler--Ferrari $2$-bit solver, all three signature verification modes (\texttt{Dual-2b}, \texttt{X\_com+2b}, \texttt{Explicit-Root}), and generic \texttt{PhiStep<F>} Kummer-point response verification.
+\end{itemize}
+
+\paragraph{Self-Tests and Forgery Rejection.}
+On both \texttt{P136\_257} ($L_{\mathrm{resp}}=452, L_{\mathrm{ch}}=64$) and \texttt{P256\_617} ($L_{\mathrm{resp}}=811, L_{\mathrm{ch}}=64$), the crate passes $200/200$ random \texttt{inv}/\texttt{sqrt}/\texttt{cbrt} tests, $300/300$ chained Ferrari edge-involution steps from $X_{1,3/2}$, $4/4$ honest verification modes, and strictly rejects $7/7$ targeted forgery attacks (single-bit flips in $\mathrm{msg}$, $\mathtt{resp\_tail}$, and $\mathtt{dual\_ch}$, corrupted $\mathrm{pk}$ anchor root, corrupted explicit root, and corrupted target Kummer point).
+
+\paragraph{Measured Apple M4~Pro Benchmarks and Comparative Sizing.}
+\cref{tab:bench_compare} and \cref{fig:bench_spectral}(a) compare our measured Apple M4~Pro verifier performance and exact wire footprints against NIST Round~2 SQIsign (Level~1)~\cite{SQIsignR2} and NIST FIPS~204 ML-DSA-44 (Dilithium2)~\cite{FIPS204}. Three highlights stand out:
+\begin{enumerate}[leftmargin=1.5em]
+  \item Thanks to $v_3(p^2-1)=1$ $0$-loop \texttt{cbrt} and Crandall $c=257$, \texttt{P136\_257} achieves \textbf{13.42--13.80\,$\mu$s/step} for full Ferrari $2$-bit steps (and \textbf{2.58--2.72\,$\mu$s/step} for explicit roots).
+  \item Even with \textbf{raw un-compressed $\OO_5$-KLPT} ($e_2 = 452$), \texttt{P136\_257} \texttt{Dual-2b} achieves $\sigma = \mathbf{130\,\mathrm{B}}$ and $\mathrm{pk}_{ab}+\sigma = \mathbf{198\,\mathrm{B}}$---already \textbf{smaller than SQIsign-NIST-R2's $213\,\mathrm{B}$} and \textbf{18.8$\times$ smaller than ML-DSA-44}---verifying in \textbf{8.03\,ms} (\textbf{7.12\,ms} in \texttt{X\_com+2b}, \textbf{1.41\,ms} in \texttt{Explicit-Root}).
+  \item At the ideal $2\log_2 p$ 2D-Kani bound ($e_2 = 272$), \texttt{P136\_257} \texttt{Dual-2b} drops to $\sigma = \mathbf{85\,\mathrm{B}}$ and $\mathrm{pk}_{ab}+\sigma = \mathbf{153\,\mathrm{B}}$ (still $\mathbf{187\,\mathrm{B} < 213\,\mathrm{B}}$ even if the optional $34\,\mathrm{B}$ public anchor root $t_{\mathrm{anc}}$ is included in $\mathrm{pk}_{\mathrm{anc}}$!), verifying in \textbf{5.40\,ms} (\textbf{4.51\,ms} \texttt{X\_com+2b}, \textbf{0.87\,ms} \texttt{Explicit-Root}). Even ultra-conservative \texttt{P256\_617} ($2^{126.3}$-iter Grover margin) fits in just \textbf{273--347\,B} (\textbf{10.8$\times$--13.7$\times$ smaller than ML-DSA-44}).
+\end{enumerate}
+
+\begin{table}[t]
+\centering\small
+\caption{Measured Apple M4~Pro \HumbertSign{} Benchmarks ($L_{\mathrm{ch}}=64$, $128$-bit challenge) vs.\ SQIsign-NIST-R2 and ML-DSA-44. Both bare $\mathrm{pk}_{ab}$ and $0$-CZ anchored $\mathrm{pk}_{\mathrm{anc}}$ totals are reported.}
+\label{tab:bench_compare}
+\setlength{\tabcolsep}{3.4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrrrrrrc@{}}
+\toprule
+Configuration & $L_{\mathrm{resp}}$ & Ferrari/st & \texttt{Dual-2b} & \texttt{X\_com+2b} & \texttt{Explicit} & $\mathrm{sig}_{\mathrm{Dual}}$ & $\mathrm{pk}_{ab}+\sigma$ & $\mathrm{pk}_{\mathrm{anc}}+\sigma$ & \PhiStep{}+Resp \\
+\midrule
+\textbf{\texttt{P136\_257} Raw $\OO_5$-KLPT} & 452 & 13.80\,$\mu$s & \textbf{8.03\,ms} & 7.12\,ms & 1.41\,ms & \textbf{130\,B} & \textbf{198\,B} & 232\,B & 10.54\,ms \\
+\textbf{\texttt{P136\_257} Ideal 2D-Kani} & 272 & 13.42\,$\mu$s & \textbf{5.40\,ms} & 4.51\,ms & 0.87\,ms & \textbf{85\,B} & \textbf{153\,B} & \textbf{187\,B} & 6.37\,ms \\
+\midrule
+\textbf{\texttt{P256\_617} Raw $\OO_5$-KLPT} & 811 & 33.15\,$\mu$s & \textbf{31.27\,ms} & 29.01\,ms & 4.72\,ms & \textbf{219\,B} & \textbf{347\,B} & 411\,B & 37.23\,ms \\
+\textbf{\texttt{P256\_617} Ideal 2D-Kani} & 512 & 33.32\,$\mu$s & \textbf{21.43\,ms} & 19.19\,ms & 3.10\,ms & \textbf{145\,B} & \textbf{273\,B} & 337\,B & 23.33\,ms \\
+\midrule
+\emph{Ref:} SQIsign-NIST-R2 (L1) & --- & --- & $\sim$2.5--6\,ms & --- & --- & 148\,B & 213\,B & --- & --- \\
+\emph{Ref:} ML-DSA-44 (FIPS 204) & --- & --- & $\sim$0.05\,ms & --- & --- & 2,420\,B & 3,732\,B & --- & --- \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig2_benchmarks_spectral.pdf}
+  \caption{(a)~Combined $\mathrm{pk}_{ab}+\sigma$ wire size (bytes, log scale) comparing \HumbertSign{} at $P_{136}$ and $P_{256}$ against SQIsign-NIST-R2 and ML-DSA-44. (b)~Measured normalized Ramanujan spectral ratios $\lambda_2 / (2\sqrt{k-1}) \le 1.00$ across all $9$ exact quaternion Brandt graphs ($p \in \{11,\dots,53\}$) for $T_2$, $T_{\pi_5}$, and $T_{\pi_{11}}$.}
+  \label{fig:bench_spectral}
+\end{figure}
+
+\subsection{Transparent Engineering Roadmap and Benchmark Methodology}
+\label{sec:roadmap}
+Two explicit methodological notes preserve complete reviewer transparency:
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Verifier Benchmark Harness (\texttt{fs\_xor\_pad}):} Because $136$-bit/$256$-bit $\OO_5$-\texttt{IdealToIsogeny} is not yet connected to the Rust binary, our standalone Rust verifier benchmark constructs genuine random non-backtracking superspecial walks $X_{\mathrm{pk}} \to X_{\mathrm{ch}} \to X_{\mathrm{com}}$ of exact length $(L_{\mathrm{resp}}, L_{\mathrm{ch}})$ on $\HH_5(\FF_{p^2})$, runs the unmodified production \SHAKE{} hash, and XORs a single public test pad into the challenge bytes so the exact production verifier instruction path---all $L_{\mathrm{resp}} + 2L_{\mathrm{ch}}$ Ferrari steps, full \SHAKE{}, full step-by-step dual reversal, and all $7$ forgery checks---executes with zero shortcuts. (Production verification passes \texttt{fs\_xor\_pad = None}.)
+  \item \textbf{Completing Full Black-Box $136$-Bit/$256$-Bit \texttt{Sign}:} Bridging our verified quaternion $\OO_5$-KLPT solver (\cref{sec:klpt}) and our production Rust verifier requires two concrete engineering modules: (a)~two-ideal \texttt{SigningKLPT} over an arbitrary maximal order $\OO_{\mathrm{pk}}$ (eliminating the pullback through $\OO_0$, following~\cite{DKLPW20,RMKLPT26}); and (b)~cryptographic-scale $\OO_5$-\texttt{IdealToIsogeny} or 2D-Kani translation converting the smooth norm-$2^{e_2}$ ideal $I_{\mathrm{resp}}$ into the explicit $(a,b)$ $2$-bit Richelot bitstream, which simultaneously brings $e_2$ from our raw $\sim 3.2\log_2 p$ down toward $2\log_2 p$ and naturally leverages our $630$\,ns closed-form Kummer pushforward $\Phi_t$ (\cref{sec:pushforward}).
+\end{enumerate}
+
+% ============================================================================
+% SECTION 8: FORMAL VERIFICATION IN LEAN 4.36
+% ============================================================================
+\section{Standalone Machine-Checked Formal Verification in Lean~4.36}
+\label{sec:lean}
+
+Every algebraic pillar of \HumbertSign{}---Richelot closure on $\HH_5$, universal and $\HH_5$-specialized Kummer pushforward $\Phi_t$, totally-positive split-prime arithmetic and Gundlach invariants, and $\OO_5[i]$-Cornacchia / $B_p$ quaternion KLPT algebra---has been formally verified in \textbf{standalone Lean~4.36} (\texttt{arm64-apple-darwin}) with \textbf{zero Mathlib dependencies}, \textbf{zero \texttt{sorry}}, \textbf{zero \texttt{native\_decide}}, and \textbf{zero compiler warnings}. Every theorem passes \texttt{\#print axioms} using strictly standard Lean axioms (\texttt{[propext, Classical.choice, Quot.sound]} or empty). In total, the $\HH_5$-PQC formalization comprises \textbf{56 public theorems across 3,067 lines} (\cref{tab:lean_audit}).
+
+\paragraph{Verified \texttt{Z3Poly}/\texttt{Z4Poly} Sparse Reflection Architecture.}
+Large multivariate polynomial quotient identities---such as $\disc_t(R_5) = 2^{32} 5^5 (5a-4b-1)^2 \Delta_E^2$, $H_2 = Q_2 R_5$ ($133$ expanded terms), $H_3^2 - 5 H_1 H_5 - 20 H_0 H_6 = Q_{\mathrm{cl}} R_5$, the four $\Phi_t$ coefficient quotients ($C_{03}, C_{06}, C_{02}, C_{05} \bmod R_5$), and the degree-$8$ Kummer quartic preservation identity $\KK'_{32/125, 256/3125}(\phi_0(k)) = Q_{\mathrm{quart}}(k)\cdot \KK_{0,2}(k)$---cannot be checked naively by \texttt{grind} without timeouts, while \texttt{native\_decide} would expand the trusted computing base to the native compiler. We instead build self-contained, fully proved $3$-variable (\texttt{Z3Poly}) and $4$-variable (\texttt{Z4Poly}) sparse polynomial normalization engines with binary-carry tree multiplication (\texttt{z3InsertBin}/\texttt{z4InsertBin}), formally prove evaluation homomorphisms \texttt{z3Eval\_add}, \texttt{z3Eval\_mul}, \texttt{z3Eval\_pow}, and \texttt{z3Eval\_eq\_of\_sub\_nil} over an arbitrary \texttt{CommRing R}, and discharge the canonical polynomial subtractions purely inside the Lean kernel via \texttt{rfl} (compiling \texttt{H5KummerPushforward.lean} in $23.27$\,s and \texttt{H5RichelotPQC.lean} in $12.7$\,s).
+
+\begin{table}[!htbp]
+\centering\footnotesize
+\caption{Standalone Zero-Mathlib Lean~4.36 Formal Verification Audit (\textbf{56 Public Theorems, 3,067 Lines}, Exit Code~0, $0$ \texttt{sorry}, $0$ \texttt{native\_decide}, Standard Axioms Only).}
+\label{tab:lean_audit}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrr>{\raggedright\arraybackslash}p{8.5cm}@{}}
+\toprule
+Standalone Lean~4.36 File & Lines & Thms & Formally Verified Theorems \\
+\midrule
+\texttt{H5RichelotPQC.lean} & 790 & 9 &
+  \texttt{psi5\_is\_55\_endomorphism}, \texttt{psi5\_galois\_neg},
+  \texttt{h5\_richelot\_discriminant} ($\disc_t(R_5)=5\cdot\square$),
+  \texttt{h5\_richelot\_H2\_vanishes}, \texttt{h5\_richelot\_H4\_vanishes},
+  \texttt{h5\_richelot\_closure\_identity} ($H_3^2-5H_1H_5-20H_0H_6=Q_{\mathrm{cl}}R_5$),
+  \texttt{h5\_richelot\_codomain\_constant\_term},
+  \texttt{h5\_split\_product\_rigidity}, \texttt{h5\_split\_matrix\_rigidity} ($E_1\cong E_2$). \\
+\addlinespace[3pt]
+\texttt{H5KummerPushforward.lean} & 1,324 & 16 &
+  \texttt{richelot\_2torsion\_F0\_div}, \texttt{richelot\_origin\_image},
+  \texttt{richelot\_kernel\_T1/T2/T3} (all $4$ kernel pts $\mapsto O'$),
+  \texttt{richelot\_klein4\_W1\_invariance}, \texttt{richelot\_swap23\_symmetry},
+  \texttt{h5\_phi\_t\_homogeneous\_deg2}, \texttt{h5\_phi\_t\_origin\_image},
+  \texttt{h5\_phi\_t\_C03/C06/C02/C05\_quotient} ($\bmod R_5$),
+  \texttt{h5\_phi\_0\_matches\_cleared}, \texttt{h5\_phi\_0\_quartic\_preservation} ($K'(\phi_0)=Q\cdot K$),
+  \texttt{h5\_phi\_0\_maps\_kummer\_to\_kummer}. \\
+\addlinespace[3pt]
+\texttt{H5TotallyPositiveIsogenies.lean} & 516 & 16 &
+  \texttt{ZPhi.phi\_quad}, \texttt{norm\_mul}, \texttt{conj\_mul\_and\_add}, \texttt{conj\_props},
+  \texttt{tr\_sq\_sub\_five\_b\_sq}, \texttt{totally\_positive\_mul},
+  \texttt{amgm\_principality\_bound} ($\Tr(x)\ge 2$, $=2\Leftrightarrow x=1$),
+  \texttt{pi5\_totally\_positive\_and\_tau\_invariant} ($\pi_5=u^2\bar{\pi}_5$),
+  \texttt{pi11\_totally\_positive\_and\_split} ($(\pi_{11})\neq(\bar{\pi}_{11})$),
+  \texttt{split\_prime\_tower\_19\_29\_31\_41}, \texttt{infinite\_totally\_positive\_family},
+  \texttt{h5\_gundlach\_g2\_square}, \texttt{h5\_tau\_mod\_ws\_invariants},
+  \texttt{h5\_tau\_mod\_fixed\_locus\_iff}, \texttt{humbertsign\_walk\_norm\_coprime},
+  \texttt{humbertsign\_eichler\_mass\_samples}. \\
+\addlinespace[3pt]
+\texttt{O5GaussianCornacchia.lean} & 437 & 15 &
+  \texttt{ZPhi.unit\_eps\_is\_square} ($\varepsilon = u^2$),
+  \texttt{pi5\_sq\_unit\_5\_and\_sos} ($\pi_5^2=\varepsilon\cdot 5$, $\pi_5=(1+\phi)^2+1^2$),
+  \texttt{norm\_eq\_zero\_iff} (mod-$5$ descent),
+  \texttt{O5Gauss.relNorm\_mul}, \texttt{absNorm\_mul},
+  \texttt{cornacchia\_unit\_rescale\_down/up} (zero unit obstruction),
+  \texttt{O5Quat.nrd\_mul} (Euler $4$-sq over $\OO_5$), \texttt{mul\_conj\_eq\_nrd},
+  \texttt{conj\_mul}, \texttt{strong\_approx\_norm\_exact}, \texttt{klpt\_witness\_norm\_exact},
+  \texttt{maximal\_order\_O0\_gram\_det} ($\det G(\OO_0)=p^2$),
+  \texttt{p136\_257\_congruences\_and\_cbrt}, \texttt{p256\_617\_congruences\_and\_cbrt}. \\
+\midrule
+\textbf{Total ($\HH_5$-PQC Suite)} & \textbf{3,067} & \textbf{56} & \textbf{100\% standalone kernel-verified; 0 \texttt{sorry}, 0 \texttt{native\_decide}.} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\FloatBarrier
+
+% ============================================================================
+% SECTION 9: CONCLUSION
+% ============================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+
+We have presented \HumbertSign{}, a self-contained post-quantum isogeny signature architecture natively realizing dimension-$2$ RM arithmetic on the Humbert surface $\HH_5$. By unifying a $3\opS + 39\opM + 0\opI$ factoring-free Cassels--Flynn Kummer pushforward $\Phi_t$ ($630$\,ns/pt), totally-positive split-prime Ramanujan correspondences $T_{\pi_\ell}$ ($\pi_5 = 3+\phi$, $\pi_{11} = 3-\phi$), zero-field-element \texttt{Dual-2b} signatures verified in $5.40\text{--}8.03$\,ms at $P_{136}$ ($153\text{--}198$\,B total) and $21.43\text{--}31.27$\,ms at ultra-conservative $P_{256}$ ($273\text{--}347$\,B total), cryptographic-scale $\OO_5$-KLPT freed from unit obstructions by $\varepsilon = (1+\phi)^2$, and $56$ standalone machine-checked Lean~4.36 theorems, this work establishes $\HH_5$ as a concrete, formally verified, and highly compact foundation for native higher-dimensional isogeny signatures. Completing two-ideal \texttt{SigningKLPT} over $\OO_{\mathrm{pk}}$ and cryptographic-scale $\OO_5$-\texttt{IdealToIsogeny} translation forms the direct next milestone toward a full black-box $136$-bit/$256$-bit \HumbertSign{} signing binary.
+
+% ============================================================================
+% BIBLIOGRAPHY
+% ============================================================================
+\begin{thebibliography}{99}
+
+\bibitem{BDDLMPRW24}
+A.~Basso, P.~Dartois, L.~De~Feo, A.~Leroux, L.~Maino, G.~Pope, D.~Robert, and B.~Wesolowski,
+\emph{SQIsign2D-West: The fast, the small, and the safer},
+ASIACRYPT 2024, IACR Cryptology ePrint Archive, Paper 2024/760.
+
+\bibitem{CF96}
+J.~W.~S.~Cassels and E.~V.~Flynn,
+\emph{Prolegomena to a Middlebrow Arithmetic of Curves of Genus 2},
+London Mathematical Society Lecture Note Series, vol.~230, Cambridge University Press, 1996.
+
+\bibitem{CD23}
+W.~Castryck and T.~Decru,
+\emph{An efficient key recovery attack on SIDH},
+EUROCRYPT 2023, Part~V, LNCS 14008, Springer, pp.~423--447, 2023.
+
+\bibitem{CDS20}
+W.~Castryck, T.~Decru, and B.~Smith,
+\emph{Hash functions from superspecial genus-2 curves using Richelot isogenies},
+Journal of Mathematical Cryptology, vol.~14, no.~1, pp.~268--292, 2020.
+
+\bibitem{CGL09}
+D.~X.~Charles, E.~Z.~Goren, and K.~E.~Lauter,
+\emph{Cryptographic hash functions from expander graphs},
+Journal of Cryptology, vol.~22, no.~1, pp.~93--113, 2009.
+
+\bibitem{SQIsignR2}
+J.~Chavez-Saab, M.~Corte-Real~Santos, L.~De~Feo, J.~K.~Eriksen, B.~Hess, D.~Kohel, A.~Leroux, P.~Longa, M.~Meyer, L.~Panny, S.~Patranabis, C.~Petit, F.~Rodr\'iguez~Henr\'iquez, S.~Schaeffler, and B.~Wesolowski,
+\emph{SQIsign: Algorithm specifications and supporting documentation (NIST PQC Additional Digital Signatures, Round 2)}, 2025.
+
+\bibitem{RMKLPT26}
+M.~Chen, T.~Decru, P.~Kutas, M.~Montessinos, S.~A.~Spindler, and N.~Swanson,
+\emph{RM-KLPT: Algebraic pathfinding for superspecial abelian surfaces with maximal real multiplication},
+IACR Cryptology ePrint Archive, Paper 2026/2427, October 2026.
+
+\bibitem{CS20}
+C.~Costello and B.~Smith,
+\emph{The supersingular isogeny problem in genus 2 and beyond},
+PQCrypto 2020, LNCS 12100, Springer, pp.~151--168, 2020.
+
+\bibitem{DMPR24}
+P.~Dartois, L.~Maino, G.~Pope, and D.~Robert,
+\emph{An algorithmic approach to $(2,2)$-isogenies in the theta model and applications to isogeny-based cryptography},
+ASIACRYPT 2024, IACR Cryptology ePrint Archive, Paper 2023/1747.
+
+\bibitem{DKLPW20}
+L.~De~Feo, D.~Kohel, A.~Leroux, C.~Petit, and B.~Wesolowski,
+\emph{SQISign: Compact post-quantum signatures from quaternions and isogenies},
+ASIACRYPT 2020, Part~I, LNCS 12491, Springer, pp.~64--93, 2020.
+
+\bibitem{deWeger87}
+B.~M.~M.~de~Weger,
+\emph{Solving exponential Diophantine equations using lattice basis reduction algorithms},
+Journal of Number Theory, vol.~26, no.~3, pp.~325--367, 1987.
+
+\bibitem{Gundlach63}
+K.-B.~Gundlach,
+\emph{Die Bestimmung der Funktionen zur Hilbertschen Modulgruppe des Zahlk\"orpers $\QQ(\sqrt{5})$},
+Mathematische Annalen, vol.~152, pp.~226--256, 1963.
+
+\bibitem{Kani97}
+E.~Kani,
+\emph{The number of curves of genus two with elliptic differentials},
+Journal f\"ur die reine und angewandte Mathematik (Crelle's Journal), vol.~485, pp.~93--122, 1997.
+
+\bibitem{KLPT14}
+D.~Kohel, K.~Lauter, C.~Petit, and J.-P.~Tignol,
+\emph{On the quaternion $\ell$-isogeny path problem},
+LMS Journal of Computation and Mathematics, vol.~17, Special Issue~A (ANTS~XI), pp.~418--432, 2014.
+
+\bibitem{MMPPW23}
+L.~Maino, C.~Martindale, L.~Panny, G.~Pope, and B.~Wesolowski,
+\emph{A direct key recovery attack on SIDH},
+EUROCRYPT 2023, Part~V, LNCS 14008, Springer, pp.~448--471, 2023.
+
+\bibitem{FIPS204}
+National Institute of Standards and Technology (NIST),
+\emph{Module-Lattice-Based Digital Signature Standard (ML-DSA)},
+Federal Information Processing Standards Publication FIPS~204, August 2024.
+
+\bibitem{Pizer80}
+A.~Pizer,
+\emph{An algorithm for computing modular forms on $\Gamma_0(N)$},
+Journal of Algebra, vol.~64, no.~2, pp.~340--390, 1980.
+
+\bibitem{Robert23}
+D.~Robert,
+\emph{Breaking SIDH in polynomial time},
+EUROCRYPT 2023, Part~V, LNCS 14008, Springer, pp.~472--503, 2023.
+
+\bibitem{Tani09}
+S.~Tani,
+\emph{Claw finding algorithms using quantum walk},
+Theoretical Computer Science, vol.~410, no.~50, pp.~5285--5297, 2009.
+
+\bibitem{Timoshkin26}
+T.~Timoshkin,
+\emph{From elliptic power-residue autocorrelations to verified classical \& post-quantum real-multiplication cryptography, higher-genus moduli, and algebraic DLP barriers},
+IACR Cryptology ePrint submission \texttt{xxxx/114045}, 2026; \url{https://github.com/ANODs/humbert254}.
+
+\end{thebibliography}
+
+% ============================================================================
+% APPENDIX A: EXPLICIT FORMULAS AND ARTIFACT POINTERS
+% ============================================================================
+\appendix
+\section{Explicit Formulas and Machine-Readable Artifact Pointers}
+\label{app:formulas}
+
+For full self-containedness and direct reproducibility without external lookup, we collect every polynomial required to execute \texttt{t2\_step\_with\_back} on $\HH_5$, together with the shared pushforward polynomial $C_{03}$ and the complete structural manifest of $C_{00},\dots,C_{19}$.
+
+\subsection{Explicit Polynomials \texorpdfstring{$R_5, s_{\mathrm{num}16}, n_{\mathrm{back}}, C_{03}$, and $H_0, H_1, H_3, H_5, H_6$}{R\_5, s\_num16, n\_back, C\_03, and H\_0..H\_6}}
+\begin{align}
+  R_5(t; a,b) &= t^5 - 40a\,t^3 + (-320a^2 + 160b)\,t^2 + (-880a^2 - 320ab + 960b)\,t \nonumber\\
+              &\quad + (-1280a^2 + 640ab - 512b^2 + 1024b), \\[4pt]
+  s_{\mathrm{num}16}(a,b,t) &= t^4 - 2t^3 + (-40a + 4)t^2 + (-320a^2 + 40a + 192b)t + (-640a^2 + 576b), \\[4pt]
+  n_{\mathrm{back}}(a,b,t) &= (-4a - b)t^4 + (8a + 2b)t^3 + (80a^2 + 104ab - 4b)t^2 \nonumber\\
+              &\quad + (1140a^3 + 432a^2 b - 132a^2 - 888ab - 128b^2 + 16b)t \nonumber\\
+              &\quad + (960a^3 + 1920a^2 b + 320a^2 - 1024ab - 1600b^2 - 256b), \\[4pt]
+  C_{03}(a,b,t) &= (9a + 1)t^4 + (-28a + 8b)t^3 + (-360a^2 + 16a - 16b)t^2 \nonumber\\
+              &\quad + (-2880a^3 + 240a^2 + 1568ab + 192b)t \nonumber\\
+              &\quad + (-2880a^3 - 2304a^2 b - 1216a^2 + 2944ab + 1792b^2 + 1024b).
+\end{align}
+The five integer-scaled Richelot codomain polynomials $H_0, H_1, H_3, H_5, H_6 \in \ZZ[a,b,t]$ appearing in~\eqref{eq:richelot_closure}--\eqref{eq:t_back} are given verbatim by:
+\begin{align}
+  H_0(a,b,t) &= (-45a^3 + 5a^2 + 64ab - 4b)t^4 + (40a^3 + 40a^2 b - 88ab - 32b^2)t^3 \nonumber\\
+             &\quad + (1800a^4 - 280a^3 - 2080a^2 b + 224ab - 448ab^2 + 64b^2)t^2 \nonumber\\
+             &\quad + (14400a^5 - 2400a^4 - 29920a^3 b + 4000a^2 b + 13568ab^2 - 896b^2 - 512b^3)t \nonumber\\
+             &\quad + (57600a^5 - 8960a^4 - 23040a^4 b - 88320a^3 b + 9728a^2 b + 17152a^2 b^2 \nonumber\\
+             &\qquad\quad + 35584ab^2 - 2048b^2 + 1024b^3), \\[4pt]
+  H_1(a,b,t) &= (-60a^2 + 96ab + 64b)t^4 + (120a^2 - 352ab + 128b^2 - 96b)t^3 \nonumber\\
+             &\quad + (1200a^3 - 2880a^2 b - 896ab - 1024b^2)t^2 \nonumber\\
+             &\quad + (2400a^4 + 960a^3 - 17280a^3 b - 11520a^2 b - 768ab + 5120ab^2 + 12288b^2)t \nonumber\\
+             &\quad + (38400a^4 - 26880a^3 b - 82432a^2 b - 27648a^2 b^2 + 34816ab^2 + 40960b^2 + 16384b^3), \\[4pt]
+  H_3(a,b,t) &= (90a^2 - 80a - 160b)t^4 + (620a^2 - 640ab + 320b)t^3 \nonumber\\
+             &\quad + (-3600a^3 + 1960a^2 + 8480ab - 640b^2 - 800b)t^2 \nonumber\\
+             &\quad + (-28800a^4 + 29200a^3 - 3200a^2 + 68480a^2 b - 34560ab - 20480b^2 + 2560b)t \nonumber\\
+             &\quad + (-115200a^4 + 62720a^3 + 46080a^3 b + 179840a^2 b - 51200ab - 20480ab^2 - 92160b^2), \\[4pt]
+  H_5(a,b,t) &= (54a+16)t^4 + (-268a+128b)t^3 + (-3000a^2+672ab+64a-256b)t^2 \nonumber\\
+             &\quad + (-17280a^3+240a^2+6848ab+768b^2+3264b)t \nonumber\\
+             &\quad + (-27648a^2b - 17152a^2 + 10624ab + 16384b^2 + 13312b), \\[4pt]
+  H_6(a,b,t) &= (-9a+9)t^4 + (8a+8b-16)t^3 + (360a^2-216a-144b)t^2 \nonumber\\
+             &\quad + (2880a^3-800a^2-3680ab-128a+1728b)t \nonumber\\
+             &\quad + (11520a^3 - 4608a^2b - 6912a^2 - 4864ab - 256b^2 + 5120b).
+\end{align}
+
+\subsection{Structural Reuse Manifest of \texorpdfstring{$C_{00},\dots,C_{19}$}{C\_00..C\_19} and Artifact Map}
+\cref{tab:c_manifest} lists the exact term count, total degree, and cross-coordinate sharing of all $20$ integer polynomials $C_{00},\dots,C_{19} \in \ZZ[a,b,t]$ appearing in~\eqref{eq:K_forms}. Every polynomial is available in machine-readable SymPy, Rust, and Lean~4 form in the public artifact \url{https://github.com/ANODs/humbert254} (specifically \path{pqc_v2/track_a_kummer_push/phi_t_formulas.py}, \path{pqc_v2/track_a_kummer_push/rust_h5_push/src/phi_push.rs}, \path{pqc_v2/track_c_humbertsign_splitl/}, \path{pqc_v2/track_d_humbertsign_signer/o5_klpt_crypto.py}, \path{pqc_v2/track_d_humbertsign_signer/rust_humbertsign/}, and the four standalone Lean~4.36 files in \cref{tab:lean_audit}).
+
+\begin{table}[h]
+\centering\footnotesize
+\caption{Exact Structure of the $20$ Integer Polynomials $C_{00},\dots,C_{19} \in \ZZ[a,b,t]$ Defining $\Phi_t$ (all $\deg_t = 4$, filling all $31$ nonzero entries of~\eqref{eq:K_forms}; the remaining $9$ entries vanish identically).}
+\label{tab:c_manifest}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lccl|lccl@{}}
+\toprule
+Poly & Terms & $\deg$ & Shared Coordinate Entries & Poly & Terms & $\deg$ & Shared Coordinate Entries \\
+\midrule
+$C_{00}$ & 22 & 6 & $K_1[k_1^2],\; K_2[k_1k_2],\; K_4[k_1k_4]$ & $C_{10}$ & 17 & 5 & $K_2[k_2k_3],\; K_3[k_3^2],\; K_4[k_3k_4]$ \\
+$C_{01}$ & 24 & 6 & $K_1[k_1k_2],\; K_3[k_2k_3],\; K_4[k_2k_4]$ & $C_{11}$ & 27 & 6 & $K_3[k_1^2]$ \\
+$C_{02}$ & 20 & 5 & $K_1[k_1k_3]$ & $C_{12}$ & 24 & 6 & $K_3[k_1k_3]$ \\
+$C_{03}$ & 17 & 5 & $K_1[k_1k_4],K_2[k_2k_4],K_3[k_3k_4],K_4[k_4^2]$ & $C_{13}$ & 22 & 6 & $K_3[k_2^2]$ \\
+$C_{04}$ & 17 & 5 & $K_1[k_2^2]$ & $C_{14}$ & 35 & 7 & $K_4[k_1^2]$ \\
+$C_{05}$ & 18 & 5 & $K_1[k_2k_3],\; -K_2[k_3^2]$ & $C_{15}$ & 34 & 7 & $K_4[k_1k_2]$ \\
+$C_{06}$ & 16 & 4 & $K_1[k_3^2]$ & $C_{16}$ & 32 & 7 & $K_4[k_1k_3]$ \\
+$C_{07}$ & 25 & 6 & $K_2[k_1^2],\; -K_3[k_1k_2]$ & $C_{17}$ & 31 & 6 & $K_4[k_2^2]$ \\
+$C_{08}$ & 22 & 6 & $K_2[k_1k_3]$ & $C_{18}$ & 29 & 6 & $K_4[k_2k_3]$ \\
+$C_{09}$ & 22 & 6 & $K_2[k_2^2]$ & $C_{19}$ & 28 & 6 & $K_4[k_3^2]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\end{document}

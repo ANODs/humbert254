@@ -268,9 +268,9 @@ body {
   background: transparent;
   color: var(--muted);
   font-family: var(--font-sans);
-  font-size: 0.92rem;
+  font-size: 0.88rem;
   font-weight: 700;
-  padding: 0.82rem 1.1rem;
+  padding: 0.78rem 0.92rem;
   cursor: pointer;
   scroll-snap-align: start;
   white-space: nowrap;
@@ -515,6 +515,184 @@ tbody tr:hover { background: color-mix(in srgb, var(--accent) 6%, transparent); 
   background: var(--surface-2);
   border: 1px solid var(--border);
   color: var(--text);
+}
+
+/* Tab 5: PQC v2 Lab components */
+.pqc2-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-block-end: 0.75rem;
+}
+.pqc2-section-header h2 {
+  margin: 0;
+}
+
+.stat-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0.65rem;
+  margin-block: 0.85rem;
+}
+.stat-mini {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding: 0.68rem 0.85rem;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.stat-mini .val {
+  font-family: var(--font-mono);
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: var(--accent);
+}
+.stat-mini.amber .val { color: var(--amber); }
+.stat-mini.blue .val { color: var(--accent2); }
+.stat-mini.violet .val { color: var(--violet); }
+.stat-mini .lbl {
+  font-size: 0.74rem;
+  color: var(--muted);
+  margin-block-start: 0.15rem;
+}
+
+.check-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 0.55rem;
+  margin-block: 0.85rem;
+}
+.check-pill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.55rem 0.78rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+}
+.check-pill.ok {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface-2));
+}
+.check-pill.bad {
+  border-color: color-mix(in srgb, var(--rose) 50%, var(--border));
+  background: color-mix(in srgb, var(--rose) 12%, var(--surface-2));
+}
+.check-pill.neutral {
+  border-color: color-mix(in srgb, var(--accent2) 35%, var(--border));
+  background: color-mix(in srgb, var(--accent2) 8%, var(--surface-2));
+}
+
+.f8-svg-wrap {
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: #060a13;
+  overflow: hidden;
+}
+.f8-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 410px;
+  user-select: none;
+}
+.f8-edge {
+  stroke: rgba(100, 116, 139, 0.25);
+  stroke-width: 1.2;
+  transition: stroke 0.16s ease, stroke-width 0.16s ease, opacity 0.16s ease;
+}
+.f8-edge.dim { opacity: 0.14; }
+.f8-edge.active {
+  stroke: #2dd4bf;
+  stroke-width: 2.6;
+  opacity: 0.95;
+}
+.f8-edge.torus-fixed {
+  stroke: #fbbf24;
+  stroke-dasharray: 5 3;
+}
+.f8-edge.torus-fixed.active {
+  stroke: #fbbf24;
+  stroke-width: 3.1;
+  stroke-dasharray: none;
+}
+.f8-node {
+  cursor: pointer;
+}
+.f8-node circle {
+  fill: #1e293b;
+  stroke: #64748b;
+  stroke-width: 2;
+  transition: fill 0.15s ease, stroke 0.15s ease, r 0.15s ease;
+}
+.f8-node:hover circle,
+.f8-node.selected circle {
+  fill: #0f766e;
+  stroke: #2dd4bf;
+  stroke-width: 2.8;
+}
+.f8-node.neighbor circle {
+  fill: #1e3a5f;
+  stroke: #60a5fa;
+  stroke-width: 2.2;
+}
+.f8-node text {
+  fill: #e2e8f0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  pointer-events: none;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.preset-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-block-end: 0.75rem;
+}
+.preset-btn {
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--muted);
+  padding: 0.34rem 0.68rem;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.14s ease, color 0.14s ease, background 0.14s ease;
+}
+.preset-btn:hover { border-color: var(--accent); color: var(--text); }
+.preset-btn.active {
+  background: color-mix(in srgb, var(--accent) 18%, var(--surface-2));
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+tr.highlight-row {
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+}
+tr.highlight-row td:first-child {
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.btn.blue {
+  border-color: color-mix(in srgb, var(--accent2) 55%, var(--border));
+  color: var(--accent2);
+}
+.btn.amber {
+  border-color: color-mix(in srgb, var(--amber) 55%, var(--border));
+  color: var(--amber);
 }
 
 footer {

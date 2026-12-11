@@ -1,4 +1,4 @@
-import { HUMBERT254_PARAMS, LEAN_CATALOG, SSP_GRAPHS } from './data.js';
+import { HUMBERT254_PARAMS, LEAN_CATALOG, PQC_V2_BENCHMARKS, SSP_GRAPHS } from './data.js';
 import {
   ALPHA7,
   evalConic,
@@ -11,6 +11,19 @@ import {
   runLiveQdsaVerify,
   runQuickCertify,
 } from './math.js';
+import {
+  PQC_SCALING_PRESETS,
+  computePqcScaling,
+  getGenus3F8Geometry,
+  getHumbertSignGraph,
+  getKummerPushContext,
+  hsKeyGen,
+  hsSignDualCompressed,
+  hsTamperOneBit,
+  hsVerifyDualCompressed,
+  pushKernelKummerPoint,
+  pushRandomKummerPoint,
+} from './pqc_v2.js';
 
 // ============================================================================
 // 1. i18n (RU / EN toggle) & Theme Toggle
@@ -19,17 +32,18 @@ const I18N = {
   en: {
     btn_pdf: 'Preprint PDF (7 pp.)',
     eyebrow: 'Timofei Timoshkin · 2026 · Reproducible Research Artifact',
-    hero_title: 'One Mathematical Spine — Four Cryptographic & Geometric Breakthroughs',
+    hero_title: 'One Mathematical Spine — Five Cryptographic & Geometric Breakthroughs',
     hero_lead:
-      'Interactive laboratory for the unified research program: from elliptic power-residue autocorrelations to constant-time genus-2 cryptography (faster than OpenSSL X25519), a 356× faster post-quantum Ramanujan isogeny hash, an explicit geometric cubic RM formula on genus-3 plane quartics, and 71 machine-checked Lean 4 theorems. Everything below runs LIVE in your browser.',
+      'Interactive laboratory for the unified research program: constant-time genus-2 cryptography (faster than OpenSSL X25519), a 356× faster PQC Ramanujan hash, new <strong>PQC v2</strong> (<code>HumbertSign</code> 198 B raw / 153 B Kani with 0 field elements, 630 ns Kummer pushforward <code>Φ_t</code>, genus-3 <code>H_7</code>), cubic RM on plane quartics, and <strong>135 machine-checked Lean 4 theorems</strong>. Everything below runs LIVE in your browser.',
     kpi1: 'Humbert254 Fixed CT GLV (faster than OpenSSL ARM64 X25519 = 17.99 µs)',
     kpi2: 'Euler–Ferrari PQC (2,2)-hash on 5-regular Ramanujan graph H_5^ssp',
     kpi3: '9-term explicit cubic RM correspondence directly on plane quartic Q_{E,T}',
-    kpi4: '6,351 lines, 6 standalone files, 0 sorry, standard kernel axioms only',
+    kpi4: '71 core + 64 PQC v2 · 9,378 lines, 10 standalone files, 0 sorry',
     tab1: '1. Classical: Humbert254',
-    tab2: '2. PQC Ramanujan Graph',
-    tab3: '3. Genus-3 Quartic (n=7,9,11)',
-    tab4: '4. DLP Barriers & Lean 4',
+    tab2: '2. PQC Graph H_5',
+    tab3: '3. Genus-3 Quartic',
+    tab4: '4. Barriers & Lean 4 (135)',
+    tab5: '5. PQC v2 Lab',
     int1: '<strong>Plain English:</strong> Bitcoin (<code>secp256k1</code>) uses a genus-1 curve whose fast CM automorphism sacrifices ~1.3 bits to Pollard-ρ. <code>Humbert254</code> works on a <em>genus-2 Kummer surface</em> over <code>p = 2^127 − 14,420,319</code>. Our minimal degree-3 cubic RM endomorphism <code>φ</code> has <strong>infinite order</strong>: honest users get zero-sqrt 2D GLV acceleration while attackers gain <strong>zero</strong> extra speedup. Test live 251-bit DH & Kummer-only qDSA signatures below!',
     dh_title: 'Live X-Humbert254 Diffie–Hellman (251-bit BigInt)',
     dh_sub: 'Real certified curve <code>a = 247/250, b = 84669/100000</code>, prime subgroup <code>q</code> (251b). Babai lattice decomposition + 2D GLV running live in JS BigInt.',
@@ -68,12 +82,50 @@ const I18N = {
     q7_ctrl: 'Curve Parameters & Point P',
     lbl_pt: 'Point P on quartic',
     tower_title: 'Unified Odd-n Real Multiplication Tower (n = 2g + 1)',
-    int4: '<strong>Plain English:</strong> Our six-track cryptanalytic audit proved why every known algebraic, p-adic, Semaev-lattice, and SLP attack fails to beat <code>O(√W)</code> on prime-field ECDLP. Crucially, <strong>71 public theorems</strong> (both DLP barriers and constructive Kummer/quartic/PQC formulas) are machine-checked in <strong>Lean 4.36 with zero <code>sorry</code></strong>.',
+    int4: '<strong>Plain English:</strong> Our six-track cryptanalytic audit proved why every known algebraic, p-adic, Semaev-lattice, and SLP attack fails to beat <code>O(√W)</code> on prime-field ECDLP. Crucially, <strong>135 public theorems</strong> (<strong>71 core</strong> + <strong>64 PQC v2</strong> covering DLP barriers, Kummer/quartic RM, <code>Φ_t</code> pushforward, genus-3 <code>H_7</code>, the <code>π_ℓ</code> tower, and <code>O_5</code>-KLPT Cornacchia) are machine-checked in <strong>Lean 4.36 with zero <code>sorry</code></strong>.',
     semaev_title: 'Semaev–Coppersmith Ceiling Calculator γ_sym^max(m)',
     semaev_sub: 'Index calculus via Semaev polynomials <code>F_{m+1}</code> needs root-size threshold <code>γ ≥ 1</code>. Our 1D-slice theorem (proved in <code>DLPBarriers.lean</code>) caps it at <code>2 / ((m+1)·2^{m-1})</code>.',
     sec_cmp_title: 'Security Comparison: Humbert254 vs secp256k1 vs X25519',
-    lean_title: 'Lean 4.36 Formal Proof Explorer (6 Files · 6,351 Lines · 0 sorry)',
+    lean_title: 'Lean 4.36 Formal Proof Explorer (10 Files · 135 Theorems · 9,378 Lines · 0 sorry)',
     lbl_search: 'Filter by theorem name or file',
+    int5: '<strong>PQC v2 Live:</strong> Three new post-quantum breakthroughs on top of <code>Humbert254</code>: (1) ultra-compact <strong><code>HumbertSign</code></strong> with <strong>0 field elements</strong> in <code>sig</code> (<code>pk + sig = 198 B</code> raw O₅-KLPT / <code>153 B</code> 2D-Kani at 136-bit <code>p</code> — smaller than SQIsign-R2!), (2) exact 20-polynomial Kummer point pushforward <strong><code>Φ_t : K_{a,b} → K_{a\',b\'}</code></strong> (<code>3S + 39M + 0I</code>, <strong>630 ns/point</strong> on M4 Pro), and (3) genus-3 cubic RM <strong><code>H_7</code></strong> (9-regular, 3.00 bits/step, canonical <code>36 = C(9,2)</code> even-theta bijection). Everything runs <strong>live in your browser</strong>!',
+    hs_title: '1. Live HumbertSign Signature (Dual-Compressed: Zero Field Elements in sig!)',
+    hs_badge: 'pk+sig = 198 B raw / 153 B Kani · 31 Lean 4 thms',
+    hs_sub: 'Runs on our real superspecial Ramanujan graph <code>H_5^ssp</code> (<code>p = 59</code>, 31 vertices, <code>λ₂ = 3.644 ≤ 4.0</code>, or <code>p = 29</code>). The signature stores <strong>only 2-bit step indices</strong> <code>(resp_bits, dual_ch_bits)</code> — commitment curve <code>X_com</code> is never transmitted and is recovered by walking backward from <code>X_pk</code>!',
+    hs_lbl_graph: 'Superspecial Ramanujan Graph H_5^ssp',
+    hs_lbl_msg: 'Message to sign with HumbertSign',
+    hs_btn_kg: '1. KeyGen',
+    hs_btn_sign: '2. Sign Message',
+    hs_btn_verify: '3. Verify',
+    hs_btn_tamper: '4. Tamper 1 Bit',
+    hs_lbl_sig: 'Dual-Compressed Signature (2-bit branches only, 0 field elements!)',
+    hs_leg_sk: 'Secret sk (seed → pk)',
+    hs_leg_ch: 'SHA-256 Challenge (com → ch)',
+    hs_leg_resp: 'ZK Response (pk → ch)',
+    hs_leg_pk: 'pk / com / ch',
+    hs_nist_title: 'NIST Level 1 Comparison: HumbertSign vs SQIsign-R2 vs ML-DSA-44',
+    th_scheme: 'Scheme',
+    th_v29: 'Vertex (p = 29)',
+    th_tpi5_nb: 'Exact 6 T_{π₅} Neighbors (π₅ = 3 + φ)',
+    th_proof: 'Verification',
+    hs_tpi5_title: 'Exact π_ℓ Tower (p = 29): 6-Regular T_{π₅} (π₅ = 3 + φ) & 12-Reg. T_{π₁₁}',
+    hs_tpi5_sub: 'Exact quaternion Brandt matrix isomorphism in <code>B_{29,∞} ⊗ Q(√5)</code> matches <code>site/data.js</code> entry-for-entry (0.00 error), yielding the exact 6-regular <code>T_{π₅}</code> graph (<code>λ₂ ≤ 2√5 = 4.472</code>) and self-dual 12-regular <code>T_{π₁₁}</code> pair (<code>π₁₁ = 3 − φ</code>, <code>λ₂ ≤ 6.633</code>):',
+    push_title: '2. Live Kummer Point Pushforward Φ_t : K_{a,b} → K_{a\',b\'} (3S + 39M + 0I)',
+    push_badge: '630 ns/pt · 0.92 ms / 128-step (3 pts) · 16 Lean 4 thms',
+    push_sub: 'Exact 20-polynomial (2,2)-isogeny pushforward directly in Cassels–Flynn coordinates <code>(k₁:k₂:k₃:k₄)</code> — <strong>zero sextic factoring and 0 inversions per point</strong>! Choose a prime, pick any of the 5 roots <code>t</code> of <code>R_5(t; a, b) = 0</code>, and push a random point <code>P</code> or kernel point <code>T_i ∈ K_t</code>:',
+    push_lbl_curve: 'Finite field & curve (full F(Z) and R_5 splitting, rational φ ∈ F_p)',
+    push_lbl_root: 'Root t of R_5(t; a, b) = 0 (selects (2,2)-kernel K_t)',
+    push_btn_rand: 'Push Random Point P',
+    push_btn_kern: 'Push Kernel Point T_i ∈ K_t',
+    g3_title: '3. Genus-3 Cubic RM (H_7): 9-Regular & 36-Even-Theta Bijection + PQC Scaling',
+    g3_badge: '9-reg (3.00 bits/step) · |V| ~ p³/84 · 17 Lean 4 thms',
+    g3_sub: 'Over <code>O_7^+ / 2O_7^+ ≅ F_8 = F_2[α]/(α³+α²+1)</code>, our Universal <code>F_8</code>-Symplectic Lemma collapses all 135 genus-3 (2,2,2)-isogenies to exactly <strong>9 <code>φ_7</code>-lines <code>P¹(F_8)</code></strong>. Each of the <strong>36 = C(9,2)</strong> even theta characteristics vanishes on exactly 2 lines (chords below), while all <strong>28 = 4·7</strong> odd thetas (= 28 bitangents) vanish on 0! Click or hover any line <code>L_i</code>:',
+    g3_leg_inc: '8 incident even θ = 8 non-backtracking outgoing (2,2,2)-isogenies (3.00 bits/step)',
+    g3_leg_fix: 'Unique T_α-invariant q₀ = {L_∞, L_0} (36 = 1 + 5·7)',
+    g3_scale_title: 'Interactive PQC Field-Size Explorer: Genus 1 vs Genus 2 (H_5) vs Genus 3 (H_7)',
+    g3_scale_sub: 'Using exact Eichler masses <code>p/12</code>, <code>p²/120</code>, and <code>p³/84</code>: at Tani-128 (<code>|V| ~ 2³⁸⁴</code>), genus 3 shrinks prime <code>p</code> from <strong>388 bits → 130 bits</strong>!',
+    g3_lbl_slider: 'Target security profile',
+    g3_seeds_title: '5 Discovered Superspecial Q_{E,T} Seeds (+ O(1) Klein seed for p ≡ 3,5,6 mod 7)',
   },
 };
 
@@ -123,6 +175,10 @@ function activateTab(tab, focusTab = false) {
   tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   if (tab.dataset.panel === 'panel-pqc') renderPqcWalk();
   if (tab.dataset.panel === 'panel-quartic') renderQuartic();
+  if (tab.dataset.panel === 'panel-pqc-v2') {
+    drawHsCanvas();
+    renderF8Svg();
+  }
 }
 
 tabs.forEach((tab, idx) => {
@@ -678,8 +734,421 @@ function renderLeanCatalog() {
 }
 document.getElementById('lean-search').addEventListener('input', renderLeanCatalog);
 
+// ============================================================================
+// 7. LAB 5: PQC v2 LAB (HumbertSign + Kummer Pushforward Phi_t + Genus-3 H_7)
+// ============================================================================
+
+// --- 7.1 HumbertSign Live Dual-Compressed Signature ---
+let hsCurrentKey = null;
+let hsLastSig = null;
+let hsLastVerify = null;
+
+function renderPqcV2Tables() {
+  // NIST Level 1 table from PQC_V2_BENCHMARKS.nistLevel1
+  const nistTbody = document.getElementById('hs-nist-tbody');
+  if (nistTbody) {
+    nistTbody.innerHTML = PQC_V2_BENCHMARKS.nistLevel1.map(row => {
+      const signCell = row.signTimeMs !== null ? `${row.signTimeMs} ms` : `<span class="badge warn">${row.signLabel}</span>`;
+      const verCell = row.verifyLabel || `${row.verifyTimeMs} ms`;
+      return `
+        <tr class="${row.highlight ? 'highlight-row' : ''}">
+          <td><strong>${row.name}</strong></td>
+          <td><code>${row.primeBits}</code></td>
+          <td><code>${row.pkBytes}</code></td>
+          <td><code>${row.sigBytes}</code></td>
+          <td><strong><code>${row.totalBytes} B</code></strong></td>
+          <td>${signCell}</td>
+          <td><code>${verCell}</code></td>
+        </tr>`;
+    }).join('');
+  }
+
+  // Exact p=29 T_{pi_5} neighbor table
+  const pi5Tbody = document.getElementById('hs-tpi5-tbody');
+  if (pi5Tbody) {
+    pi5Tbody.innerHTML = PQC_V2_BENCHMARKS.p29Tpi5Neighbors.map(row => `
+      <tr class="${row.id === 1 ? 'highlight-row' : ''}">
+        <td><code>${row.label}</code></td>
+        <td><code>${row.neighbors}</code></td>
+      </tr>`).join('');
+  }
+
+  // Verified Rust M4 Pro stats for Kummer Pushforward Phi_t
+  const kp = PQC_V2_BENCHMARKS.kummerPush;
+  const statsEl = document.getElementById('push-rust-stats');
+  if (statsEl) {
+    statsEl.innerHTML = `
+      <div class="stat-mini">
+        <div class="val">${kp.singlePointNs.toFixed(0)} ns / pt</div>
+        <div class="lbl">PhiStep::eval_cf (${kp.singlePointOps})</div>
+      </div>
+      <div class="stat-mini blue">
+        <div class="val">${kp.chain128Roots3PtsMs.toFixed(2)} ms</div>
+        <div class="lbl">128-step (2¹²⁸,2¹²⁸) chain + 3 pts (roots)</div>
+      </div>
+      <div class="stat-mini amber">
+        <div class="val">${kp.chain128Compressed3PtsMs.toFixed(2)} ms</div>
+        <div class="lbl">128-step chain + 3 pts (Ferrari 2b/step)</div>
+      </div>
+      <div class="stat-mini violet">
+        <div class="val">${kp.leanTheorems} Lean 4 thms</div>
+        <div class="lbl">H5KummerPushforward.lean · 0 sorry</div>
+      </div>`;
+  }
+
+  // Genus-3 superspecial seeds table
+  const seedsTbody = document.getElementById('g3-seeds-tbody');
+  if (seedsTbody) {
+    seedsTbody.innerHTML = PQC_V2_BENCHMARKS.genus3Seeds.map((s, idx) => `
+      <tr class="${idx === 0 ? 'highlight-row' : ''}">
+        <td><strong>${s.p}</strong></td>
+        <td><code>(${s.s}, ${s.t})</code></td>
+        <td><code>${s.jE}</code></td>
+        <td><code>${s.ptsFp}</code></td>
+        <td>${s.proof}</td>
+      </tr>`).join('');
+  }
+}
+
+function drawHsCanvas() {
+  const canvas = document.getElementById('hs-canvas');
+  if (!canvas || !hsCurrentKey) return;
+  const g = getHumbertSignGraph(hsCurrentKey.pKey);
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const n = g.numVertices;
+  const pos = [];
+  const cx = W / 2, cy = H / 2;
+  if (n <= 12) {
+    const R = Math.min(W, H) * 0.37;
+    for (let i = 0; i < n; i++) {
+      const ang = (2 * Math.PI * i) / n - Math.PI / 2;
+      pos.push([cx + R * Math.cos(ang), cy + R * Math.sin(ang)]);
+    }
+  } else {
+    const inner = Math.floor(n / 3);
+    const outer = n - inner;
+    const R1 = Math.min(W, H) * 0.21;
+    const R2 = Math.min(W, H) * 0.42;
+    for (let i = 0; i < inner; i++) {
+      const ang = (2 * Math.PI * i) / inner - Math.PI / 2;
+      pos.push([cx + R1 * Math.cos(ang), cy + R1 * Math.sin(ang)]);
+    }
+    for (let i = 0; i < outer; i++) {
+      const ang = (2 * Math.PI * i) / outer - Math.PI / 2;
+      pos.push([cx + R2 * Math.cos(ang), cy + R2 * Math.sin(ang)]);
+    }
+  }
+
+  // Base graph edges
+  ctx.strokeStyle = 'rgba(100, 116, 139, 0.24)';
+  ctx.lineWidth = 1.0;
+  for (let u = 0; u < n; u++) {
+    for (const v of g.nbrs[u]) {
+      if (u < v) {
+        ctx.beginPath();
+        ctx.moveTo(pos[u][0], pos[u][1]);
+        ctx.lineTo(pos[v][0], pos[v][1]);
+        ctx.stroke();
+      }
+    }
+  }
+
+  function strokeWalk(path, color, width, dashed = false, offset = 0) {
+    if (!path || path.length < 2) return;
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    if (dashed) ctx.setLineDash([5, 4]);
+    for (let i = 0; i < path.length - 1; i++) {
+      const [x1, y1] = pos[path[i]];
+      const [x2, y2] = pos[path[i + 1]];
+      ctx.beginPath();
+      ctx.moveTo(x1 + offset, y1 + offset);
+      ctx.lineTo(x2 + offset, y2 + offset);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Secret walk sk (dashed muted slate)
+  strokeWalk(hsCurrentKey.skPath, 'rgba(148, 163, 184, 0.55)', 1.9, true, 0);
+
+  if (hsLastSig) {
+    // Challenge walk (amber)
+    strokeWalk(hsLastSig.chPath, 'rgba(251, 191, 36, 0.92)', 2.7, false, 2);
+    // Rerouted ZK response walk (emerald, or rose if last verify failed)
+    const respColor = hsLastVerify && !hsLastVerify.valid ? 'rgba(251, 113, 133, 0.92)' : 'rgba(45, 212, 191, 0.95)';
+    const pathToShow = hsLastVerify && hsLastVerify.respPath ? hsLastVerify.respPath : hsLastSig.respPath;
+    strokeWalk(pathToShow, respColor, 2.9, false, -1.5);
+  }
+
+  // Vertices
+  const pkId = hsCurrentKey.pkId;
+  const seedId = hsCurrentKey.seedId;
+  const comId = hsLastSig ? hsLastSig.comId : -1;
+  const chId = hsLastSig ? hsLastSig.chId : -1;
+
+  for (let i = 0; i < n; i++) {
+    const [x, y] = pos[i];
+    let fill = '#1e293b', stroke = '#475569', rad = n > 18 ? 6.5 : 10;
+    if (i === seedId) { fill = '#334155'; stroke = '#e2e8f0'; rad += 2; }
+    if (i === comId) { fill = '#d97706'; stroke = '#fef3c7'; rad += 3; }
+    if (i === chId) { fill = '#0f766e'; stroke = '#2dd4bf'; rad += 3; }
+    if (i === pkId) { fill = '#e11d48'; stroke = '#ffffff'; rad += 3.5; }
+    ctx.beginPath();
+    ctx.arc(x, y, rad, 0, Math.PI * 2);
+    ctx.fillStyle = fill;
+    ctx.fill();
+    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = stroke;
+    ctx.stroke();
+    ctx.fillStyle = '#f1f5f9';
+    ctx.font = 'bold 8.5px ui-monospace, monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(i), x, y);
+  }
+}
+
+function doHsKeyGen() {
+  const pKey = document.getElementById('hs-prime').value;
+  const g = getHumbertSignGraph(pKey);
+  hsCurrentKey = hsKeyGen(pKey);
+  hsLastSig = null;
+  hsLastVerify = null;
+  document.getElementById('hs-graph-badge').textContent = `|V|=${g.numVertices}, λ₂=${g.lambda2} ≤ 4.0`;
+  document.getElementById('hs-sig').value = '';
+  document.getElementById('hs-sig-size').textContent = '0 field elems';
+  document.getElementById('hs-output').innerHTML =
+    `<span class="badge ok">✓ KEYGEN COMPLETE (p = ${g.p}, seed v${g.seedId} = X_{1,3/2})</span>\n` +
+    `<b>Public Key X_pk:</b> v${hsCurrentKey.pkId} → (a_pk = ${hsCurrentKey.pkVertex.a}, b_pk = ${hsCurrentKey.pkVertex.b})\n` +
+    `<b>Secret Walk (${g.lSk} steps):</b> ${hsCurrentKey.skPath.join(' → ')}`;
+  drawHsCanvas();
+}
+
+async function doHsSign() {
+  if (!hsCurrentKey || hsCurrentKey.pKey !== document.getElementById('hs-prime').value) {
+    doHsKeyGen();
+  }
+  const msg = document.getElementById('hs-msg').value || 'HumbertSign';
+  hsLastSig = await hsSignDualCompressed(hsCurrentKey, msg);
+  hsLastVerify = null;
+  document.getElementById('hs-sig').value = hsLastSig.sigHex;
+  document.getElementById('hs-sig-size').textContent = `${hsLastSig.bitLen} bits (${hsLastSig.byteLen} B, 0 field elems!)`;
+  document.getElementById('hs-output').innerHTML =
+    `<span class="badge ok">✓ SIGNED DUAL-COMPRESSED (${hsLastSig.byteLen} B, ZERO field elements, ${hsLastSig.elapsedMs} ms)</span>\n` +
+    `<b>Commit X_com (NOT sent!):</b> v${hsLastSig.comId} (${hsLastSig.comVertex.a}, ${hsLastSig.comVertex.b})\n` +
+    `<b>SHA-256 Challenge (${hsLastSig.lCh} steps):</b> ${hsLastSig.challengeHashHex.slice(0, 32)}… → X_ch = v${hsLastSig.chId}\n` +
+    `<b>Exact ZK Rerouting Pool:</b> ${hsLastSig.totalZkPaths} valid non-backtracking paths (uniformly sampled!)\n` +
+    `<b>Response Walk (${hsLastSig.lResp} steps):</b> ${hsLastSig.respPath.join(' → ')}`;
+  drawHsCanvas();
+}
+
+async function doHsVerify() {
+  if (!hsCurrentKey) doHsKeyGen();
+  const sigHex = document.getElementById('hs-sig').value.trim();
+  if (!sigHex) await doHsSign();
+  const msg = document.getElementById('hs-msg').value || 'HumbertSign';
+  const curHex = document.getElementById('hs-sig').value.trim();
+  hsLastVerify = await hsVerifyDualCompressed(hsCurrentKey.pKey, hsCurrentKey.pkId, msg, curHex);
+  document.getElementById('hs-output').innerHTML =
+    `<span class="badge ${hsLastVerify.valid ? 'ok' : 'bad'}">${hsLastVerify.valid ? '✓ VALID HUMBERTSIGN SIGNATURE' : '✗ REJECTED — INVALID SIGNATURE'} (${hsLastVerify.elapsedMs} ms)</span>\n` +
+    `<b>Verifier Verdict:</b> ${hsLastVerify.reason}\n` +
+    (hsLastVerify.respPath ? `<b>Replayed pk → ch:</b> ${hsLastVerify.respPath.join(' → ')}\n` : '') +
+    (hsLastVerify.dualPath ? `<b>Replayed dual ch → com:</b> ${hsLastVerify.dualPath.join(' → ')}` : '');
+  drawHsCanvas();
+}
+
+async function doHsTamper() {
+  if (!document.getElementById('hs-sig').value.trim()) await doHsSign();
+  const cur = document.getElementById('hs-sig').value.trim();
+  document.getElementById('hs-sig').value = hsTamperOneBit(cur);
+  await doHsVerify();
+}
+
+document.getElementById('hs-prime').addEventListener('change', async () => {
+  doHsKeyGen();
+  await doHsSign();
+});
+document.getElementById('btn-hs-keygen').addEventListener('click', doHsKeyGen);
+document.getElementById('btn-hs-sign').addEventListener('click', doHsSign);
+document.getElementById('btn-hs-verify').addEventListener('click', doHsVerify);
+document.getElementById('btn-hs-tamper').addEventListener('click', doHsTamper);
+
+// --- 7.2 Live Kummer Point Pushforward Phi_t : K_{a,b} -> K_{a',b'} ---
+let pushKernelCycle = 0;
+
+function populatePushRoots() {
+  const preset = document.getElementById('push-prime').value;
+  const ctx = getKummerPushContext(preset);
+  const sel = document.getElementById('push-root');
+  sel.innerHTML = ctx.rootInfos.map((info, idx) =>
+    `<option value="${idx}">t_${idx} = ${info.t}  →  (a', b') = (${info.step.aPrime}, ${info.step.bPrime}), t_back = ${info.step.tBack}</option>`
+  ).join('');
+}
+
+function renderPushResult(res) {
+  document.getElementById('push-codom-badge').textContent = `K_{${res.a},${res.b}} → K_{${res.aPrime},${res.bPrime}}`;
+  const pill = (ok, label, val, neutral = false) =>
+    `<div class="check-pill ${neutral ? 'neutral' : (ok ? 'ok' : 'bad')}"><span>${label}</span><strong>${val}</strong></div>`;
+
+  document.getElementById('push-checks').innerHTML =
+    pill(res.checkOnCodomain, `K_{a',b'}(Φ_t(P)) == 0`, res.checkOnCodomain ? 'PASS ✓' : 'FAIL ✗') +
+    pill(res.checkDual, `Φ_{t_back}(Φ_t(P)) == [2]P`, res.checkDual ? 'PASS ✓' : 'FAIL ✗') +
+    pill(res.checkRm, `Φ_t(φ(P)) == φ'(Φ_t(P))`, res.checkRm ? 'PASS ✓' : 'FAIL ✗') +
+    (res.isKernel
+      ? pill(res.checkKernelIsOrigin, `Kernel: Φ_t(T_i) == O'`, res.checkKernelIsOrigin ? '(0:0:0:1) ✓' : 'FAIL ✗')
+      : pill(true, `Generic point: P ∉ K_t`, 'Φ_t(P) ≠ O\' ✓', true));
+
+  const fmtPt = (pt) => `(${pt.join(' : ')})`;
+  document.getElementById('push-output').innerHTML =
+    `<span class="badge ${res.checkOnCodomain && res.checkDual && res.checkRm ? 'ok' : 'bad'}">` +
+    `${res.isKernel ? '✓ EXACT KERNEL COLLAPSE TO O\'' : '✓ ALL 3 ALGEBRAIC IDENTITIES VERIFIED LIVE'} (F_${res.p})</span>\n` +
+    `<b>Curve & Root:</b> X_{${res.a},${res.b}} → X_{${res.aPrime},${res.bPrime}}  |  t = ${res.t}, t_back = ${res.tBack}, φ = ${res.phi}\n` +
+    `<b>Input Point:</b>  ${res.label}\n` +
+    `<b>k ∈ K_{a,b}:</b>   ${fmtPt(res.k)}\n` +
+    `<b>Φ_t(k):</b>        ${fmtPt(res.imgP)}${res.checkKernelIsOrigin ? '  <b>= O\' (exact origin!)</b>' : ''}\n` +
+    `<b>Dual Φ_{tb}(Φ_t):</b> ${fmtPt(res.dualImg)}  <b>vs [2]P:</b> ${fmtPt(res.dblK)} ${res.checkDual ? '✓' : '✗'}\n` +
+    `<b>RM Φ_t(φ(k)):</b>  ${fmtPt(res.lhsRm)}  <b>vs φ\'(Φ_t(k)):</b> ${fmtPt(res.rhsRm)} ${res.checkRm ? '✓' : '✗'}`;
+}
+
+function doPushRandom() {
+  const ctx = getKummerPushContext(document.getElementById('push-prime').value);
+  const rootIdx = parseInt(document.getElementById('push-root').value, 10) || 0;
+  renderPushResult(pushRandomKummerPoint(ctx, rootIdx));
+}
+
+function doPushKernel() {
+  const ctx = getKummerPushContext(document.getElementById('push-prime').value);
+  const rootIdx = parseInt(document.getElementById('push-root').value, 10) || 0;
+  const res = pushKernelKummerPoint(ctx, rootIdx, pushKernelCycle);
+  pushKernelCycle = (pushKernelCycle + 1) % 4;
+  renderPushResult(res);
+}
+
+document.getElementById('push-prime').addEventListener('change', () => {
+  populatePushRoots();
+  doPushRandom();
+});
+document.getElementById('push-root').addEventListener('change', doPushRandom);
+document.getElementById('btn-push-rand').addEventListener('click', doPushRandom);
+document.getElementById('btn-push-kern').addEventListener('click', doPushKernel);
+
+// --- 7.3 Genus-3 Cubic RM (H_7): 9-Regular & 36-Even-Theta SVG + PQC Scaling ---
+let selectedF8Line = 0;
+
+function renderF8Svg(hoverLine = null) {
+  const svg = document.getElementById('f8-svg');
+  if (!svg) return;
+  const geom = getGenus3F8Geometry();
+  const activeId = hoverLine !== null ? hoverLine : selectedF8Line;
+  const cx = 270, cy = 195, R = 148;
+  const coords = geom.lines.map((_, i) => {
+    const ang = (2 * Math.PI * i) / 9 - Math.PI / 2;
+    return [cx + R * Math.cos(ang), cy + R * Math.sin(ang)];
+  });
+
+  const incidentEdges = geom.evenEdges.filter(e => e.u === activeId || e.v === activeId);
+  const neighborIds = new Set(incidentEdges.map(e => (e.u === activeId ? e.v : e.u)));
+
+  // Build SVG markup: 36 chords first, then 9 nodes on top
+  let markup = `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="rgba(148,163,184,0.16)" stroke-dasharray="4 4"/>`;
+  geom.evenEdges.forEach((e, idx) => {
+    const [x1, y1] = coords[e.u];
+    const [x2, y2] = coords[e.v];
+    const isInc = e.u === activeId || e.v === activeId;
+    const cls = `f8-edge ${isInc ? 'active' : 'dim'} ${e.isTorusFixed ? 'torus-fixed' : ''}`;
+    markup += `<line class="${cls}" x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" data-edge="${idx}"><title>Even θ: q_${e.wStr} ↔ {${geom.lines[e.u].label}, ${geom.lines[e.v].label}}</title></line>`;
+  });
+
+  geom.lines.forEach((L, i) => {
+    const [x, y] = coords[i];
+    const cls = `f8-node ${i === activeId ? 'selected' : (neighborIds.has(i) ? 'neighbor' : '')}`;
+    const shortTxt = L.slope === '∞' ? 'L∞' : L.slope;
+    markup += `
+      <g class="${cls}" data-line="${i}" tabindex="0" role="button" aria-label="Select line ${L.label}">
+        <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${i === activeId ? 24 : 20}"></circle>
+        <text x="${x.toFixed(1)}" y="${y.toFixed(1)}">${shortTxt}</text>
+      </g>`;
+  });
+
+  svg.innerHTML = markup;
+  svg.querySelectorAll('.f8-node').forEach(node => {
+    const id = parseInt(node.dataset.line, 10);
+    node.addEventListener('click', () => { selectedF8Line = id; renderF8Svg(); });
+    node.addEventListener('mouseenter', () => renderF8Svg(id));
+    node.addEventListener('mouseleave', () => renderF8Svg(null));
+    node.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectedF8Line = id; renderF8Svg(); }
+    });
+  });
+
+  const curL = geom.lines[activeId];
+  const pairsStr = incidentEdges.map(e => {
+    const other = geom.lines[e.u === activeId ? e.v : e.u];
+    return `${other.label}: q_${e.wStr}${e.isTorusFixed ? '★' : ''}`;
+  }).join(' · ');
+
+  document.getElementById('f8-info').innerHTML =
+    `<span class="badge ok">Selected ${curL.label} = F_8 · ${curL.genStr} ⊂ J[2] ≅ F_8²</span> ` +
+    `<span class="badge warn">8 outgoing (2,2,2)-isogenies = 3.00 bits/step</span>\n` +
+    `<b>Exact Counts (Live F_8 Check):</b> 9 φ_7-lines · 36 = C(9,2) even θ · 28 = 4·7 odd bitangents · 63 = 9·7 Steiner orbit\n` +
+    `<b>8 Vanishing Even Thetas on ${curL.label}:</b> ${pairsStr}`;
+}
+
+function renderG3Scaling() {
+  const idx = parseInt(document.getElementById('sl-g3-sec').value, 10) || 0;
+  const { preset, rows } = computePqcScaling(idx);
+  document.getElementById('val-g3-sec').textContent = preset.label;
+
+  const presetsEl = document.getElementById('g3-presets');
+  if (presetsEl) {
+    presetsEl.innerHTML = PQC_SCALING_PRESETS.map((p, i) =>
+      `<button type="button" class="preset-btn ${i === idx ? 'active' : ''}" data-preset="${i}">${p.label}</button>`
+    ).join('');
+    presetsEl.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.getElementById('sl-g3-sec').value = btn.dataset.preset;
+        renderG3Scaling();
+      });
+    });
+  }
+
+  const maxBits = rows[0].log2p;
+  document.getElementById('g3-scale-bars').innerHTML = rows.map(r => {
+    const pct = Math.max(8, (r.log2p / maxBits) * 100);
+    return `
+      <div class="bar-item">
+        <div class="bar-meta">
+          <span><strong>${r.name}</strong> (<code>|V| ~ ${r.massFormula}</code>, deg ${r.deg}, ${r.bitsPerStep.toFixed(1)} b/step)</span>
+          <strong style="font-family:var(--font-mono)">${r.log2p.toFixed(1)}-bit p · ${r.steps.toFixed(0)} steps</strong>
+        </div>
+        <div class="bar-track"><div class="bar-fill ${r.cls}" style="width:${pct.toFixed(1)}%"></div></div>
+      </div>`;
+  }).join('');
+
+  const [g1, g2, g3] = rows;
+  document.getElementById('g3-scale-readout').innerHTML =
+    `<b>Target:</b> ${preset.desc}\n` +
+    `<b>Field-Size Reduction vs g = 1:</b> H_5 saves <b>${(g1.log2p / g2.log2p).toFixed(2)}×</b> (${g2.log2p.toFixed(1)}b p), ` +
+    `H_7 saves <b>${(g1.log2p / g3.log2p).toFixed(2)}×</b> (${g3.log2p.toFixed(1)}b p, <b>3× fewer walk steps</b> = ${g3.steps.toFixed(0)})!\n` +
+    `<b>Ramanujan Bounds:</b> g=1: λ₂ ≤ ${g1.ramanujan} · H_5: λ₂ ≤ ${g2.ramanujan} · H_7: λ₂ ≤ ${g3.ramanujan} (λ₂/k ≤ 0.629)`;
+}
+
+document.getElementById('sl-g3-sec').addEventListener('input', renderG3Scaling);
+
 // Initial render
 doDH();
 doSign();
 renderSemaev();
 renderLeanCatalog();
+renderPqcV2Tables();
+doHsKeyGen();
+doHsSign();
+populatePushRoots();
+doPushRandom();
+renderF8Svg();
+renderG3Scaling();

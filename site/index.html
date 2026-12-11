@@ -25,9 +25,9 @@
   <main class="container" id="top">
     <section class="hero">
       <span class="eyebrow" data-i18n="eyebrow">Timofei Timoshkin · 2026 · Reproducible Research Artifact</span>
-      <h1 data-i18n="hero_title">Одна математическая нить — четыре криптографических и геометрических прорыва</h1>
+      <h1 data-i18n="hero_title">Одна математическая нить — пять криптографических и геометрических прорывов</h1>
       <p class="hero-lead" data-i18n="hero_lead">
-        Интерактивный стенд по объединённой работе: от автокорреляций на эллиптических кривых к быстрой constant-time криптографии рода 2 (быстрее OpenSSL X25519), постквантовому хешу на графах Рамануджана (ускорение 356×), явному кубическому RM на гладких квартиках рода 3 и 71 машинно-проверенной теореме в Lean 4. Всё ниже вычисляется <strong>вживую прямо в браузере</strong>.
+        Интерактивный стенд по объединённой работе: от автокорреляций на эллиптических кривых к быстрой constant-time криптографии рода 2 (быстрее OpenSSL X25519), постквантовому хешу на графах Рамануджана (356×), новому <strong>PQC v2</strong> (подпись <code>HumbertSign</code> 198 B raw / 153 B Kani без элементов поля, <code>Φ_t</code> за 630 ns, род 3 <code>H_7</code>), кубическому RM на квартике и <strong>135 машинно-проверенным теоремам в Lean 4</strong>. Всё ниже вычисляется <strong>вживую прямо в браузере</strong>.
       </p>
       <div class="kpi-grid">
         <div class="kpi-card">
@@ -43,8 +43,8 @@
           <div class="kpi-label" data-i18n="kpi3">9-членная формула кубического RM прямо на квартике Q_{E,T} (род 3)</div>
         </div>
         <div class="kpi-card violet">
-          <div class="kpi-num">71 Lean 4 thms</div>
-          <div class="kpi-label" data-i18n="kpi4">6 351 строка, 6 автономных файлов, 0 sorry, только стандартные аксиомы</div>
+          <div class="kpi-num">135 Lean 4 thms</div>
+          <div class="kpi-label" data-i18n="kpi4">71 core + 64 PQC v2 · 9 378 строк, 10 автономных файлов, 0 sorry</div>
         </div>
       </div>
     </section>
@@ -52,9 +52,10 @@
     <div class="tabs" id="main-tabs">
       <div class="tablist" role="tablist" aria-label="Interactive research laboratories">
         <button type="button" role="tab" id="tab-classical" aria-selected="true" data-panel="panel-classical" data-i18n="tab1">1. Классика: Humbert254</button>
-        <button type="button" role="tab" id="tab-pqc" aria-selected="false" data-panel="panel-pqc" data-i18n="tab2">2. PQC-граф Рамануджана</button>
-        <button type="button" role="tab" id="tab-quartic" aria-selected="false" data-panel="panel-quartic" data-i18n="tab3">3. Квартика n=7 и башня RM</button>
-        <button type="button" role="tab" id="tab-barriers" aria-selected="false" data-panel="panel-barriers" data-i18n="tab4">4. Барьеры DLP и Lean 4 (71)</button>
+        <button type="button" role="tab" id="tab-pqc" aria-selected="false" data-panel="panel-pqc" data-i18n="tab2">2. PQC-граф H_5</button>
+        <button type="button" role="tab" id="tab-quartic" aria-selected="false" data-panel="panel-quartic" data-i18n="tab3">3. Квартика n=7 и башня</button>
+        <button type="button" role="tab" id="tab-barriers" aria-selected="false" data-panel="panel-barriers" data-i18n="tab4">4. Барьеры и Lean 4 (135)</button>
+        <button type="button" role="tab" id="tab-pqc-v2" aria-selected="false" data-panel="panel-pqc-v2" data-i18n="tab5">5. PQC v2 Lab</button>
       </div>
 
       <!-- TAB 1: CLASSICAL HUMBERT254 -->
@@ -235,7 +236,7 @@
       <section role="tabpanel" id="panel-barriers" aria-labelledby="tab-barriers" hidden="until-found">
         <div class="panel-inner">
           <div class="intuition-box" data-i18n="int4">
-            <strong>Простыми словами:</strong> Первая часть исследования честно проверила все известные математические подходы к взлому <code>secp256k1</code> / интервального ECDLP быстрее <code>O(√W)</code> — и доказала, почему каждый из них упирается в жёсткий потолок. Более того, <strong>71 публичная теорема</strong> (и барьеры DLP, и конструктивные формулы Куммера/квартики/PQC) проверена компьютером в <strong>Lean 4.36 без единого <code>sorry</code></strong>.
+            <strong>Простыми словами:</strong> Первая часть исследования честно проверила все известные математические подходы к взлому <code>secp256k1</code> / интервального ECDLP быстрее <code>O(√W)</code> — и доказала, почему каждый из них упирается в жёсткий потолок. Более того, <strong>135 публичных теорем</strong> (<strong>71 core</strong> + <strong>64 PQC v2</strong>: барьеры DLP, формулы Куммера/квартики, проталкивание <code>Φ_t</code>, род 3 <code>H_7</code>, башня <code>π_ℓ</code> и <code>O_5</code>-KLPT Cornacchia) проверены компьютером в <strong>Lean 4.36 без единого <code>sorry</code></strong>.
           </div>
 
           <div class="two-col">
@@ -269,7 +270,7 @@
                     <tr><td>Потеря Pollard-ρ</td><td><strong>0 бит</strong> (<code>φ^n ≠ ±1</code>)</td><td>−1.3 бита (<code>√6</code>)</td><td>0 бит</td></tr>
                     <tr><td>Twist-security</td><td><strong>Да</strong> (125.0 бит)</td><td>Нет (малые факторы)</td><td>Да (~125 бит)</td></tr>
                     <tr><td>Подписи без подъёма</td><td><strong>Да</strong> (qDSA 64B)</td><td>Нет</td><td>Нет (нужен Ed25519)</td></tr>
-                    <tr><td>Lean 4 ядро</td><td><strong>71 теорема (0 sorry)</strong></td><td>Частично</td><td>Внешние проекты</td></tr>
+                    <tr><td>Lean 4 ядро</td><td><strong>135 теорем (71 core + 64 PQC v2, 0 sorry)</strong></td><td>Частично</td><td>Внешние проекты</td></tr>
                   </tbody>
                 </table>
               </div>
@@ -277,12 +278,206 @@
           </div>
 
           <div class="card">
-            <h2 data-i18n="lean_title">Обозреватель формальных доказательств Lean 4.36 (6 файлов · 6 351 строка · 0 sorry)</h2>
+            <h2 data-i18n="lean_title">Обозреватель формальных доказательств Lean 4.36 (10 файлов · 135 теорем · 9 378 строк · 0 sorry)</h2>
             <div class="field-row">
               <label for="lean-search"><span data-i18n="lbl_search">Поиск по имени теоремы или файлу</span><span id="lean-count" class="badge ok"></span></label>
-              <input id="lean-search" type="text" placeholder="например: kummer, phi7, semaev, richelot, padic, klm...">
+              <input id="lean-search" type="text" placeholder="например: kummer, phi_t, f8, pi5, phi7, semaev, richelot...">
             </div>
             <div id="lean-grid" class="two-col"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: PQC v2 LAB (HumbertSign + Kummer Pushforward Phi_t + Genus-3 H_7) -->
+      <section role="tabpanel" id="panel-pqc-v2" aria-labelledby="tab-pqc-v2" hidden="until-found">
+        <div class="panel-inner">
+          <div class="intuition-box" data-i18n="int5">
+            <strong>PQC v2 вживую:</strong> Три новых постквантовых прорыва поверх <code>Humbert254</code>: (1) ультракомпактная подпись <strong><code>HumbertSign</code></strong> с <strong>0 элементов поля</strong> в <code>sig</code> (<code>pk + sig = 198 B</code> сырой O₅-KLPT / <code>153 B</code> 2D-Kani на 136-битном <code>p</code> — компактнее SQIsign-R2!), (2) точное 20-полиномиальное проталкивание точек Куммера <strong><code>Φ_t : K_{a,b} → K_{a',b'}</code></strong> (<code>3S + 39M + 0I</code>, <strong>630 ns/точка</strong> на M4 Pro), и (3) кубическая RM-геометрия рода 3 <strong><code>H_7</code></strong> (9-регулярный граф, 3.00 бит/шаг, каноническая биекция <code>36 = C(9,2)</code> чётных тета-характеристик). Все вычисления ниже — <strong>настоящая математика в браузере</strong>!
+          </div>
+
+          <div class="btn-row" style="margin-bottom:1.1rem">
+            <a class="btn accent" href="../paper/HumbertSign_Standalone_Paper.pdf" target="_blank" rel="noopener">Paper 2: HumbertSign on H_5 (PDF, 26 pp.)</a>
+            <a class="btn blue" href="../paper/Genus3_H7_CubicRM_Isogenies_Paper.pdf" target="_blank" rel="noopener">Paper 3: Genus-3 Cubic RM on H_7 (PDF, 16 pp.)</a>
+          </div>
+
+          <!-- DEMO 1: HUMBERTSIGN DUAL-COMPRESSED -->
+          <div class="card">
+            <div class="pqc2-section-header">
+              <h2 data-i18n="hs_title">1. Живая подпись HumbertSign (Dual-Compressed: 0 элементов поля в sig!)</h2>
+              <span class="badge ok" data-i18n="hs_badge">pk+sig = 198 B raw / 153 B Kani · 31 Lean 4 thms</span>
+            </div>
+            <p class="sub" data-i18n="hs_sub">
+              Работает на реальном суперспециальном графе Рамануджана <code>H_5^ssp</code> (<code>p = 59</code>, 31 вершина, <code>λ₂ = 3.644 ≤ 4.0</code> или <code>p = 29</code>). Подпись хранит <strong>только 2-битные шаги</strong> <code>(resp_bits, dual_ch_bits)</code> — точка коммитмента <code>X_com</code> вообще не передаётся, а восстанавливается проверяющим обратным проходом от <code>X_pk</code>!
+            </p>
+
+            <div class="two-col">
+              <div>
+                <div class="field-row">
+                  <label for="hs-prime"><span data-i18n="hs_lbl_graph">Граф Рамануджана H_5^ssp</span><span id="hs-graph-badge" class="badge ok"></span></label>
+                  <select id="hs-prime">
+                    <option value="59" selected>p = 59 (|V| = 31, λ₂ = 3.644 ≤ 4.0, X_{1,3/2} = v0)</option>
+                    <option value="29">p = 29 (|V| = 8, λ₂ = 3.176 ≤ 4.0, X_{1,3/2} = v1)</option>
+                  </select>
+                </div>
+                <div class="field-row">
+                  <label for="hs-msg"><span data-i18n="hs_lbl_msg">Сообщение для подписи HumbertSign</span></label>
+                  <input id="hs-msg" type="text" value="HumbertSign PQC v2: 0 field elements in signature!">
+                </div>
+                <div class="btn-row">
+                  <button type="button" class="btn blue" id="btn-hs-keygen" data-i18n="hs_btn_kg">1. KeyGen</button>
+                  <button type="button" class="btn accent" id="btn-hs-sign" data-i18n="hs_btn_sign">2. Sign Message</button>
+                  <button type="button" class="btn" id="btn-hs-verify" data-i18n="hs_btn_verify">3. Verify</button>
+                  <button type="button" class="btn danger" id="btn-hs-tamper" data-i18n="hs_btn_tamper">4. Tamper 1 Bit</button>
+                </div>
+                <div class="field-row">
+                  <label for="hs-sig"><span data-i18n="hs_lbl_sig">Dual-Compressed подпись (только 2-битные ветви, 0 элементов поля!)</span><span id="hs-sig-size" class="badge warn"></span></label>
+                  <input id="hs-sig" type="text" readonly placeholder="2. Sign Message">
+                </div>
+                <div id="hs-output" class="mono-box">Инициализация HumbertSign...</div>
+              </div>
+
+              <div>
+                <div class="canvas-wrap">
+                  <canvas id="hs-canvas" class="viz" width="600" height="360" style="height:360px"></canvas>
+                  <div class="canvas-legend">
+                    <span><i class="dot" style="background:#94a3b8"></i><span data-i18n="hs_leg_sk">Секрет sk (seed → pk)</span></span>
+                    <span><i class="dot" style="background:#fbbf24"></i><span data-i18n="hs_leg_ch">Вызов SHA-256 (com → ch)</span></span>
+                    <span><i class="dot" style="background:#2dd4bf"></i><span data-i18n="hs_leg_resp">ZK-ответ (pk → ch)</span></span>
+                    <span><i class="dot" style="background:#fb7185"></i><span data-i18n="hs_leg_pk">pk / com / ch</span></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div style="margin-top:1.15rem">
+              <h3 data-i18n="hs_nist_title">Сравнение NIST Level 1: HumbertSign vs SQIsign-R2 vs ML-DSA-44</h3>
+              <div class="table-wrapper" tabindex="0" role="region" aria-label="NIST Level 1 Comparison">
+                <table>
+                  <thead>
+                    <tr>
+                      <th data-i18n="th_scheme">Схема</th>
+                      <th>p</th>
+                      <th>pk (B)</th>
+                      <th>sig (B)</th>
+                      <th>pk+sig</th>
+                      <th>Sign</th>
+                      <th>Verify (M4 Pro)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="hs-nist-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div style="margin-top:1.15rem">
+              <h3 data-i18n="hs_tpi5_title">Точная башня π_ℓ (p = 29): 6-регулярный T_{π₅} (π₅ = 3 + φ) и 12-рег. T_{π₁₁}</h3>
+              <p class="sub" style="margin-bottom:0.55rem" data-i18n="hs_tpi5_sub">
+                Точный матричный изоморфизм Брандта в <code>B_{29,∞} ⊗ Q(√5)</code> совпал с <code>site/data.js</code> 1-в-1 (0.00 ошибка), дав явную 6-регулярную таблицу <code>T_{π₅}</code> (<code>λ₂ ≤ 2√5 = 4.472</code>) и пару 12-регулярных графов <code>T_{π₁₁}</code> (<code>π₁₁ = 3 − φ</code>, <code>λ₂ ≤ 6.633</code>):
+              </p>
+              <div class="table-wrapper" style="max-block-size:220px" tabindex="0" role="region" aria-label="p=29 T_pi5 Neighbors">
+                <table>
+                  <thead>
+                    <tr>
+                      <th data-i18n="th_v29">Вершина (p = 29)</th>
+                      <th data-i18n="th_tpi5_nb">Точные 6 соседей T_{π₅} (π₅ = 3 + φ)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="hs-tpi5-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- DEMO 2: LIVE KUMMER PUSHFORWARD PHI_T -->
+          <div class="card">
+            <div class="pqc2-section-header">
+              <h2 data-i18n="push_title">2. Живое проталкивание точек Куммера Φ_t : K_{a,b} → K_{a',b'} (3S + 39M + 0I)</h2>
+              <span class="badge ok" data-i18n="push_badge">630 ns/pt · 0.92 ms / 128 шагов (3 тчк) · 16 Lean 4 thms</span>
+            </div>
+            <p class="sub" data-i18n="push_sub">
+              Точная 20-полиномиальная формула (2,2)-изогении прямо в координатах Касселса–Флинна <code>(k₁:k₂:k₃:k₄)</code> — <strong>без факторизации секстики и с 0 инверсий на точку</strong>! Выберите поле, один из 5 корней <code>t</code> уравнения <code>R_5(t; a, b) = 0</code> и протолкните случайную точку <code>P</code> или точку ядра <code>T_i ∈ K_t</code>:
+            </p>
+
+            <div class="stat-strip" id="push-rust-stats"></div>
+
+            <div class="two-col">
+              <div>
+                <div class="field-row">
+                  <label for="push-prime"><span data-i18n="push_lbl_curve">Поле и кривая (полное расщепление F(Z) и R_5, φ ∈ F_p)</span></label>
+                  <select id="push-prime">
+                    <option value="101" selected>F_101 · X_{1, 7} (6 F-roots, 5 R_5-roots, φ = 44)</option>
+                    <option value="59">F_59 · X_{1, 46} (6 F-roots, 5 R_5-roots, φ = 55)</option>
+                  </select>
+                </div>
+                <div class="field-row">
+                  <label for="push-root"><span data-i18n="push_lbl_root">Корень t уравнения R_5(t; a, b) = 0 (выбор (2,2)-ядра K_t)</span><span id="push-codom-badge" class="badge ok"></span></label>
+                  <select id="push-root"></select>
+                </div>
+                <div class="btn-row">
+                  <button type="button" class="btn accent" id="btn-push-rand" data-i18n="push_btn_rand">Протолкнуть случайную P ∈ K_{a,b}</button>
+                  <button type="button" class="btn amber" id="btn-push-kern" data-i18n="push_btn_kern">Протолкнуть точку ядра T_i ∈ K_t</button>
+                </div>
+                <div class="check-grid" id="push-checks"></div>
+              </div>
+
+              <div>
+                <div id="push-output" class="mono-box" style="min-height:215px">Вычисление Φ_t...</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- DEMO 3: GENUS-3 H_7 9-REGULAR & 36-EVEN-THETA BIJECTION + SCALING -->
+          <div class="card">
+            <div class="pqc2-section-header">
+              <h2 data-i18n="g3_title">3. Род 3 (H_7): 9-регулярный граф, биекция 36 чётных тета-характеристик и масштабирование PQC</h2>
+              <span class="badge ok" data-i18n="g3_badge">9-reg (3.00 бит/шаг) · |V| ~ p³/84 · 17 Lean 4 thms</span>
+            </div>
+            <p class="sub" data-i18n="g3_sub">
+              Над <code>O_7^+ / 2O_7^+ ≅ F_8 = F_2[α]/(α³+α²+1)</code> универсальная <code>F_8</code>-симплектическая лемма сводит 135 общих (2,2,2)-изогений к ровно <strong>9 <code>φ_7</code>-прямым <code>P¹(F_8)</code></strong>. Каждая из <strong>36 = C(9,2)</strong> чётных тета-характеристик обнуляется ровно на 2 прямых (рёбра круга), а <strong>28 = 4·7</strong> нечётных (= 28 битангенсов) — ни на одной! Наведите или кликните по любой прямой <code>L_i</code>:
+            </p>
+
+            <div class="two-col">
+              <div>
+                <div class="f8-svg-wrap">
+                  <svg id="f8-svg" class="f8-svg" viewBox="0 0 540 390" role="img" aria-label="9 phi_7-lines and 36 even theta characteristics"></svg>
+                  <div class="canvas-legend">
+                    <span><i class="dot" style="background:#2dd4bf"></i><span data-i18n="g3_leg_inc">8 инцидентных чётных θ = 8 исходящих (2,2,2)-изогений (3.00 бит/шаг)</span></span>
+                    <span><i class="dot" style="background:#fbbf24"></i><span data-i18n="g3_leg_fix">Уникальная T_α-инвариантная q₀ = {L_∞, L_0} (36 = 1 + 5·7)</span></span>
+                  </div>
+                </div>
+                <div id="f8-info" class="mono-box" style="margin-top:0.75rem"></div>
+              </div>
+
+              <div>
+                <h3 data-i18n="g3_scale_title">Интерактивный калькулятор размера поля p: Род 1 vs Род 2 (H_5) vs Род 3 (H_7)</h3>
+                <p class="sub" style="margin-bottom:0.6rem" data-i18n="g3_scale_sub">
+                  Точные массы Эйхлера <code>p/12</code>, <code>p²/120</code> и <code>p³/84</code>: при Tani-128 (<code>|V| ~ 2³⁸⁴</code>) род 3 снижает простое <code>p</code> с <strong>388 бит → 130 бит</strong>!
+                </p>
+                <div class="preset-row" id="g3-presets"></div>
+                <div class="field-row">
+                  <label for="sl-g3-sec"><span data-i18n="g3_lbl_slider">Целевой профиль стойкости</span><span id="val-g3-sec" class="badge ok"></span></label>
+                  <input id="sl-g3-sec" type="range" min="0" max="3" step="1" value="1">
+                </div>
+                <div class="bar-list" id="g3-scale-bars"></div>
+                <div id="g3-scale-readout" class="mono-box" style="margin-top:0.75rem"></div>
+
+                <h3 style="margin-top:1rem" data-i18n="g3_seeds_title">5 найденных суперспециальных семян Q_{E,T} (плюс детерм. Klein при p ≡ 3,5,6 mod 7)</h3>
+                <div class="table-wrapper" style="max-block-size:195px" tabindex="0" role="region" aria-label="Genus 3 Superspecial Seeds">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>p</th>
+                        <th>(s, t)</th>
+                        <th>j(E)</th>
+                        <th>#Q(F_p)</th>
+                        <th data-i18n="th_proof">Подтверждение</th>
+                      </tr>
+                    </thead>
+                    <tbody id="g3-seeds-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -290,7 +485,7 @@
 
     <footer>
       <span><strong>Humbert254</strong> · Timofei Timoshkin (2026) · Zero-dependency interactive showcase</span>
-      <span><a href="../paper/main.pdf" style="color:var(--accent)">Preprint PDF</a> · <a href="https://github.com/ANODs/humbert254" target="_blank" rel="noopener" style="color:var(--accent)">GitHub &amp; Lean 4 Artifact</a></span>
+      <span><a href="../paper/main.pdf" style="color:var(--accent)">Preprint PDF</a> · <a href="../README.md" style="color:var(--accent)">README</a></span>
     </footer>
   </main>
 

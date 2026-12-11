@@ -8,14 +8,21 @@ on:
 
 jobs:
   rust-verify:
-    name: Rust Classical & PQC Suites
+    name: Rust Classical, PQC v1 & PQC v2 Suites
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - name: Check zero sorry / native_decide in all 6 Lean 4 files
+      - name: Check zero sorry / native_decide across all 10 Lean 4.36 files
         run: |
-          python3 - lean/*.lean higher_genus_rm/Phi7QuarticRM.lean pqc_isogenies/*.lean <<'PY'
+          python3 - \
+            lean/*.lean \
+            higher_genus_rm/Phi7QuarticRM.lean \
+            pqc_isogenies/*.lean \
+            pqc_v2/track_a_kummer_push/H5KummerPushforward.lean \
+            pqc_v2/track_b_genus3_pqc/Genus3CubicRMIsogeny.lean \
+            pqc_v2/track_c_humbertsign_splitl/H5TotallyPositiveIsogenies.lean \
+            pqc_v2/track_d_humbertsign_signer/O5GaussianCornacchia.lean <<'PY'
           import re, sys
           for path in sys.argv[1:]:
               txt = open(path).read()
@@ -23,11 +30,15 @@ jobs:
               txt = re.sub(r'--.*', '', txt)
               if re.search(r'\b(sorry|native_decide)\b', txt):
                   print(f"FAIL: {path}"); sys.exit(1)
-          print("PASS: 0 sorry, 0 native_decide across all 6 Lean 4 files.")
+          print(f"PASS: 0 sorry, 0 native_decide across all {len(sys.argv)-1} Lean 4.36 files.")
           PY
       - name: Run Humbert254 classical constant-time tests & 500-scalar verification
         run: cd rust && cargo test --release && cargo run --release
-      - name: Run PQC Ferrari (2,2) & (5,5) verification
+      - name: Run PQC v1 Ferrari (2,2) & (5,5) verification
         run: |
           cd pqc_isogenies/rust_pqc_h5 && cargo run --release
           cd ../rust_ferrari_h5 && cargo run --release
+      - name: Run PQC v2 Kummer Pushforward (Phi_t) & HumbertSign (P136/P256) verification
+        run: |
+          cd pqc_v2/track_a_kummer_push/rust_h5_push && cargo run --release
+          cd ../../track_d_humbertsign_signer/rust_humbertsign && cargo run --release

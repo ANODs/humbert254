@@ -1,0 +1,285 @@
+{
+  "experiment_1_rep_theory": {
+    "order_G_H7": 96768,
+    "order_G_H7_nogal": 32256,
+    "order_T": 64,
+    "order_F21": 21,
+    "active_weights": 36,
+    "weight_orbit_sizes_under_F21": [
+      1,
+      7,
+      7,
+      21
+    ],
+    "dim_I10": 72,
+    "F21_character": {
+      "tr_1": 72,
+      "tr_a": 2,
+      "tr_a3": 2,
+      "tr_g": -3,
+      "tr_g2": -3
+    },
+    "F21_decomp_C": {
+      "1": 2,
+      "chi": 5,
+      "chi2": 5,
+      "rho3": 10,
+      "rho3_bar": 10
+    },
+    "F21_decomp_Q": {
+      "Q_triv": 2,
+      "V_2": 5,
+      "V_6": 10
+    },
+    "dim_End_G_H7": 2,
+    "End_G_H7_commutative": true,
+    "dim_End_G_H7_nogal": 4,
+    "End_G_H7_nogal_commutative": false,
+    "dim_Hom_S2_V36": 1,
+    "isomorphic_to_S2_tensor_V2": true,
+    "spanned_by_T_orbit_of_F3_F4": true,
+    "spanned_by_single_G_H7_orbit_of_F1": true
+  },
+  "experiment_2_lci_smoothness": {
+    "generic_C_25pts": {
+      "count": 25,
+      "rk4_all_4": true,
+      "rk72_all_4": true,
+      "max_res_4": 3.396253570840036e-18,
+      "max_res_72": 6.2159763157756925e-18,
+      "min_sv4_ratio": 0.009827509505739502
+    },
+    "superspecial_Fp2_p88": {
+      "count_rk4": 32,
+      "rk4_all_4": true,
+      "count_rk72": 7,
+      "rk72_all_4": true
+    },
+    "special_strata": {
+      "surface_z1_eq_z2": {
+        "max_res_4": 1.0842021724855044e-19,
+        "rk_4": 4,
+        "rk_6_with_ST1": 4,
+        "rk_8_with_ST1_STa": 4,
+        "max_res_72": 1.1162544565965347e-18,
+        "rk_72": 4,
+        "sv4_ratio": 0.028649516899682426,
+        "sv72_top6": [
+          0.03038,
+          0.0259,
+          0.0198,
+          0.01752,
+          2.129e-17,
+          1.736e-17
+        ]
+      },
+      "E3_generic_gamma": {
+        "max_res_4": 1.4907779871675686e-19,
+        "rk_4": 2,
+        "rk_6_with_ST1": 2,
+        "rk_8_with_ST1_STa": 4,
+        "max_res_72": 7.90735085595475e-19,
+        "rk_72": 4,
+        "sv4_ratio": 1.4152550533628988e-16,
+        "sv72_top6": [
+          0.04392,
+          0.0304,
+          0.02153,
+          0.02149,
+          1.741e-17,
+          1.628e-17
+        ]
+      },
+      "E3_E0_ti": {
+        "max_res_4": 1.0842021724855044e-19,
+        "rk_4": 2,
+        "rk_6_with_ST1": 2,
+        "rk_8_with_ST1_STa": 4,
+        "max_res_72": 7.724940478959219e-19,
+        "rk_72": 4,
+        "sv4_ratio": 1.6647366974699584e-16,
+        "sv72_top6": [
+          0.03307,
+          0.0228,
+          0.01601,
+          0.01572,
+          1.334e-17,
+          1.108e-17
+        ]
+      },
+      "E3_Esqrtm7": {
+        "max_res_4": 3.352710057511404e-19,
+        "rk_4": 2,
+        "rk_6_with_ST1": 2,
+        "rk_8_with_ST1_STa": 4,
+        "max_res_72": 6.001489947768317e-19,
+        "rk_72": 4,
+        "sv4_ratio": 9.530581099974992e-17,
+        "sv72_top6": [
+          0.01964,
+          0.01335,
+          0.009416,
+          0.009382,
+          1.429e-17,
+          1.219e-17
+        ]
+      },
+      "step0_neighbor_E0_3_b0": {
+        "max_res_4": 6.506498893820738e-19,
+        "rk_4": 2,
+        "rk_6_with_ST1": 2,
+        "rk_8_with_ST1_STa": 4,
+        "max_res_72": 1.964321818484476e-18,
+        "rk_72": 4,
+        "sv4_ratio": 3.178475862369287e-16,
+        "sv72_top6": [
+          0.03221,
+          0.02366,
+          0.01673,
+          0.01672,
+          2.849e-17,
+          1.892e-17
+        ],
+        "n_zero_u_coords": 0
+      },
+      "extraneous_Pi_gal_P3": {
+        "max_res_4": 2.7408289960746696e-19,
+        "rk_4": 4,
+        "rk_6_with_ST1": 4,
+        "rk_8_with_ST1_STa": 6,
+        "max_res_72": 0.0018090835394432793,
+        "rk_72": 8,
+        "sv4_ratio": 0.18905836788189995,
+        "sv72_top6": [
+          0.1012,
+          0.04112,
+          0.03851,
+          0.03011,
+          0.02805,
+          0.02502
+        ]
+      },
+      "extraneous_L_diag_P1": {
+        "max_res_4": 5.838607383087711e-19,
+        "rk_4": 0,
+        "rk_6_with_ST1": 2,
+        "rk_8_with_ST1_STa": 4,
+        "max_res_72": 5.838607383087711e-19,
+        "rk_72": 6,
+        "sv4_ratio": 0.0,
+        "sv72_top6": [
+          0.01415,
+          0.01227,
+          0.01205,
+          0.01159,
+          0.01081,
+          0.009905
+        ]
+      },
+      "boundary_coord_line_01": {
+        "max_res_4": 1.0842021724855044e-19,
+        "rk_4": 2,
+        "rk_6_with_ST1": 4,
+        "rk_8_with_ST1_STa": 6,
+        "max_res_72": 3.2974721750313767e-19,
+        "rk_72": 6,
+        "sv4_ratio": 2.351468791959951e-32,
+        "sv72_top6": [
+          0.02027,
+          0.01973,
+          0.01431,
+          0.01428,
+          0.01395,
+          0.01395
+        ]
+      }
+    }
+  },
+  "experiment_3_global_components": {
+    "bezout_bound_F1234": 10000,
+    "coordinate_subspaces": {
+      "V_F12": {
+        "0": 8,
+        "1": 28,
+        "2": 35,
+        "3": 35,
+        "4": 21
+      },
+      "V_F1234": {
+        "0": 8,
+        "1": 28
+      },
+      "V_I10": {
+        "0": 8,
+        "1": 28
+      }
+    },
+    "galois_fixed_3planes_Pi_gal": {
+      "total": 7,
+      "in_V_F1234": 7,
+      "in_V_I10": 0
+    },
+    "extraneous_1D_line_orbits_in_V_I10": {
+      "L_diag_orbit_size": 2304,
+      "L_diag_stabilizer_order": 42,
+      "L_diag_o7_neighbors_mod13": 2,
+      "boundary_coord_line_orbit_size": 252,
+      "cusp_vertex_orbit_size": 72
+    },
+    "exhaustive_P7_F5": {
+      "total_points": 97656,
+      "stages": {
+        "2_eqs_I": 30120,
+        "4_eqs_I_S": 14748,
+        "6_eqs_+ST1": 11370,
+        "8_eqs_+STa": 10579,
+        "10_eqs_+STa2": 10384,
+        "16_eqs_+F2_3": 10296,
+        "72_eqs_full_I10": 10296
+      },
+      "open_torus_V_F1234": 3049,
+      "open_torus_V_I10": 2048,
+      "V_I10_exact_orbits": [
+        4608,
+        4608,
+        1008,
+        72
+      ]
+    },
+    "random_P4_F13_slices": {
+      "n_slices": 15,
+      "points_per_slice": 30941,
+      "stages": {
+        "4_eqs_I_S": 546,
+        "6_eqs_+ST1": 325,
+        "8_eqs_+STa": 294,
+        "10_eqs_+STa2": 291,
+        "16_eqs_+F2_3": 291,
+        "72_eqs_full_I10": 291
+      },
+      "V_I10_classification": {
+        "2304_Ldiag_lines": 192,
+        "smooth_rk4_H7": 75,
+        "252_boundary_lines": 24
+      },
+      "smooth_rk4_o7_neighbors_dist": {
+        "9": 75
+      }
+    },
+    "neighbors_135": {
+      "phi7_count": 9,
+      "phi7_max_res_4": 1.0076783526509038e-14,
+      "phi7_max_res_72": 6.567783775391121e-15,
+      "non_phi7_count": 126,
+      "non_phi7_min_res_4": 0.001189578234846555,
+      "non_phi7_min_res_72": 0.0017736091167145217
+    },
+    "generic_A3_50pts": {
+      "count": 50,
+      "vanishing": 0,
+      "min_res_4": 0.004377743475254776,
+      "min_res_72": 0.01062212077104964
+    }
+  },
+  "total_runtime_sec": 25.9
+}

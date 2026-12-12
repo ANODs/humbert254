@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem("color-scheme") ?? "light dark";
+    } catch (_) {}
+  </script>
+  <title>HumbertWallet — Live Rust-WASM Post-Quantum Wallet &amp; Block Explorer (207 B)</title>
+  <meta name="description" content="Live in-browser post-quantum wallet and mini block explorer powered by real pure-safe-Rust HumbertSign-2D v2 (pk=68 B, sig=139 B, total=207 B) compiled to WebAssembly.">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-group">
+        <a class="brand" href="./">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <span>HumbertWallet</span>
+        </a>
+        <span class="proto-pill">Live Rust-WASM Sandbox · HumbertSign-2D v2 (207 B) · Experimental Research Prototype (not for real funds)</span>
+      </div>
+      <nav class="nav-controls" aria-label="Primary navigation">
+        <div class="nav-links">
+          <a href="../pqc2027/">PQC 2027</a>
+          <a href="../">Lab Home</a>
+          <a href="https://github.com/ANODs/humbert254" target="_blank" rel="noopener">GitHub</a>
+        </div>
+        <button type="button" class="theme-btn" id="theme-toggle" aria-label="Toggle light or dark theme">
+          <span class="opt-dark">Dark theme</span>
+          <span class="opt-light">Light theme</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero-strip" aria-labelledby="page-title">
+      <div class="hero-title-wrap">
+        <div class="eyebrow">P136_C115 = 115&middot;2<sup>129</sup> &minus; 1 &middot; 0 unsafe &middot; 0 external crates &middot; 0 fs_xor_pad</div>
+        <h1 id="page-title">Post-Quantum Wallet &amp; Block Explorer Sandbox</h1>
+        <p class="hero-sub">
+          Every keypair, 139-byte signature, HD derivation, and 1-bit forgery check executes directly inside our compiled Rust <code>wasm32</code> binary in a background Web Worker.
+        </p>
+      </div>
+      <div class="wasm-status-pill busy" id="wasm-status" role="status" aria-live="polite">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span id="wasm-status-text">Loading Rust-WASM Worker...</span>
+      </div>
+    </section>
+
+    <section class="telemetry-bar" aria-label="Measured browser WebAssembly telemetry">
+      <div class="metric-chip">
+        <div class="metric-k">WASM Binary</div>
+        <div class="metric-v" id="tel-wasm-size">loading...</div>
+      </div>
+      <div class="metric-chip">
+        <div class="metric-k">init_ctx</div>
+        <div class="metric-v" id="tel-init-ms">&mdash;</div>
+      </div>
+      <div class="metric-chip">
+        <div class="metric-k">keygen (68 B pk)</div>
+        <div class="metric-v" id="tel-kg-ms">&mdash;</div>
+      </div>
+      <div class="metric-chip">
+        <div class="metric-k">sign_tx (139 B sig)</div>
+        <div class="metric-v" id="tel-sign-ms">&mdash;</div>
+      </div>
+      <div class="metric-chip">
+        <div class="metric-k">verify_tx (4D-Kani)</div>
+        <div class="metric-v" id="tel-verify-ms">&mdash;</div>
+      </div>
+      <div class="metric-chip">
+        <div class="metric-k">Wire (vs SQIsign R2)</div>
+        <div class="metric-v">207 B &lt; 213 B</div>
+      </div>
+    </section>
+
+    <div class="workspace-grid">
+      <!-- PANEL 1: POST-QUANTUM WALLET -->
+      <div class="col-stack">
+        <section class="panel" aria-labelledby="wallet-heading">
+          <div class="panel-header">
+            <h2 id="wallet-heading">1. Post-Quantum Wallet (<code>HumbertSign-2D v2</code>)</h2>
+            <span class="panel-tag">pk = 68 B &middot; sig = 139 B</span>
+          </div>
+          <div class="panel-body">
+            <div class="wallet-summary">
+              <div class="qr-box">
+                <canvas id="wallet-qr-canvas" width="138" height="138" aria-label="Scannable QR code of active wallet address and 68-byte public key"></canvas>
+                <div class="qr-caption" id="wallet-qr-meta">Address QR</div>
+              </div>
+              <div class="wallet-details">
+                <div class="balance-row">
+                  <span class="balance-label">Faucet Balance</span>
+                  <span class="balance-val" id="wallet-balance">1,000.00 tH5</span>
+                </div>
+                <div class="addr-block">
+                  <div class="addr-head">
+                    <span class="addr-label">Active PQ Address (SHA-256(pk68))</span>
+                    <button type="button" class="btn-sm" id="copy-addr-btn">Copy</button>
+                  </div>
+                  <div class="mono-code" id="wallet-address">Initializing in Rust-WASM...</div>
+                </div>
+                <div class="addr-block">
+                  <div class="addr-head">
+                    <span class="addr-label">Public Key (68 B raw hex)</span>
+                    <button type="button" class="btn-sm" id="copy-pk-btn">Copy PK</button>
+                  </div>
+                  <div class="mono-code" id="wallet-pk-hex">&mdash;</div>
+                </div>
+                <div class="wallet-actions">
+                  <button type="button" class="btn-primary" id="create-wallet-btn" disabled>Create PQ Wallet</button>
+                  <button type="button" class="btn-secondary" id="faucet-btn" disabled>Faucet +500 tH5</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="sub-section">
+              <div class="sub-head">
+                <h3>Humbert-HD Watch-Only Children (<code>derive_hd_pub</code> in Rust-WASM)</h3>
+                <button type="button" class="btn-sm" id="derive-hd-btn" disabled>+ Derive Next Child</button>
+              </div>
+              <div class="hd-list" id="hd-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="send-heading">
+          <div class="panel-header">
+            <h2 id="send-heading">Send Post-Quantum Transaction</h2>
+            <span class="panel-tag">0 fs_xor_pad &middot; 207 B witness</span>
+          </div>
+          <div class="panel-body">
+            <form class="tx-form" id="send-tx-form" novalidate>
+              <div class="form-field">
+                <label for="tx-to">Recipient Address</label>
+                <input
+                  type="text"
+                  id="tx-to"
+                  name="recipient"
+                  required
+                  autocomplete="off"
+                  autocorrect="off"
+                  autocapitalize="none"
+                  spellcheck="false"
+                  enterkeyhint="next"
+                  aria-describedby="tx-to-hint tx-to-err"
+                  placeholder="h5q1..."
+                >
+                <div class="field-hint" id="tx-to-hint">Select a quick recipient or paste any <code>h5q1...</code> address.</div>
+                <div class="field-error" id="tx-to-err" hidden></div>
+                <div class="quick-chips" id="recipient-chips"></div>
+              </div>
+
+              <div class="form-row-2">
+                <div class="form-field">
+                  <label for="tx-amount">Amount (tH5)</label>
+                  <input
+                    type="text"
+                    id="tx-amount"
+                    name="amount"
+                    value="25.00"
+                    required
+                    inputmode="decimal"
+                    enterkeyhint="next"
+                    aria-describedby="tx-amount-err"
+                  >
+                  <div class="field-error" id="tx-amount-err" hidden></div>
+                </div>
+                <div class="form-field">
+                  <label for="tx-memo">Memo (signed bytes)</label>
+                  <input
+                    type="text"
+                    id="tx-memo"
+                    name="memo"
+                    value="PQ Settlement #1"
+                    maxlength="120"
+                    enterkeyhint="done"
+                    aria-describedby="tx-memo-hint"
+                  >
+                  <div class="field-hint" id="tx-memo-hint">Included verbatim in SHAKE256 Fiat&ndash;Shamir transcript.</div>
+                </div>
+              </div>
+
+              <div class="form-submit-row">
+                <span class="field-hint" id="precomp-status">Commit pool: warming up in Worker...</span>
+                <button type="submit" class="btn-primary" id="sign-broadcast-btn" disabled>Sign &amp; Broadcast in Rust-WASM</button>
+              </div>
+            </form>
+          </div>
+        </section>
+      </div>
+
+      <!-- PANEL 2: MINI BLOCK EXPLORER & LIVE TX VERIFIER -->
+      <div class="col-stack">
+        <section class="panel" aria-labelledby="explorer-heading">
+          <div class="panel-header">
+            <h2 id="explorer-heading">2. Mini Block Explorer</h2>
+            <span class="panel-tag" id="chain-height-tag">Height #0</span>
+          </div>
+          <div class="panel-body">
+            <div class="block-feed" id="block-feed" role="listbox" aria-label="Signed blocks"></div>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="inspector-heading">
+          <div class="panel-header">
+            <h2 id="inspector-heading">Live TX Verifier &amp; 1-Bit Forgery Audit</h2>
+            <span class="panel-tag" id="inspector-txid-tag">Select a TX</span>
+          </div>
+          <div class="panel-body">
+            <div class="verdict-banner valid" id="verdict-banner" role="status" aria-live="polite">
+              <div>
+                <span class="badge badge-ok" id="verdict-badge">READY</span>
+                <div style="font-size: 12.5px; margin-top: 4px; color: var(--text);" id="verdict-detail">Waiting for WASM initialization...</div>
+              </div>
+              <div class="mono" style="font-size: 11.5px; text-align: end; color: var(--text-2);" id="verdict-timing">&mdash;</div>
+            </div>
+
+            <div class="inspector-top">
+              <div class="kv-grid">
+                <div class="kv">
+                  <div class="kv-k">TX Amount</div>
+                  <div class="kv-v" id="ins-amount">&mdash;</div>
+                </div>
+                <div class="kv">
+                  <div class="kv-k">Witness Weight</div>
+                  <div class="kv-v" id="ins-weight">68 + 139 = 207 B</div>
+                </div>
+                <div class="kv">
+                  <div class="kv-k">From</div>
+                  <div class="kv-v" id="ins-from">&mdash;</div>
+                </div>
+                <div class="kv">
+                  <div class="kv-k">To</div>
+                  <div class="kv-v" id="ins-to">&mdash;</div>
+                </div>
+                <div class="kv">
+                  <div class="kv-k">Block SHA-256</div>
+                  <div class="kv-v" id="ins-blockhash">&mdash;</div>
+                </div>
+                <div class="kv">
+                  <div class="kv-k">Memo</div>
+                  <div class="kv-v" id="ins-memo">&mdash;</div>
+                </div>
+              </div>
+
+              <div class="qr-box">
+                <canvas id="tx-qr-canvas" width="154" height="154" aria-label="Scannable QR code of signed transaction"></canvas>
+                <div class="qr-caption" id="tx-qr-meta">Signed TX QR</div>
+              </div>
+            </div>
+
+            <div class="inspector-actions">
+              <button type="button" class="btn-primary" id="verify-wasm-btn" disabled>Verify in Rust-WASM</button>
+              <button type="button" class="btn-secondary" id="flip-bit-btn" disabled>Flip 1 Bit (Tamper)</button>
+              <button type="button" class="btn-secondary" id="restore-tx-btn" hidden>Restore Valid Bytes</button>
+              <button type="button" class="btn-sm" id="copy-tx-btn" disabled>Copy TX Hex</button>
+            </div>
+
+            <div class="wire-legend">
+              <span><span class="legend-swatch" style="background:var(--text-3);"></span>0..67: pk (68 B)</span>
+              <span><span class="legend-swatch" style="background:var(--warn);"></span>68: hdr (1 B)</span>
+              <span><span class="legend-swatch" style="background:var(--accent);"></span>69..136: X&apos;_aux (68 B)</span>
+              <span><span class="legend-swatch" style="background:var(--ok);"></span>137..190: M_3ent (54 B)</span>
+              <span><span class="legend-swatch" style="background:#a855f7;"></span>191..206: dual_ch (16 B)</span>
+            </div>
+            <div class="hex-grid" id="wire-hex-grid" aria-label="Interactive 207-byte pk plus sig hex map; click any byte to flip 1 bit"></div>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="scale-heading">
+          <div class="panel-header">
+            <h2 id="scale-heading">Block Scale: 1,000 Signed TXs (Witness Weight)</h2>
+            <span class="panel-tag">pk + sig per 1,000 TXs</span>
+          </div>
+          <div class="panel-body">
+            <div class="scale-bars" id="scale-bars"></div>
+            <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="scale-caption">
+              <table>
+                <caption id="scale-caption" class="visually-hidden">Witness byte weight comparison for 1,000 signed transactions across post-quantum schemes</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Scheme</th>
+                    <th scope="col" class="num">pk (B)</th>
+                    <th scope="col" class="num">sig (B)</th>
+                    <th scope="col" class="num">1 TX</th>
+                    <th scope="col" class="num">1,000 TXs</th>
+                    <th scope="col" class="num">Ratio</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="row-ours">
+                    <th scope="row">HumbertSign-2D v2</th>
+                    <td class="num" data-label="pk">68</td>
+                    <td class="num" data-label="sig">139</td>
+                    <td class="num" data-label="1 TX">207 B</td>
+                    <td class="num" data-label="1,000 TXs"><strong>207 KB</strong></td>
+                    <td class="num" data-label="Ratio">1.0&times;</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">SQIsign R2 (NIST L1)</th>
+                    <td class="num" data-label="pk">65</td>
+                    <td class="num" data-label="sig">148</td>
+                    <td class="num" data-label="1 TX">213 B</td>
+                    <td class="num" data-label="1,000 TXs">213 KB</td>
+                    <td class="num" data-label="Ratio">1.03&times;</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">ML-DSA-44 (FIPS 204)</th>
+                    <td class="num" data-label="pk">1,312</td>
+                    <td class="num" data-label="sig">2,420</td>
+                    <td class="num" data-label="1 TX">3,732 B</td>
+                    <td class="num" data-label="1,000 TXs">3.73 MB</td>
+                    <td class="num" data-label="Ratio">18.0&times;</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">SLH-DSA-128s (FIPS 205)</th>
+                    <td class="num" data-label="pk">32</td>
+                    <td class="num" data-label="sig">7,856</td>
+                    <td class="num" data-label="1 TX">7,888 B</td>
+                    <td class="num" data-label="1,000 TXs">7.89 MB</td>
+                    <td class="num" data-label="Ratio">38.1&times;</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <div>HumbertSign-2D v2 Rust-WASM Sandbox &middot; Experimental Research Prototype (not for real funds)</div>
+      <div>0 external JS dependencies &middot; 0 unsafe crypto blocks &middot; <a href="../pqc2027/">PQC 2027 Explainer</a></div>
+    </div>
+  </footer>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

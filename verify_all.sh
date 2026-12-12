@@ -11,7 +11,7 @@ echo "========================================================================="
 echo "  Humbert254 + PQC v2/v3/v4 Reproducible Verification (FAST_MODE=${FAST_MODE})"
 echo "========================================================================="
 
-echo "[1/10] Checking zero sorry / native_decide across all 18 Lean 4.36 files..."
+echo "[1/10] Checking zero sorry / native_decide across all 20 Lean 4.36 files..."
 LEAN_FILES=(
   "$ROOT/lean/DLPBarriers.lean"
   "$ROOT/higher_genus_rm/Phi7QuarticRM.lean"
@@ -29,6 +29,8 @@ LEAN_FILES=(
   "$ROOT/pqc_v3/track_k_humbertsign_2d_and_rust_signer/HumbertSign2D.lean"
   "$ROOT/pqc_v4/track_n_humbertsign2d_v2/HumbertSign2Dv2.lean"
   "$ROOT/pqc_v4/track_o_genus3_e2e_and_pq_web3/Genus3O7BridgeAndPQWallet.lean"
+  "$ROOT/pqc_v5/track_r_wesolowski_higher_dim/WesolowskiHigherDimBounds.lean"
+  "$ROOT/pqc_v5/track_s_genus3_ants_paper/H7SchemeIdeal.lean"
   "$ROOT/lean/KummerRM5Endomorphism.lean"
   "$ROOT/lean/EllipticDicksonModuli.lean"
 )
@@ -73,9 +75,10 @@ echo "  PASS: Track E == Track I Rust verifier source files are byte-identical."
 (cd "$ROOT/pqc_v3/track_j_humbert7sign_prototype/rust_humbert7sign" && RUSTFLAGS="-C target-cpu=native" cargo run --release --quiet | tail -n 10)
 (cd "$ROOT/pqc_v3/track_k_humbertsign_2d_and_rust_signer/rust_humbertsign_2d_p151" && RUSTFLAGS="-C target-cpu=native" cargo run --release --quiet | tail -n 12)
 
-echo "[6/10] Running Rust PQC v4 suites (Track N 207 B HumbertSign-2D v2 & Track O Genus-3 O7+ bridge)..."
+echo "[6/10] Running Rust PQC v4 & v5 suites (Track N v2, Track O O7+ bridge & Track T v3 P208/P251)..."
 (cd "$ROOT/pqc_v4/track_n_humbertsign2d_v2/rust_humbertsign_2d_v2" && RUSTFLAGS="-C target-cpu=native" cargo test --release --quiet -- --test-threads=1 && RUSTFLAGS="-C target-cpu=native" cargo run --release --quiet | tail -n 16)
 (cd "$ROOT/pqc_v4/track_o_genus3_e2e_and_pq_web3/rust_o7_bridge" && RUSTFLAGS="-C target-cpu=native" cargo run --release --quiet | tail -n 14)
+(cd "$ROOT/pqc_v5/track_t_humbertsign2d_v3_p200_p251/rust_humbertsign_2d_v3" && RUSTFLAGS="-C target-cpu=native" cargo test --release --quiet -- --test-threads=1 && RUSTFLAGS="-C target-cpu=native" cargo run --release --quiet | tail -n 20)
 
 echo "[7/10] Running Genus-3 highlight verifier, Wesolowski parameter audit & HybridSign-v1..."
 python3 "$ROOT/genus3_highlight/verify_genus3_math.py"
@@ -110,15 +113,15 @@ check_lean() {
   fi
 }
 if [[ "$FAST_MODE" -eq 1 ]]; then
-  for ((i=0; i<16; i++)); do
+  for ((i=0; i<18; i++)); do
     check_lean "${LEAN_FILES[$i]}"
   done
-  echo "  PASS: 16/16 fast Lean 4.36 files compiled with exit 0, 0 sorryAx, 0 warnings (run without --fast for all 18 files)."
+  echo "  PASS: 18/18 fast Lean 4.36 files compiled with exit 0, 0 sorryAx, 0 warnings (run without --fast for all 20 files)."
 else
   for f in "${LEAN_FILES[@]}"; do
     check_lean "$f"
   done
-  echo "  PASS: ALL 18/18 Lean 4.36 files (223 public theorems) compiled with exit 0, 0 sorryAx, 0 warnings!"
+  echo "  PASS: ALL 20/20 Lean 4.36 files (244 public theorems) compiled with exit 0, 0 sorryAx, 0 warnings!"
 fi
 
 echo "[10/10] Checking all 6 precompiled manuscripts in paper/..."

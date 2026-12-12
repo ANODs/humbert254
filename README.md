@@ -18,19 +18,19 @@ This repository contains exploratory cryptography and computational algebraic ge
    ```
    Independently verifies the explicit cubic RM endomorphism $\phi_7$ ($x^3+x^2-2x-1=0$) on smooth plane quartics $Q_{E,T}$, the $\mathbb{F}_8$-symplectic $135 \to 9$ $(2,2,2)$-isogeny collapse, the explicit 49-term degree-10 defining polynomial $P_0(u)$ of $\mathcal{H}_7 \subset \mathbb{P}^7$ (`9/9` valid vs `0/56` invalid mod an 88-bit prime), and the orthogonal Cholesky $\mathcal{O}_7^+$-`IdealToIsogeny` collision on $E_0^3$.
 
-2. **Cryptanalytic Security Analysis & Wesolowski (ePrint 2026/1486) Parameter Sizing:**  
-   Read [`SECURITY_ANALYSIS.md`](./SECURITY_ANALYSIS.md) and run `python3 pqc_v4/security_params_check.py`.  
-   Directly addresses **Wesolowski's July 2026 $p^{1/3+o(1)}$ supersingular isogeny algorithm (IACR ePrint 2026/1486)**, split-locus reductions on $\mathcal{H}_5$ and $\mathcal{H}_7$, generic $|V|^{1/3}$ algorithms, and constant-time / zero-knowledge boundaries.
-   - Our `207 B` implementation (`P136_C115 = 115·2^{129} - 1`) is explicitly framed as a **Costello–Smith / Grover-CS research benchmark** — it would be **broken** ($2^{45.3}$) if a direct $p^{1/3}$ generalization of ePrint 2026/1486 applies to $\mathcal{H}_5$, and falls below $2^{128}$ against $|V|^{1/3} = p^{2/3}$ ($2^{88.3}$).
-   - Conservative `HumbertSign-2D v2` parameter sets derived in [`SECURITY_ANALYSIS.md`](./SECURITY_ANALYSIS.md):
-     - **`P251_C5 = 5·2^{248} - 1`** (the exact same prime used by NIST `SQIsign-NIST-R2` Level 1, split in $\mathcal{O}_5$ with cofactor $c=5$): **`pk + sig = 372 B`** (`128 + 244 B`, `10.0×` smaller than `ML-DSA-44`, `12.6%` of 1 QR v40-L).
-     - **`P388_C33 = 33·2^{382} - 1`** (strict $p^{1/3} \ge 2^{128}$ Wesolowski margin): **`pk + sig = 559 B`** (`196 + 363 B`, `6.7×` smaller than `ML-DSA-44`, `18.9%` of 1 QR v40-L).
-   - **Deployment status:** No novel isogeny signature here is recommended for standalone production without independent external cryptanalysis and a full constant-time signing audit. Strong-Nesting hybrid `ML-DSA-44 + HumbertSign` reduces unforgeability to FIPS 204 `ML-DSA-44`.
+2. **Cryptanalytic Security Analysis & Proven Post-Wesolowski (`ePrint 2026/1486`) Scaling (`pqc_v5/track_r_wesolowski_higher_dim/`):**  
+   Read [`SECURITY_ANALYSIS.md`](./SECURITY_ANALYSIS.md) and [`pqc_v5/track_r_wesolowski_higher_dim/TRACK_R_REPORT.md`](./pqc_v5/track_r_wesolowski_higher_dim/TRACK_R_REPORT.md).  
+   Track R proves (and empirically verifies across **62 split & inert primes** plus 15 Tier-A Lean 4.36 theorems in `WesolowskiHigherDimBounds.lean`) that generalizing **Wesolowski's July 2026 $p^{1/3+o(1)}$ Frobenius-isogeny algorithm (IACR ePrint 2026/1486)** to higher-dimensional RM graphs yields **$p^{g/3+o(1)} = |V_g|^{1/3+o(1)}$ classically** and **$p^{2g/9+o(1)}$ quantumly (Tani–Wesolowski + QRAM)** across both split and inert primes (partial Frobenius strictly loses at $\alpha(g,k) = (2g-k)/3$; inert $\mathcal{H}_5$ restores $p^{2/3+o(1)}$ via $w_p = \tau_{\mathrm{mod}} \circ \mathrm{Frob}_p$).
+   - **Consequence:** `P136_C115` (`207 B`) is classically broken to $2^{90.7+o(1)} < 2^{128}$ and **retired as a historical benchmark**.
+   - **Working Post-Wesolowski Pure Safe Rust Prototypes (`HumbertSign-2D v3`, `#![forbid(unsafe_code)]`, `pqc_v5/track_t_humbertsign2d_v3_p200_p251/`):**
+     - **`P208_C3 = 3·2^{206} - 1` (`c = 3`):** **`pk + sig = 306 B`** (`104 + 202 B` — smaller than `SQIsign-384`'s `~320 B`), Cl-Wes **`2^{138.4+o(1)}`**, Grover-CS **`2^{102.1}`**, Q-Tani–Wes `2^{92.3}`, `Verify = 12.01 ms` Warm / `15.10 ms` Cold, `Sign Full = 241.5 ms` (`175.4 ms` online), native watch-only `Humbert-HD` `derive_pk = 3.4 ms`.
+     - **`P251_C5 = 5·2^{248} - 1` (`c = 5`, exact `SQIsign-NIST-R2` Level-1 prime):** **`pk + sig = 371 B`** (`128 + 243 B`, `10.1×` smaller than `ML-DSA-44`), Cl-Wes **`2^{166.9+o(1)}`**, Grover-CS **`2^{123.5}`**, Q-Tani–Wes **`2^{111.3}`**, `Verify = 15.25 ms` Warm / `18.84 ms` Cold, `Sign Full = 387–403 ms` (`319.7 ms` online), `Humbert-HD` `derive_pk = 4.0 ms`.
+   - **Deployment status:** No novel isogeny signature here is recommended for standalone production without independent external cryptanalysis, a formal ZK proof (fixing the internal `Tr(q_resp)` variance noted in Track T), and full constant-time signer hardening. Strong-Nesting hybrid `ML-DSA-44 + HumbertSign` reduces unforgeability to FIPS 204 `ML-DSA-44`.
 
 3. **Stratified Lean 4.36 Audit (What Lean Proves — and Does Not Prove):**  
    Read [`LEAN_VERIFICATION_GUIDE.md`](./LEAN_VERIFICATION_GUIDE.md).  
-   Canonical audited total across **18 standalone Lean 4.36 files** (`13,783` lines, zero Mathlib, `0 sorry`, `0 native_decide`, `0 warnings`): **223 public `theorem` declarations** (`223` `#print axioms` checks), stratified honestly into:
-   - **Tier A (11 files, 9,251 lines, 131 theorems):** Non-trivial algebraic/geometric identities (`Phi7QuarticRM.lean`, `H7Level2ThetaLocus.lean`, `Genus3CubicRMIsogeny.lean`, `H5KummerPushforward.lean`, `H5Kani4DMultiBlock.lean`, `Genus3O7BridgeAndPQWallet.lean`, etc.).
+   Canonical audited total across **20 standalone Lean 4.36 files** (`14,659` lines, zero Mathlib, `0 sorry`, `0 native_decide`, `0 warnings`): **244 public `theorem` declarations** (`244` `#print axioms` checks), stratified honestly into:
+   - **Tier A (13 files, 10,127 lines, 152 theorems):** Non-trivial algebraic/geometric identities (including Track R's `WesolowskiHigherDimBounds.lean` [15] and Track S's `H7SchemeIdeal.lean` [6], plus `Phi7QuarticRM.lean`, `H7Level2ThetaLocus.lean`, `Genus3CubicRMIsogeny.lean`, `H5KummerPushforward.lean`, `H5Kani4DMultiBlock.lean`, `Genus3O7BridgeAndPQWallet.lean`, etc.).
    - **Tier B (6 files, 3,308 lines, 79 theorems):** Protocol parameter, Brahmagupta-$\mathcal{O}_5$/$\mathcal{O}_7^+$ norm, and encoding consistency lemmas.
    - **Tier C (1 file, 1,224 lines, 13 theorems):** `lean/DLPBarriers.lean` — finite algebraic degree/symmetry checks on specific polynomial identities (**not** asymptotic hardness or lower-bound proofs for general ECDLP).
 
@@ -63,11 +63,12 @@ This repository contains exploratory cryptography and computational algebraic ge
 ## Preprint Manuscripts (`paper/`)
 
 0. **Executive Technical Brief (2 pages):** [`paper/PQC_v4_Executive_Technical_Brief.pdf`](./paper/PQC_v4_Executive_Technical_Brief.pdf)
-1. **Paper 1 (`Humbert254` classical ECC + RM tower):** [`paper/main.pdf`](./paper/main.pdf)
-2. **Paper 2 (`HumbertSign` on $\mathcal{H}_5$):** [`paper/HumbertSign_Standalone_Paper.pdf`](./paper/HumbertSign_Standalone_Paper.pdf)
-3. **Paper 3 (Genus-3 Cubic RM on $\mathcal{H}_7$):** [`paper/Genus3_H7_CubicRM_Isogenies_Paper.pdf`](./paper/Genus3_H7_CubicRM_Isogenies_Paper.pdf)
-4. **Paper 4 ($\mathcal{H}_7$ Degree-10 Equations, Cubic-KLPT & Hybrid PQC):** [`paper/H7_Degree10_Equations_CubicKLPT_Paper.pdf`](./paper/H7_Degree10_Equations_CubicKLPT_Paper.pdf)
-5. **Paper 5 (151-Bit Zero-Pad `HumbertSign` & `Humbert7Sign`):** [`paper/HumbertSign151_and_Humbert7Sign_Paper5.pdf`](./paper/HumbertSign151_and_Humbert7Sign_Paper5.pdf)
+1. **Standalone Genus-3 Paper (18 pages, ANTS / Math. Comp. style, Track S):** [`paper/Genus3_H7_ANTS_Standalone.pdf`](./paper/Genus3_H7_ANTS_Standalone.pdf) — *Explicit Cubic Real Multiplication on Genus-3 Smooth Plane Quartics, Degree-10 Level-2 Theta Equations of $\mathcal{H}_7$, and $\mathcal{O}_7^+$-Isogeny Walks* (includes exact representation theory $I_{10}(\mathcal{H}_7) \cong S^2(\mathbb{C}^8) \otimes V_2$, LCI rank-4 proof, 7 Galois 3-planes on $E^3$, and zero extraneous 3D components in $V(I_{10})$).
+2. **Paper 1 (`Humbert254` classical ECC + RM tower):** [`paper/main.pdf`](./paper/main.pdf)
+3. **Paper 2 (`HumbertSign` on $\mathcal{H}_5$):** [`paper/HumbertSign_Standalone_Paper.pdf`](./paper/HumbertSign_Standalone_Paper.pdf)
+4. **Paper 3 (Genus-3 Cubic RM on $\mathcal{H}_7$):** [`paper/Genus3_H7_CubicRM_Isogenies_Paper.pdf`](./paper/Genus3_H7_CubicRM_Isogenies_Paper.pdf)
+5. **Paper 4 ($\mathcal{H}_7$ Degree-10 Equations, Cubic-KLPT & Hybrid PQC):** [`paper/H7_Degree10_Equations_CubicKLPT_Paper.pdf`](./paper/H7_Degree10_Equations_CubicKLPT_Paper.pdf)
+6. **Paper 5 (151-Bit Zero-Pad `HumbertSign` & `Humbert7Sign`):** [`paper/HumbertSign151_and_Humbert7Sign_Paper5.pdf`](./paper/HumbertSign151_and_Humbert7Sign_Paper5.pdf)
 
 ---
 
@@ -80,9 +81,9 @@ python3 genus3_highlight/verify_genus3_math.py
 # Cryptanalytic parameter verification (Wesolowski ePrint 2026/1486, P136 / P251_C5 / P388_C33):
 python3 pqc_v4/security_params_check.py
 
-# Fast full suite (all 12 zero-dep Rust crates + Genus-3 + security params + Hybrid + 16 fast Lean files):
+# Fast full suite (all 13 zero-dep Rust crates + Genus-3 + security params + Hybrid + 18 fast Lean files):
 ./verify_all.sh --fast
 
-# Complete suite (compiles ALL 18 standalone Lean 4.36 files = 223 audited public theorems):
+# Complete suite (compiles ALL 20 standalone Lean 4.36 files = 244 audited public theorems):
 ./verify_all.sh
 ```

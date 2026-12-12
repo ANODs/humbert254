@@ -1,0 +1,198 @@
+{
+  "results": [
+    {
+      "p": 101,
+      "mode": "FULL",
+      "n": 9,
+      "fp_rat": 7,
+      "median": 1.0,
+      "mean": 1.4444444444444444,
+      "max": 3,
+      "minkowski": 3.6962708958568573,
+      "h_check_d1": "7/14",
+      "h_d1_exact_lhs": "7",
+      "h_d1_H4p": "14"
+    },
+    {
+      "p": 131,
+      "mode": "FULL",
+      "n": 12,
+      "fp_rat": 10,
+      "median": 1.0,
+      "mean": 1.3333333333333333,
+      "max": 3,
+      "minkowski": 4.03100898945729,
+      "h_check_d1": "10/20",
+      "h_d1_exact_lhs": "10",
+      "h_d1_H4p": "20"
+    },
+    {
+      "p": 179,
+      "mode": "FULL",
+      "n": 16,
+      "fp_rat": 10,
+      "median": 1.0,
+      "mean": 1.625,
+      "max": 3,
+      "minkowski": 4.4730904329398085,
+      "h_check_d1": "10/20",
+      "h_d1_exact_lhs": "10",
+      "h_d1_H4p": "20"
+    },
+    {
+      "p": 251,
+      "mode": "FULL",
+      "n": 22,
+      "fp_rat": 14,
+      "median": 1.0,
+      "mean": 1.6363636363636365,
+      "max": 4,
+      "minkowski": 5.006657797478343,
+      "h_check_d1": "14/28",
+      "h_d1_exact_lhs": "14",
+      "h_d1_H4p": "28"
+    },
+    {
+      "p": 359,
+      "mode": "FULL",
+      "n": 31,
+      "fp_rat": 19,
+      "median": 1.0,
+      "mean": 1.7741935483870968,
+      "max": 4,
+      "minkowski": 5.64098334714352,
+      "h_check_d1": "19/38",
+      "h_d1_exact_lhs": "19",
+      "h_d1_H4p": "38"
+    },
+    {
+      "p": 503,
+      "mode": "FULL",
+      "n": 43,
+      "fp_rat": 21,
+      "median": 2.0,
+      "mean": 1.9767441860465116,
+      "max": 4,
+      "minkowski": 6.312179345212545,
+      "h_check_d1": "21/42",
+      "h_d1_exact_lhs": "21",
+      "h_d1_H4p": "42"
+    },
+    {
+      "p": 701,
+      "mode": "FULL",
+      "n": 59,
+      "fp_rat": 17,
+      "median": 3.0,
+      "mean": 2.5254237288135593,
+      "max": 4,
+      "minkowski": 7.050652991844115,
+      "h_check_d1": "17/34",
+      "h_d1_exact_lhs": "17",
+      "h_d1_H4p": "34"
+    },
+    {
+      "p": 1019,
+      "mode": "FULL",
+      "n": 86,
+      "fp_rat": 26,
+      "median": 4.0,
+      "mean": 3.0930232558139537,
+      "max": 6,
+      "minkowski": 7.98695791622722,
+      "h_check_d1": "26/52",
+      "h_d1_exact_lhs": "26",
+      "h_d1_H4p": "52"
+    },
+    {
+      "p": 1511,
+      "mode": "WALK",
+      "n": 100,
+      "fp_rat": 31,
+      "median": 3.0,
+      "mean": 3.31,
+      "max": 8,
+      "minkowski": 9.10775814667198
+    },
+    {
+      "p": 2003,
+      "mode": "WALK",
+      "n": 100,
+      "fp_rat": 13,
+      "median": 4.0,
+      "mean": 4.03,
+      "max": 7,
+      "minkowski": 10.00499750208125
+    },
+    {
+      "p": 3011,
+      "mode": "WALK",
+      "n": 100,
+      "fp_rat": 15,
+      "median": 5.0,
+      "mean": 4.85,
+      "max": 10,
+      "minkowski": 11.461116312083002
+    },
+    {
+      "p": 4003,
+      "mode": "WALK",
+      "n": 100,
+      "fp_rat": 5,
+      "median": 5.0,
+      "mean": 5.0,
+      "max": 10,
+      "minkowski": 12.602359514450752
+    },
+    {
+      "p": 5003,
+      "mode": "WALK",
+      "n": 100,
+      "fp_rat": 2,
+      "median": 6.0,
+      "mean": 5.88,
+      "max": 12,
+      "minkowski": 13.574801957888491
+    },
+    {
+      "p": 10007,
+      "mode": "WALK",
+      "n": 100,
+      "fp_rat": 9,
+      "median": 6.5,
+      "mean": 7.0,
+      "max": 14,
+      "minkowski": 17.103748480017522
+    },
+    {
+      "p": 25013,
+      "mode": "WALK",
+      "n": 100,
+      "fp_rat": 5,
+      "median": 9.0,
+      "mean": 8.9,
+      "max": 20,
+      "minkowski": 23.21196618131793
+    },
+    {
+      "p": 50023,
+      "mode": "WALK",
+      "n": 100,
+      "fp_rat": 2,
+      "median": 13.5,
+      "mean": 12.94,
+      "max": 24,
+      "minkowski": 29.24466018870049
+    }
+  ],
+  "fit": {
+    "alpha_1_median": 0.35834770128752735,
+    "c_median": 0.26127616250969843,
+    "alpha_1_mean": 0.3804000539145319,
+    "c_mean": 0.21118453320222333,
+    "beta_1_max": 0.39648072045983945,
+    "c_max": 0.3667607662561213,
+    "theory_alpha_1": 0.3333333333333333,
+    "theory_gamma_1": 0.3333333333333333
+  }
+}

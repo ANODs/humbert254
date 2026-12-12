@@ -1,0 +1,815 @@
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[a4paper,left=2.15cm,right=2.15cm,top=2.15cm,bottom=2.25cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{placeins}
+\usepackage[dvipsnames,table]{xcolor}
+\usepackage{enumitem}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage[font=small,labelfont=bf,labelsep=period]{caption}
+\usepackage[colorlinks=true,linkcolor=NavyBlue,citecolor=TealBlue,urlcolor=NavyBlue]{hyperref}
+\usepackage[capitalise,noabbrev]{cleveref}
+
+\definecolor{AccentNavy}{HTML}{1B365D}
+\definecolor{AccentTeal}{HTML}{0F766E}
+\definecolor{RuleGray}{HTML}{CBD5E1}
+\definecolor{RowTint}{HTML}{F8FAFC}
+
+% Section header styling (IACR / ANTS / LNCS inspired, matching Paper 4)
+\titleformat{\section}{\large\bfseries\color{AccentNavy}}{\thesection}{0.75em}{}
+\titleformat{\subsection}{\normalsize\bfseries\color{AccentNavy}}{\thesubsection}{0.65em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries}{\thesubsubsection}{0.6em}{}
+
+% Running headers & footers
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\color{gray}151-Bit Zero-Pad \textsf{HumbertSign} ($\mathcal{H}_5$) via 4D-Kani $\mathcal{O}_5$-Qlapoti \& Genus-3 \textsf{Humbert7Sign} ($\mathcal{H}_7$)}
+\fancyhead[R]{\footnotesize\color{gray}T.~Timoshkin}
+\fancyfoot[C]{\footnotesize\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{RuleGray}\leaders\hrule height \headrulewidth\hfill}}
+\setlength{\headheight}{22pt}
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \fancyfoot[C]{\footnotesize\thepage}%
+  \renewcommand{\headrulewidth}{0pt}%
+  \renewcommand{\headrule}{}%
+}
+
+% Theorem environments
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{problem}[theorem]{Open Problem}
+
+% Mathematical macros
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\PP}{\mathbb{P}}
+\newcommand{\OO}{\mathcal{O}}
+\newcommand{\HH}{\mathcal{H}}
+\newcommand{\Acal}{\mathcal{A}}
+\newcommand{\Kcal}{\mathcal{K}}
+\newcommand{\Ical}{\mathcal{I}}
+\newcommand{\fH}{\mathfrak{H}}
+\newcommand{\fO}{\mathfrak{O}}
+\newcommand{\End}{\operatorname{End}}
+\newcommand{\Aut}{\operatorname{Aut}}
+\newcommand{\Gal}{\operatorname{Gal}}
+\newcommand{\Tr}{\operatorname{Tr}}
+\newcommand{\Trd}{\operatorname{Trd}}
+\newcommand{\Norm}{\operatorname{N}}
+\newcommand{\nrd}{\operatorname{nrd}}
+\newcommand{\adj}{\operatorname{adj}}
+\newcommand{\Sp}{\operatorname{Sp}}
+\newcommand{\SL}{\operatorname{SL}}
+\newcommand{\GL}{\operatorname{GL}}
+\newcommand{\PGL}{\operatorname{PGL}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\pop}{\operatorname{pop}}
+\newcommand{\SHAKE}{\textnormal{\texttt{SHAKE256}}}
+\newcommand{\HumbertSign}{\textsf{HumbertSign}}
+\newcommand{\HumbertSevenSign}{\textsf{Humbert7Sign}}
+\newcommand{\MLDSA}{\textsf{ML-DSA-44}}
+\newcommand{\SLHDSA}{\textsf{SLH-DSA-128s}}
+\newcommand{\SQIsign}{\textsf{SQIsign-NIST-R2}}
+\newcommand{\SigningKLPT}{\textnormal{\texttt{SigningKLPT}}}
+\newcommand{\IdealToIso}{\textnormal{\texttt{IdealToIsogeny}}}
+\newcommand{\IsoToIdeal}{\textnormal{\texttt{IsogenyToIdeal}}}
+
+% Compact line-breakable monospace for filenames and Lean identifiers
+\DeclareUrlCommand\leanid{\def\UrlFont{\footnotesize\ttfamily}}
+\DeclareUrlCommand\code{\def\UrlFont{\small\ttfamily}}
+
+\allowdisplaybreaks
+\emergencystretch=1.6em
+\setlist[itemize]{itemsep=2pt,topsep=4pt}
+\setlist[enumerate]{itemsep=2pt,topsep=4pt}
+
+\begin{document}
+\thispagestyle{plain}
+
+% ============================================================================
+% TITLE BLOCK
+% ============================================================================
+\begin{center}
+  {\Large\bfseries\color{AccentNavy}
+    Cryptographic-Scale $151$-Bit Zero-Pad \HumbertSign{} ($\HH_5$) via\\[3pt]
+    $4\mathrm{D}$-Kani $\OO_5$-Qlapoti and the First Genus-$3$ Cubic-RM\\[3pt]
+    Post-Quantum Signature Prototype \HumbertSevenSign{} ($\HH_7$)\par}
+  \vspace{11pt}
+  {\large\bfseries Timofei Timoshkin}\\[3pt]
+  {\small Independent Researcher \quad$\cdot$\quad \href{mailto:timoshkin.timofey@gmail.com}{\texttt{timoshkin.timofey@gmail.com}}}\\[3pt]
+  {\small
+    \textbf{Public Artifact:} \url{https://github.com/ANODs/humbert254}
+    \quad$\cdot$\quad
+    \textbf{Interactive Lab:} \url{https://anods.github.io/humbert254/}
+  }\\[3pt]
+  {\small December 2026}
+\end{center}
+
+\vspace{4pt}
+\noindent\rule{\textwidth}{0.6pt}
+
+% ============================================================================
+% ABSTRACT
+% ============================================================================
+\begin{abstract}
+\noindent
+We present two end-to-end post-quantum signature breakthroughs on higher-dimensional superspecial Hilbert modular isogeny graphs, together with a complete machine-checked audit of $37$ standalone Lean~4.36 theorems:
+\begin{enumerate}[leftmargin=1.55em,itemsep=2pt,topsep=3pt]
+  \item \textbf{First Cryptographic-Scale $151$-Bit Zero-\texttt{fs\_xor\_pad} \HumbertSign{} ($\HH_5$) via $4\mathrm{D}$-Kani $\OO_5$-Qlapoti.}
+  We first construct a full two-ideal \SigningKLPT{} algorithm over arbitrary maximal $\OO_5$-orders $\OO_{\mathrm{pk}}$ in $B_p = (-1,-p/\Q(\sqrt{5}))$ ($100\%$ verified across $136$-bit and $256$-bit primes with $e_2 = 4.68$--$4.85\log_2 p$, fixed-length zero-knowledge padding, coprime $\pi_5^{e_5}$ mode, and $0\%$ collapse to $\OO_0$), together with a closed-form $\OO_5$-linear gluing morphism $\Psi_{\mathrm{glue}} : (E_0 \times E_0, \Phi) \to X_{-7744/9261,\, 234256/194481}$ anchored at $t_{\mathrm{split}} = 176/147$. Single-block $\OO_5$-\IdealToIso{} achieves bit-exact $71$- and $73$-step collisions on certified smooth primes \code{P136_SMOOTH} and \code{P140_SMOOTH} ($16.4$--$16.7\,\mathrm{ms}$ in Rust) and $10/10$ zero-pad black-box signatures at $p=59$ ($25.3\,\mu\mathrm{s}$ Rust Verify, $50/50$ forgeries rejected). To transcend the single-block rational-torsion ceiling $e_2 > v_2(p+1)$, we introduce \textbf{$4\mathrm{D}$-Kani $\OO_5$-Qlapoti} on the certified $151$-bit prime $\textnormal{\texttt{P151\_C5}} = 5\cdot 2^{148} - 1$ ($v_2(p+1)=148$, $c=5$, $0$-loop Frobenius cube roots, $0$-mul Montgomery mod $2^{128}$): combining $\OO_5$-Qlapoti ($n_1 + n_2 = 2^{148}$), a $4\mathrm{D}$ level-$2$ theta $(2^{148})^4$-isogeny engine in $\PP^{15}$, an exact \textbf{$36$-null $12$-vs-$4$ product splitting dichotomy}, $16$-point-certified $\theta_{A_1}\to\Kcal_{a,b}$ transport, and twist-safe \IsoToIdeal{}. We demonstrate a $200$-step ($2$-block) $151$-bit quaternion collision landing on the exact same $(a,b)$ out of $\sim 2^{291}$ vertices, and generate \textbf{$3/3$ real $151$-bit $6$-block black-box signatures} ($e_2 \in \{716, 720, 724\}$, $L_{\mathrm{ch}}=64$, $\mathsf{pk}=76\,\mathrm{B}$, $\mathsf{sig}=196$--$198\,\mathrm{B}$, \textbf{$0$ field elements}, \textbf{zero \texttt{fs\_xor\_pad}}), verified bit-for-bit by the byte-for-byte unmodified Rust Ferrari verifier in \textbf{$28.17$--$29.65\,\mathrm{ms}$} on Apple M4~Pro ($15/15$ forgeries rejected). Our standalone Rust $148$-step $4\mathrm{D}$ theta kernel runs in \textbf{$6.85$--$7.20\,\mathrm{ms}$} median ($\sim 135\times$ faster than Python).
+
+  \item \textbf{First Genus-$3$ Cubic-RM Post-Quantum Signature Prototype \HumbertSevenSign{} ($\HH_7 \subset \PP^7$).}
+  Extending Paper~4's degree-$10$ defining equations and WHT-$16$ $3$-bit/step engine, we build the first two-ideal Cubic $\OO_7^+$-\SigningKLPT{} over arbitrary $\OO_{\mathrm{pk}} \subset B_p/F_7$, passing $40/40$ algebraically verified runs on $88$-bit Grover-$128$ ($\textnormal{\texttt{P88\_H7}} = 2^{87}+243$, $e_2 = 431.0 = 4.90\log_2 p$, $34.7\%$ fewer steps than $\HH_5$ at $136$ bits) and $130$-bit Tani-$128$ ($\textnormal{\texttt{P130\_H7}} = 2^{129}+75$, $e_2 = 625.2 = 4.81\log_2 p$), proving the \emph{Two-Ideal Degree-Independence Law} $e_2 \approx 4.5\log_2 p + \text{const}$ across $g=1,2,3$. We establish an exact disjoint Bruhat decomposition of $G_{\HH_7} = G_{\mathrm{RM}}\rtimes C_3$ of order $96{,}768 < 2^{17}$ and an $\Sp_6(\Z)$-invariant $\theta_e^8$ canonical vertex digest $\Ical(u)$, yielding zero-field-element \code{Dual-3b-Fast} ($17$-bit Bruhat tag, $L_{\mathrm{ch}}=49$, $130.44>128$ bits soundness) and \code{Dual-3b-Canon} ($0$-bit tag, $L_{\mathrm{ch}}=43$) modes. On $\HH_7(\F_{83^2})$, $10/10$ zero-pad black-box signatures pass bit-exact in Rust in \textbf{$127.0\,\mu\mathrm{s}$} ($70/70$ forgeries rejected). On Apple M4~Pro, our zero-dependency Rust verifier runs in \textbf{$7.87$--$15.43\,\mathrm{ms}$} at $88$ bits ($\mathsf{sig}=87$--$188\,\mathrm{B}$) and \textbf{$17.08$--$33.99\,\mathrm{ms}$} at $130$ bits ($\mathsf{sig}=118$--$262\,\mathrm{B}$) with $8/8$ cryptographic forgeries rejected (disclosing explicitly that 88b/130b verification uses an \code{fs_xor_pad} challenge harness pending $3\mathrm{D}$-Kani $\OO_7^+$-\IdealToIso{}).
+
+  \item \textbf{Complete Formal Audit of $37$ Standalone Lean~4.36 Theorems.}
+  Three zero-Mathlib Lean~4.36 files (\code{HumbertSignE2E.lean} [$13$], \code{H5Kani4DMultiBlock.lean} [$7$], \code{Humbert7Sign.lean} [$17$]; $1{,}634$ lines total) compile with exit code~$0$, $0$ \texttt{sorry}, $0$ \texttt{native\_decide}, $0$ warnings, and strictly standard axioms, bringing our cumulative series to $206$ machine-checked theorems.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Keywords:} Post-quantum signatures, Humbert surface $\HH_5$, Hilbert modular threefold $\HH_7$, two-ideal \texttt{SigningKLPT}, $4\mathrm{D}$-Kani $\OO_5$-Qlapoti, level-$2$ theta product splitting, Bruhat decomposition, Walsh--Hadamard $(2,2,2)$-isogenies, Lean~4 formal verification.
+\end{abstract}
+\noindent\rule{\textwidth}{0.6pt}
+
+\vspace{4pt}
+
+% ============================================================================
+% SECTION 1: INTRODUCTION
+% ============================================================================
+\section{Introduction}
+\label{sec:intro}
+
+Isogeny-based post-quantum signatures deliver the smallest combined public-key and signature wire footprints ($\mathsf{pk}+\mathsf{sig} \approx 200$--$360\,\mathrm{B}$) of any known post-quantum signature family, roughly $10\times$--$30\times$ smaller than standardized lattice (\MLDSA{}, $3{,}732\,\mathrm{B}$~\cite{FIPS204}) and hash-based (\SLHDSA{}, $7{,}888\,\mathrm{B}$~\cite{FIPS205}) signatures. While NIST Round~2 \SQIsign{}~\cite{SQIsignR2} operates on genus-$1$ supersingular elliptic curves over $256$-bit primes, higher-dimensional superspecial abelian varieties with real multiplication (RM) by totally real number fields $F$ of degree $g = [F:\Q] \in \{2, 3\}$ shrink the base prime bit-length by a factor of $\approx g$ while preserving compact, field-element-free bitstreams along $5$-regular ($g=2$) or $9$-regular ($g=3$) $2$-isogeny graphs.
+
+In our preceding series of four papers~\cite{Humbert254,HumbertSign,Genus3H7,H7Deg10CubicKLPT}, we established the foundational algebraic geometry and single-ideal quaternion arithmetic of both the genus-$2$ Humbert surface $\HH_5$ ($\OO_5 = \Z[\phi]$, $\phi^2+\phi-1=0$) and the genus-$3$ Hilbert modular threefold $\HH_7 \subset \PP^7$ ($\OO_7^+ = \Z[\alpha]$, $\alpha^3+\alpha^2-2\alpha-1=0$):
+\begin{itemize}[leftmargin=1.6em]
+  \item \textbf{Paper~2 (\HumbertSign{}, $\HH_5$)~\cite{HumbertSign}} built the $0$-CZ Ferrari $5$-regular $(2,2)$-isogeny verifier, closed-form Kummer pushforward $\Phi_t$ ($3\mathbf{S}+39\mathbf{M}+0\mathbf{I}$), and single-ideal $\OO_5$-KLPT, but left open (i) two-ideal \SigningKLPT{} over arbitrary public-key orders $\OO_{\mathrm{pk}}$ and (ii) a real cryptographic-scale multi-block $\OO_5$-\IdealToIso{} map able to eliminate the prototype challenge-binding pad (\code{fs_xor_pad}).
+  \item \textbf{Papers~3 and~4 ($\HH_7 \subset \PP^7$)~\cite{Genus3H7,H7Deg10CubicKLPT}} discovered the minimal degree-$10$ pure-integer defining equations $\{F_1,\dots,F_4\}$ of $\HH_7 \subset \PP^7$, built the $O(1)$ WHT-$16$ $3$-bit/step $(2,2,2)$-isogeny Rust engine, proved $h(\OO_7^+[i]) = 1$ and $(\OO_7^+)^* = (\OO_7^*)^2$, and built single-ideal Cubic $\OO_7^+$-KLPT---posing as \emph{Open Problem~3} the construction of two-ideal Cubic \SigningKLPT{} over arbitrary $\OO_{\mathrm{pk}}$ and the first concrete \HumbertSevenSign{} protocol and verifier.
+\end{itemize}
+
+\subsection{Summary of Main Contributions}
+This paper closes Paper~2's full cryptographic-scale zero-pad \HumbertSign{} barrier and resolves the protocol, two-ideal \SigningKLPT{}, and verifier half of Paper~4's Open Problem~3:
+\begin{enumerate}[leftmargin=1.6em]
+  \item \textbf{Unified Two-Ideal \SigningKLPT{} over Arbitrary $\OO_{\mathrm{pk}}$ in $\OO_5$ and $\OO_7^+$ (\cref{sec:signing-klpt}):}
+  We formulate and execute exact two-ideal \SigningKLPT{} over arbitrary maximal orders $\OO_{\mathrm{pk}} = \OO_R(I_{\mathrm{sk}})$ for both quadratic $\OO_5$ ($g=2$) and cubic $\OO_7^+$ ($g=3$), using weighted $4g\mathrm{D}$ exact integer de~Weger LLL on $\nu_\tau J' \subset \OO_0$, double-modulus Eichler constraints mod $\nu_L$ and $\nu_\tau$, and $2g\mathrm{D}$ CRT Strong Approximation mod $N = \nu_\tau \nu_L$. We prove the \emph{Two-Ideal Degree-Independence Law} $e_2 \approx 4.5\log_2 p + \text{const}$ across $g=1,2,3$ and confirm $100\%$ algebraic verification across all trials ($0\%$ collapse to $\OO_0$, fixed-length zero-knowledge padding, and coprime $\pi_5^{e_5}$ / $\pi_7^{e_7}$ modes).
+
+  \item \textbf{Closed-Form $\OO_5$-Linear Gluing $\Psi_{\mathrm{glue}}$, Smooth-Torsion Primes, and Zero-Pad $p=59$ E2E (\cref{sec:glue-e2}):}
+  We derive the universal rational gluing map $\Psi_{\mathrm{glue}} : (E_0 \times E_0, \Phi) \to X_{-7744/9261,\, 234256/194481}$ anchored at $t_{\mathrm{split}} = 176/147$, certify smooth-torsion primes \code{P136_SMOOTH} and \code{P140_SMOOTH} with bit-exact $71$- and $73$-step collisions ($16.4$--$16.7\,\mathrm{ms}$ Rust single-block \IdealToIso{}), prove via the Lifting-The-Exponent (LTE) Lemma why field extensions cannot cross $e_2 > v_2(p+1)$, and close $10/10$ zero-pad black-box signatures at $p=59$ ($25.3\,\mu\mathrm{s}$ Rust Verify, $50/50$ forgeries rejected).
+
+  \item \textbf{First Cryptographic-Scale $151$-Bit Zero-Pad \HumbertSign{} via $4\mathrm{D}$-Kani $\OO_5$-Qlapoti (\cref{sec:kani4d-p151}):}
+  On the certified $151$-bit prime $\textnormal{\texttt{P151\_C5}} = 5\cdot 2^{148}-1$ ($c=5$, $v_2=148$), we design and implement $\OO_5$-Qlapoti ($n_1+n_2=2^{148}$), a $4\mathrm{D}$ level-$2$ theta $(2^{148})^4$-isogeny engine in $\PP^{15}$ with order-$2^{149}$ last-step lifting, an exact \textbf{$36$-null $12$-vs-$4$ product splitting theorem}, $16$-point-certified $L_{\mathrm{Th}\to\mathrm{CF}}$ Kummer transport, twist-safe \IsoToIdeal{}, and adaptive $6$-block $\OO_5$-\IdealToIso{}. We execute a $200$-step ($2$-block) $151$-bit collision and \textbf{$3/3$ real $151$-bit $6$-block zero-pad signatures} ($\mathsf{pk}=76\,\mathrm{B}$, $\mathsf{sig}=196$--$198\,\mathrm{B}$, $0$ field elements) verified bit-exact by the unmodified Track~E Rust Ferrari verifier in \textbf{$28.17$--$29.65\,\mathrm{ms}$} ($15/15$ forgeries rejected), alongside a \textbf{$6.85$--$7.20\,\mathrm{ms}$} Rust $4\mathrm{D}$ theta kernel ($\sim 135\times$ over Python).
+
+  \item \textbf{First Genus-$3$ \HumbertSevenSign{} Prototype (\cref{sec:humbert7sign}) and $37$ Audited Lean~4.36 Theorems (\cref{sec:lean}):}
+  We establish the disjoint Bruhat decomposition of $G_{\HH_7}$ ($|G_{\HH_7}| = 96{,}768 < 2^{17}$) and an $\Sp_6(\Z)$-invariant $\theta_e^8$ vertex digest $\Ical(u)$, specify \code{Dual-3b-Fast} ($L_{\mathrm{ch}}=49$) and \code{Dual-3b-Canon} ($L_{\mathrm{ch}}=43$), execute $10/10$ zero-pad E2E signatures at $p=83$ ($127.0\,\mu\mathrm{s}$ Rust Verify, $70/70$ forgeries rejected), benchmark zero-dependency Rust verification at $88$ and $130$ bits ($7.87$--$15.43\,\mathrm{ms}$ and $17.08$--$33.99\,\mathrm{ms}$, $8/8$ forgeries rejected), and formally certify all $37$ core theorems in standalone Lean~4.36.
+\end{enumerate}
+
+\paragraph{Honest Engineering \& Verification Scope Boundaries.}
+We draw an explicit boundary between what is fully executed end-to-end without pads versus what uses a verification harness today:
+\begin{itemize}[leftmargin=1.6em]
+  \item \textbf{\HumbertSign{} ($\HH_5$, $151$-bit \code{P151_C5}):} \textbf{100\% real zero-\texttt{fs\_xor\_pad} black-box \texttt{KeyGen $\to$ Sign $\to$ Verify}} is closed at cryptographic $151$-bit scale ($3/3$ real $6$-block signatures). In our current artifacts, the full $6$-block signer executes in Python ($25.5$--$31.2\,\mathrm{s}$), while the production Ferrari verifier ($28.17$--$29.65\,\mathrm{ms}$) and $148$-step $4\mathrm{D}$ theta kernel ($6.85$--$7.20\,\mathrm{ms}$) execute in zero-dependency Rust \code{--release} on Apple M4~Pro (projecting a full Rust signer at $\sim 150$--$250\,\mathrm{ms}$).
+  \item \textbf{\HumbertSevenSign{} ($\HH_7$, $p=83$, $88$-bit, $130$-bit):} At $p=83$, \textbf{100\% real zero-\texttt{fs\_xor\_pad} black-box \texttt{Sign $\to$ Verify}} runs end-to-end ($10/10$ PASS + $70/70$ REJECT in Python and Rust). At $88$-bit \code{P88_H7} and $130$-bit \code{P130_H7}, two-ideal Cubic \SigningKLPT{} ($40/40$ runs) and the full Rust WHT-$16$ verifier are complete, but because $3\mathrm{D}$-Kani $\OO_7^+$-\IdealToIso{} is not yet built, the 88b/130b Rust benchmark and $8/8$ forgery harness bind the challenge via \code{fs_xor_pad} while executing $100\%$ of the real WHT-$16$ steps, degree-$10$ $\HH_7$ checks, $\theta_e^8$ digests, Bruhat group maps, and \SHAKE{} hashing.
+\end{itemize}
+
+% ============================================================================
+% SECTION 2: TWO-IDEAL SIGNINGKLPT OVER O_5 AND O_7^+
+% ============================================================================
+\section{Unified Two-Ideal \texorpdfstring{\SigningKLPT{}}{SigningKLPT} over Arbitrary Maximal Orders in \texorpdfstring{$\OO_5$}{O5} and \texorpdfstring{$\OO_7^+$}{O7+}}
+\label{sec:signing-klpt}
+
+Let $F$ be either the real quadratic field $F_5 = \Q(\sqrt{5})$ ($g=2$, ring of integers $\OO_F = \OO_5 = \Z[\phi]$, $\phi^2+\phi-1=0$) or the totally real cubic field $F_7 = \Q(2\cos(2\pi/7))$ ($g=3$, ring of integers $\OO_F = \OO_7^+ = \Z[\alpha]$, $\alpha^3+\alpha^2-2\alpha-1=0$). Both fields have narrow class number $h^+(F) = 1$, inert prime $2$ ($\OO_F/2\OO_F \cong \F_{2^g}$), and unique ramified prime $\pi_\ell$ above $\ell = 2g+1$ ($\pi_5 = 3+\phi$ of norm $5$, $\pi_7 = 2-\alpha$ of norm $7$)~\cite{HumbertSign,H7Deg10CubicKLPT}. For any rational prime $p \equiv 3 \pmod 4$ (with $p \equiv 4 \pmod 5$ for $\HH_5$, and $p$ either split or inert in $F_7$ for $\HH_7$), the totally definite quaternion algebra
+\[
+  B_p = \left(\frac{-1,\,-p}{F}\right) = F + F i + F j + F k, \qquad i^2 = -1,\quad j^2 = -p,\quad ij = -ji = k,
+\]
+ramifies at all $g$ real places and at every prime of $\OO_F$ above $p$, and contains the standard maximal $\OO_F$-order $\OO_0 = \OO_0^{\Q} \otimes_{\Z} \OO_F$ generated over $\OO_F$ by $\bigl\{1,\, i,\, \frac{i+j}{2},\, \frac{1+k}{2}\bigr\}$ of reduced discriminant $(p)\OO_F$~\cite{Vigneras80,RMKLPT26,H7Deg10CubicKLPT}.
+
+In a signature protocol, the public key corresponds to an arbitrary maximal $\OO_F$-order $\OO_{\mathrm{pk}} = \OO_R(I_{\mathrm{sk}})$ reached from $\OO_0$ by a secret left $\OO_0$-ideal $I_{\mathrm{sk}}$ (norm $N_{\mathrm{sk}}$). Given a commitment left $\OO_0$-ideal $I_{\mathrm{com}}$ (norm $N_{\mathrm{com}}$, right order $\OO_{\mathrm{com}}$) and a challenge left $\OO_{\mathrm{com}}$-ideal $I_{\mathrm{ch}}$ (norm $2^{L_{\mathrm{ch}}}$, right order $\OO_{\mathrm{ch}}$), the signer must construct a primitive, non-backtracking left $\OO_{\mathrm{pk}}$-ideal $I_{\mathrm{resp}} \sim J := \overline{I_{\mathrm{sk}}} \cdot I_{\mathrm{com}} \cdot I_{\mathrm{ch}}$ of target smooth norm $M = 2^{e_2}$ (or coprime $\pi_\ell^{e_\ell}$) without leaking $I_{\mathrm{sk}}$ (in particular, without factoring through $\overline{I_{\mathrm{sk}}} \to \OO_0$).
+
+\subsection{Exact Two-Ideal \texorpdfstring{\SigningKLPT{}}{SigningKLPT} Algorithm}
+
+\begin{algorithm}[t]
+\caption{Unified Two-Ideal \SigningKLPT{} over Arbitrary $\OO_{\mathrm{pk}} \subset B_p/F$ ($g \in \{2, 3\}$)}
+\label{alg:signing-klpt}
+\footnotesize
+\begin{algorithmic}[1]
+\Require Left $\OO_0$-ideals $I_{\mathrm{sk}}, I_{\mathrm{com}}$; challenge left $\OO_{\mathrm{com}}$-ideal $I_{\mathrm{ch}}$; target prime power $M \in \{2^{e_2}, \pi_\ell^{e_\ell}\}$.
+\Ensure Primitive non-backtracking left $\OO_{\mathrm{pk}}$-ideal $I_{\mathrm{resp}} \sim J = \overline{I_{\mathrm{sk}}} I_{\mathrm{com}} I_{\mathrm{ch}}$ of norm $M$ and witness $\beta_{\mathrm{resp}} \in J$.
+\State \textbf{Prime-norm secret replacement:} Run exact $4g\mathrm{D}$ integer de~Weger LLL~\cite{deWeger87} on $I_{\mathrm{sk}}$ to find short $\alpha_\tau \in I_{\mathrm{sk}}$ giving $I_\tau = I_{\mathrm{sk}}\frac{\overline{\alpha_\tau}}{N_{\mathrm{sk}}}$ of balanced totally positive prime norm $\nu_\tau \in \OO_F^+$ ($q_\tau = \Norm_{F/\Q}(\nu_\tau)$ odd prime). Set $\OO_{\mathrm{pk}}' = \OO_R(I_\tau)$ and conjugate $J' = \alpha_\tau J \alpha_\tau^{-1}$.
+\State \textbf{Weighted $4g\mathrm{D}$ LLL on $\nu_\tau J' \subset \OO_0$:} Since $\nu_\tau \OO_{\mathrm{pk}}' = \overline{I_\tau} I_\tau \subseteq \OO_0$, $\nu_\tau J' = \overline{I_\tau}(I_\tau J')$ is a rank-$4g$ sublattice of $\OO_0$. Using the exact positive-definite integer Gram form
+\[
+  \langle x, y \rangle_{J'} = \Tr_{F/\Q}\!\left(\adj(\nu_\tau)^2 \cdot \Trd(x\bar{y})\right) \in \Z
+\]
+(where $\adj(\nu_\tau) = \overline{\nu_\tau}$ for $g=2$, and $\adj(\nu_\tau) = \Norm_{F_7/\Q}(\nu_\tau)\nu_\tau^{-1} \in \OO_7^+$ for $g=3$), find short $\nu_\tau\alpha_1 \in \nu_\tau J'$ with prime norm $\nu_L = \nrd(\alpha_1)/N_J \in \OO_F^+$ ($q_L = \Norm_{F/\Q}(\nu_L) \neq q_\tau$, preferring $q_L \equiv 3 \pmod 4$ so $C_L^2 + D_L^2 \not\equiv 0 \pmod{q_L}$). Form $L_1 = J'\frac{\overline{\alpha_1}}{N_J}$ and pull back to $\OO_0$:
+\[
+  L = \OO_0 \nu_L + I_\tau L_1 \qquad \bigl([\OO_0 : L] = q_L^2,\quad I_\tau \cap L = I_\tau L_1\bigr).
+\]
+\State \textbf{Eichler double-modulus constraint:} Sample $\gamma \in \OO_0$ via \texttt{RepresentInteger} with $\nrd(\gamma) = \nu_L M_1$. Solve two independent $1\mathrm{D}$ linear systems over $\F_{q_L}$ and $\F_{q_\tau}$:
+\begin{align*}
+  \gamma(C_L j + D_L k) &\in L \pmod{\nu_L\OO_0} && (\text{ideal constraint mod }\nu_L),\\
+  I_\tau \cdot \gamma(C_\tau j + D_\tau k) &\subseteq I_\tau \pmod{\nu_\tau\OO_0} && (\text{Eichler order }\fO = \OO_0 \cap \OO_{\mathrm{pk}}'\text{ mod }\nu_\tau).
+\end{align*}
+\State \textbf{$2g\mathrm{D}$ CRT Strong Approximation mod $N = \nu_\tau \nu_L$:} Solve $\lambda_\tau^2 p(C_\tau^2 + D_\tau^2) \equiv M_2 \pmod{\nu_\tau}$ and $\lambda_L^2 p(C_L^2 + D_L^2) \equiv M_2 \pmod{\nu_L}$ in $\F_{q_\tau}, \F_{q_L}$; lift $(Z_0, W_0)$ via CRT mod $N$; solve the linear congruence $2p(Z_0 z_1 + W_0 w_1) \equiv (M_2 - p(Z_0^2+W_0^2))/N \pmod N$ via CRT + $2g\mathrm{D}$ HNF + exact $2g\mathrm{D}$ LLL + Babai nearest-plane + $\OO_F[i]$-Cornacchia (Euclidean for $\OO_5[i]$; $1$-hop Voronoi + $6\mathrm{D}$ LLL fallback for $\OO_7^+[i]$~\cite{H7Deg10CubicKLPT}), obtaining $\mu = N(x_1 + y_1 i) + Z j + W k$ of exact norm $M_2$.
+\State \textbf{Witness recovery \& conjugation back to $\OO_{\mathrm{pk}}$:} Set $\beta = \gamma\mu \in L \cap \fO$ (stripping any scalar factors of $2$ or $\pi_\ell$ inside $L \cap \fO$). Since $I_\tau \beta \subseteq I_\tau \cap L = I_\tau L_1$, cancelling $I_\tau$ yields $\beta \in L_1$. Return
+\[
+  \beta' = \frac{\beta\alpha_1}{\nu_L} \in J', \qquad
+  \beta_{\mathrm{resp}} = \alpha_\tau^{-1}\beta'\alpha_\tau \in J, \qquad
+  I_{\mathrm{resp}} = J \cdot \frac{\overline{\beta_{\mathrm{resp}}}}{N_J}
+\]
+after verifying strict primitivity ($I_{\mathrm{resp}} \not\subseteq 2\OO_{\mathrm{pk}}$) and non-backtracking against $\widehat{I_{\mathrm{ch}}}$.
+\end{algorithmic}
+\end{algorithm}
+
+\begin{theorem}[Exact Norm Recovery and Two-Ideal Degree-Independence Law]
+\label{thm:signing-klpt-law}
+Let $F \in \{F_5, F_7\}$ ($g = [F:\Q] \in \{2,3\}$) and let $(\alpha_\tau, \alpha_1, \gamma, \mu, \beta', \beta_{\mathrm{resp}})$ be produced by \cref{alg:signing-klpt} with $\nu_\tau, \nu_L \neq 0$, $\nrd(\alpha_1) = N_J \nu_L$, $\nrd(\gamma) = \nu_L M_1$, and $\nrd(\mu) = M_2$.
+\begin{enumerate}[leftmargin=1.6em]
+  \item \textbf{Exact Algebraic Norm Recovery:} In $\OO_F$, $\nrd(\beta_{\mathrm{resp}}) = \nrd(\beta') = N_J (M_1 M_2)$, so $I_{\mathrm{resp}}$ has exact reduced norm $M_1 M_2$, exact left order $\OO_{\mathrm{pk}}$, and right order $\beta_{\mathrm{resp}}\OO_{\mathrm{ch}}\beta_{\mathrm{resp}}^{-1} \cong \OO_{\mathrm{ch}}$.
+  \item \textbf{Two-Ideal Degree-Independence Law:} For random $I_{\mathrm{sk}}, J$, the $4g\mathrm{D}$ LLL norms satisfy $q_\tau, q_L \sim p^{g/2}$ ($\sigma_r(\nu_\tau), \sigma_r(\nu_L) \sim p^{1/2}$), so $Q := q_\tau q_L \sim p^g$. The $2g\mathrm{D}$ CRT Strong Approximation sublattice $L_{ZW} \subset \Z^{2g}$ has exact index $[ \Z^{2g} : L_{ZW} ] = Q^3$, whose Minkowski first minimum scales as
+  \[
+    \lambda_1(L_{ZW}) \;\asymp\; (Q^3)^{1/(2g)} \;\sim\; (p^{3g})^{1/(2g)} \;=\; p^{3/2}
+    \qquad (\text{independent of } g \in \{1, 2, 3\}!).
+  \]
+  Consequently, $M_1 \sim p^{1/2}$ and $M_2 \sim p \cdot \lambda_1(L_{ZW})^2 \sim p^4$, yielding total two-ideal response exponent
+  \[
+    e_2 \;=\; e_1 + e' \;\approx\; 4.5\log_2 p + O(1) \qquad (\text{universally for } g = 1, 2, 3).
+  \]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For (1), since $\OO_F$ is an integral domain (proved via infinite descent in Lean~4.36 as \leanid{ZPhi.norm_eq_zero_iff} and \leanid{O7.norm_eq_zero_iff}) and $\nrd$ is multiplicative with $\nrd(\bar{q}) = \nrd(q)$ and $\nrd(s q) = s^2\nrd(q)$, clearing denominators in $\nu_L \beta' = (\gamma\mu)\alpha_1$ gives $\nu_L^2\nrd(\beta') = (\nu_L M_1) M_2 (N_J \nu_L) = \nu_L^2 N_J (M_1 M_2)$, and cancelling $\nu_L^2 \neq 0$ yields $\nrd(\beta') = N_J M_1 M_2$. Similarly, clearing $\nrd(\alpha_\tau)\beta_{\mathrm{resp}} = \overline{\alpha_\tau}\beta'\alpha_\tau$ yields $\nrd(\alpha_\tau)^2 \nrd(\beta_{\mathrm{resp}}) = \nrd(\alpha_\tau)^2 \nrd(\beta')$, so cancelling $\nrd(\alpha_\tau)^2 \neq 0$ gives $\nrd(\beta_{\mathrm{resp}}) = \nrd(\beta') = N_J M_1 M_2$. Both chains are formally machine-checked in Lean~4.36 (\leanid{O5Quat.signing_klpt_full_norm_recovery} and \leanid{O7Quat.signing_klpt_full_norm_recovery}).
+
+For (2), any maximal $\OO_F$-order $\OO \subset B_p$ has $\Z$-discriminant $\asymp p^{2g}$, so a $4g\mathrm{D}$ ideal of norm $N$ has covolume $N^2 p^g$ and Minkowski shortest element of reduced norm $\sigma_r(\nrd(\alpha)/N) \sim p^{1/2}$, giving $q_\tau, q_L \sim p^{g/2}$ and $Q = q_\tau q_L \sim p^g$. In Step~4, fixing $(Z,W) \equiv (Z_0, W_0) \pmod N$ imposes $2$ congruences mod $N$ (index $Q^2$ in $\OO_F^2 \cong \Z^{2g}$), and the linearized norm equation $2p(Z_0 z_1 + W_0 w_1) \equiv \Delta/N \pmod N$ imposes one further linear congruence over $\OO_F/(N) \cong \F_{q_\tau}\times\F_{q_L}$ (additional index $Q$), for a total lattice index $Q^3$. By Minkowski's theorem on a $2g$-dimensional lattice of covolume $Q^3$, $\lambda_1(L_{ZW}) \asymp Q^{3/(2g)} \sim p^{3/2}$ independently of $g$, whence $p(Z^2 + W^2) \sim p \cdot p^3 = p^4$ ($e' \approx 4\log_2 p$) and $M_1 \sim p^{1/2}$ ($e_1 \approx 0.5\log_2 p$), giving $e_2 = e_1 + e' \approx 4.5\log_2 p + O(1)$.
+\end{proof}
+
+\subsection{Executed Verification Across Quadratic \texorpdfstring{$\OO_5$}{O5} and Cubic \texorpdfstring{$\OO_7^+$}{O7+}}
+
+\cref{tab:signing-klpt} compiles all directly executed runs of \code{signing_klpt_o5.py} (Track~E1) and \code{signing_klpt_o7.py} (Track~J1) in pure Python on Apple M4~Pro. Every single run passed all $7$ algebraic invariants (integral left $\OO_{\mathrm{pk}}$-ideal, explicit fractional witness $\beta_{\mathrm{resp}}\in J$, exact reduced norm, exact $\Z^{4g}$ lattice index, exact fractional-lattice equivalence, exact right-order isomorphism, and strict primitivity + non-backtracking + $0\%$ collapse through $\OO_0$). Notably, at $88$-bit Grover-$128$ ($\HH_7$), \HumbertSevenSign{} requires $3\cdot 431 = 1{,}293$ response bits---fewer than \HumbertSign{} ($\HH_5$, \code{P136_257}, $2\cdot 660 = 1{,}320$ bits)---while needing \textbf{$34.7\%$ fewer isogeny steps} ($431$ vs.\ $660$)!
+
+\begin{table}[t]
+\centering\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\caption{Executed Two-Ideal \SigningKLPT{} Verification over Arbitrary $\OO_{\mathrm{pk}}$ in Quadratic $\OO_5$ ($g=2$) and Cubic $\OO_7^+$ ($g=3$).}
+\label{tab:signing-klpt}
+\begin{tabular}{@{}llcccrrrr@{}}
+\toprule
+Ring / Prime & Bits & Mode & Pass Rate & $e_2$ (min / avg / max) & $e_2/\log_2 p$ & Fixed ZK & Coprime $\pi_\ell^{e_\ell}$ & Py Avg \\
+\midrule
+$\OO_5$: $p=19,59,79$ & $5$--$7$ & $2^{e_2},\pi_5$ & $15/15+15/15$ & $43$--$52$ & --- & --- & $40$--$46$ & $\sim 15\,\mathrm{ms}$ \\
+\rowcolor{RowTint}
+$\OO_5$: \texttt{P136\_257} ($2^{136}{-}257$) & $136$ & $2^{e_2}$, ZK, $\pi_5$ & $\mathbf{12/12+3/3+2/2}$ & $649 / \mathbf{659.2} / 666$ & $\mathbf{4.85\times}$ & $\mathbf{678}$ ($3/3$) & $570, 578$ & $604.7\,\mathrm{ms}$ \\
+$\OO_5$: \texttt{P256\_617} ($2^{256}{-}617$) & $256$ & $2^{e_2},\pi_5$ & $\mathbf{6/6+1/1}$ & $1194 / \mathbf{1197.7} / 1206$ & $\mathbf{4.68\times}$ & --- & $1040$ & $2.63\,\mathrm{s}$ \\
+\midrule
+$\OO_7^+$: $p=23,31,43,83$ & $5$--$7$ & $2^{e_2},\pi_7$ & $12/12+12/12$ & $41$--$55$ & --- & --- & $51$--$63$ & $<35\,\mathrm{ms}$ \\
+\rowcolor{RowTint}
+$\OO_7^+$: \texttt{P88\_H7} ($2^{87}{+}243$) & $88$ & $2^{e_2}$, ZK, $\pi_7$ & $\mathbf{6/6+2/2+2/2}$ & $429 / \mathbf{431.0} / 433$ & $\mathbf{4.90\times}$ & $\mathbf{445}$ ($2/2$) & $465, 468$ & $1.77\,\mathrm{s}$ \\
+\rowcolor{RowTint}
+$\OO_7^+$: \texttt{P130\_H7} ($2^{129}{+}75$) & $130$ & $2^{e_2}$, ZK, $\pi_7$ & $\mathbf{4/4+1/1+1/1}$ & $623 / \mathbf{625.2} / 630$ & $\mathbf{4.81\times}$ & $\mathbf{642}$ ($1/1$) & $663$ & $4.81\,\mathrm{s}$ \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+\footnotesize\textbf{Zero-Knowledge Non-Collapse Audit:} $0/33$ ($\OO_5$) and $0/40$ ($\OO_7^+$) responses factored through $\overline{I_{\mathrm{sk}}}\to\OO_0$. First-step alignment with $\overline{I_{\mathrm{sk}}}$ was $3/33 = 9.1\%$ for $\OO_5$ (uniform expectation $\le 20\%$) and $1/10 = 10.0\%$ for cryptographic $\OO_7^+$ (expectation $11.1\%$). Fixed-length ZK padding hides $q_\tau, q_L$ bit-lengths completely.
+\end{table}
+
+% ============================================================================
+% SECTION 3: CLOSED-FORM O_5 GLUING, SMOOTH PRIMES, & ZERO-PAD p=59 E2E
+% ============================================================================
+\section{Closed-Form \texorpdfstring{$\OO_5$}{O5}-Linear Gluing \texorpdfstring{$\Psi_{\mathrm{glue}}$}{Psi\_glue}, Smooth Primes, and Zero-Pad \texorpdfstring{$p=59$}{p=59} E2E}
+\label{sec:glue-e2}
+
+To bridge $\OO_5$ quaternion ideals to actual $(2,2)$-isogeny bitstreams on the Humbert surface $\HH_5(\F_{p^2})$, we start on the superspecial product abelian surface $A_0 = E_0 \times E_0$ ($E_0 : y^2 = x^3 + x$) equipped with the Rosati-symmetric $\OO_5$-RM matrix
+\[
+  \Phi = \begin{pmatrix} 0 & 1 \\ 1 & -1 \end{pmatrix}, \qquad \Phi^2 + \Phi - I_2 = 0, \qquad \Phi^T = \Phi.
+\]
+
+\begin{proposition}[Exact $\OO_5$-Centralizer, Automatic Isotropy, and $\F_4$-Symplectic Collapse]
+\label{prop:phi-glue}
+Let $p \equiv 3 \pmod 4$, $p \equiv 4 \pmod 5$ ($p \notin \{2,3,7,11\}$).
+\begin{enumerate}[leftmargin=1.6em]
+  \item The centralizer of $\Phi$ in $M_2(\End(E_0))$ is $\{a I_2 + b\Phi\} = \OO_0^{\Q}\otimes_{\Z}\OO_5 = \OO_0$, where $i(x,y)=(-x,\iota y)$ and $\pi(x,y)=(x^p,y^p)$ act diagonally.
+  \item For every $(P,Q) \in E_0[2^f]^2$, the $\Phi$-span $\langle(P,Q), \Phi(P,Q)\rangle$ is automatically Weil-isotropic:
+  \[
+    e_{2^f}\bigl((P,Q), (Q, P-Q)\bigr) = e_{E_0}(P,Q)\,e_{E_0}(Q,P)\,e_{E_0}(Q,-Q) = 1.
+  \]
+  \item $A_0[2] \cong \F_4^2$ partitions disjointly into exact $5$ $\Phi$-stable maximal isotropic $(2,2)$-kernels: $3$ split-product kernels $\langle P_m\rangle\times\langle P_m\rangle$ and $2$ non-split gluing kernels $K_4, K_5$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Direct matrix verification confirms $\Phi^2+\Phi-I=0$, $\Phi^T=\Phi$, and $M\Phi = \Phi M \iff M = aI + b\Phi$ (\leanid{Mat2Int.phi_quad_and_rosati}, \leanid{Mat2Int.phi_centralizer_iff}). Alternating bilinearity of the Weil pairing gives $e_{E_0}(Q,P) = e_{E_0}(P,Q)^{-1}$ and $e_{E_0}(Q,-Q) = 1$ (\leanid{Mat2Int.phi_span_automatically_isotropic}). Exhaustive enumeration over the $15$ non-zero elements of $\F_2^4$ confirms the disjoint partition into $5$ orbits of size $3$, $3$ split and $2$ non-split (\leanid{SymplecticF4.f4_symplectic_collapse_5_kernels}).
+\end{proof}
+
+\paragraph{Universal Rational $\OO_5$-Linear Gluing Map $\Psi_{\mathrm{glue}}$.}
+Gluing $E_0 \times E_0$ along the non-split kernel
+\[
+  K_4 = \bigl\{(O,O),\; ((0,0),(\iota,0)),\; ((\iota,0),(-\iota,0)),\; ((-\iota,0),(0,0))\bigr\}
+\]
+yields the intermediate genus-$2$ curve $C : y^2 = (z^2-1)(z^2+2)(z^2-4) = z^6 - 3z^4 - 6z^2 + 8$. Applying the exact closed-form M\"obius transformation ($\varphi = \frac{1+\sqrt{5}}{2}$, leading factor $-44(2+\sqrt{5})$)
+\[
+  z = i\sqrt{2}\cdot\frac{\varphi X - \frac{22}{21}}{X + \frac{22}{21}\varphi}, \qquad
+  y = \frac{\sqrt{-44(2+\sqrt{5})}\, Y}{\bigl(X + \frac{22}{21}\varphi\bigr)^3}
+\]
+maps $C$ onto the \textbf{universal rational $\HH_5$ curve} (fixed by $\tau_{\mathrm{mod}}$ and valid over $\F_{p^2}$ for every $p \equiv 3 \pmod 4$, $4 \pmod 5$):
+\begin{equation}
+  \label{eq:x-glue}
+  X_{\mathrm{glue}} = X_{a_1, b_1}, \qquad
+  a_1 = -\frac{7744}{9261} = -\frac{88^2}{21^3}, \qquad
+  b_1 = \frac{234256}{194481} = \left(\frac{22}{21}\right)^4, \qquad
+  t_{\mathrm{split}} = \frac{176}{147},
+\end{equation}
+where $R_5(t_{\mathrm{split}}; a_1, b_1) = 0$ identically over $\Z$ (certified in Lean~4.36 as \leanid{glued_curve_r5_exact_root}). Direct evaluation in $\F_{p^2}$ confirms that $\Psi_{\mathrm{glue}}(P,Q) = f_1^*(P) + f_2^*(i(Q)) \in \Kcal_{a_1,b_1}$ is strictly $\OO_5$-linear ($\Psi_{\mathrm{glue}}(\Phi(P,Q)) = \phi_{a_1,b_1}(\Psi_{\mathrm{glue}}(P,Q))$), maps $K_4 \mapsto (0:0:0:1)$, and requires zero square roots per point. Any left $\OO_0$-ideal $I \subseteq I_{\mathrm{glue}}$ of norm $2^e$ with $e \le v_2(p+1) - 1$ is then evaluated in $O(e\log e)$ via a balanced strategy tree using Cassels--Flynn Kummer doubling $[2]_{\Kcal} = \Phi_{t_{\mathrm{back}}}\circ\Phi_t$ and Paper~2's closed-form $\Phi_t$ ($3\mathbf{S}+39\mathbf{M}+0\mathbf{I}$).
+
+\paragraph{Certified Smooth-Torsion Primes, Single-Block Collisions, and Zero-Pad $p=59$ E2E.}
+We discovered and formally certified in Lean~4.36 (\leanid{p136_smooth_certificate}, \leanid{p140_smooth_certificate}) two smooth-torsion primes combining $0$-loop Frobenius cube roots ($p\equiv 2\pmod 9$) with zero-multiplication Montgomery reduction ($-p^{-1}\equiv 1 \pmod{2^{64}}$):
+\[
+  \textnormal{\texttt{P136\_SMOOTH}} = 2415\cdot 2^{124} - 1 \;\; (v_2=124), \qquad
+  \textnormal{\texttt{P140\_SMOOTH}} = 465\cdot 2^{131} - 1 \;\; (v_2=131,\; 2^{128}\mid p+1).
+\]
+Direct execution across Python and our zero-dependency Rust crate \code{rust_humbertsign_e2e} on Apple M4~Pro verified:
+\begin{itemize}[leftmargin=1.6em]
+  \item \textbf{Cryptographic Single-Block Equivalence Collisions:} $71$-step (\code{P136_SMOOTH}) and $73$-step (\code{P140_SMOOTH}) non-trivial equivalence walks $I_1 \sim I_2$ diverging at step~$0$ land on the \textbf{exact same $(a,b)$} out of $\sim 2^{270}$ vertices, bit-exact between Python ($268$--$293\,\mathrm{ms}$) and Rust ($9.78$--$10.51\,\mathrm{ms}$). Full $122$- and $129$-step single-block $\OO_5$-\IdealToIso{} runs in \textbf{$16.41$--$16.67\,\mathrm{ms}$} in Rust (initial run $17.64$--$18.35\,\mathrm{ms}$) vs.\ $490.0$--$516.5\,\mathrm{ms}$ in Python ($\sim 30\times$ speedup).
+  \item \textbf{Ferrari \code{Dual-2b} Verify Benchmarks:} $788$-step (\code{P136_SMOOTH}, $e_2=660, L_{\mathrm{ch}}=64$, $\mathsf{pk}=68\,\mathrm{B}$, $\mathsf{sig}=182\,\mathrm{B}$) verifies in \textbf{$24.54\,\mathrm{ms}$}; $808$-step (\code{P140_SMOOTH}, $e_2=680, L_{\mathrm{ch}}=64$, $\mathsf{pk}=72\,\mathrm{B}$, $\mathsf{sig}=187\,\mathrm{B}$) verifies in \textbf{$25.52\,\mathrm{ms}$}.
+  \item \textbf{Zero-\texttt{fs\_xor\_pad} Black-Box E2E at $p=59$:} Across the $50$ smooth vertices of $\HH_5(\F_{59^2})$ (bijectively matched to the $60$-class quaternion $T_2$-graph at $I_{\mathrm{glue}} \leftrightarrow X_{\mathrm{glue}}$), $10/10$ real black-box signatures using unmodified FIPS-202 \SHAKE{}, two-ideal \SigningKLPT{}, and \textbf{zero \texttt{fs\_xor\_pad}} passed bit-exact in both Python ($3.98\,\mathrm{ms}$) and Rust (\textbf{$25.3\,\mu\mathrm{s}$}, independent re-run $62.6\,\mu\mathrm{s}$) with \textbf{$50/50$ forgeries rejected}.
+\end{itemize}
+
+\paragraph{The LTE Obstruction Beyond a Single Block.}
+Because two-ideal \SigningKLPT{} outputs $e_2 \approx 4.8\log_2 p > \log_2(p+1) > f = v_2(p+1)$, a single rational torsion block cannot evaluate $I_{\mathrm{resp}}$ at cryptographic scale. Passing to extension fields $\F_{p^{2k}}$ fails exponentially: since $E_0/\F_{p^2}$ has Frobenius $[-p]$, the Lifting-The-Exponent (LTE) Lemma gives
+\[
+  v_2\bigl((-p)^k - 1\bigr) = f + v_2(k) \qquad (2 \mid k),
+\]
+requiring extension degree $k = 2^m$ to gain just $m$ extra steps. Breaking this barrier requires evaluating arbitrary-norm prefix ideals directly in dimension~$4$ via Kani's theorem~\cite{Kani97,DMPR24,SQIsign2DWest,Qlapoti}.
+
+% ============================================================================
+% SECTION 4: 151-BIT MULTI-BLOCK HUMBERTSIGN VIA 4D-KANI O_5-QLAPOTI
+% ============================================================================
+\section{Cryptographic-Scale \texorpdfstring{$151$}{151}-Bit Zero-Pad \texorpdfstring{\HumbertSign{}}{HumbertSign} via \texorpdfstring{$4\mathrm{D}$}{4D}-Kani \texorpdfstring{$\OO_5$}{O5}-Qlapoti}
+\label{sec:kani4d-p151}
+
+We now present our Track~I breakthrough closing the cryptographic-scale multi-block barrier completely: a $100\%$ genuine, zero-\texttt{fs\_xor\_pad} black-box \HumbertSign{} instantiation over a $151$-bit prime whose signatures are verified bit-exact by the unmodified Track~E Rust Ferrari verifier.
+
+\subsection{Prime Selection (\texttt{P151\_C5}) and \texorpdfstring{$\OO_5$}{O5}-Qlapoti}
+
+To evaluate an arbitrary left $\OO_0$-ideal $K$ of odd balanced norm $\nu \in \OO_5^+$ ($\sigma_r(\nu) \approx \sqrt{p}$) via a dimension-$4$ $(2^e)^4$-isogeny on $E_0^4$, $\OO_5$-Qlapoti (the $\OO_5$ analogue of Qlapoti~\cite{Qlapoti}) seeks two elements $\alpha_1, \alpha_2 \in K$ with reduced norms $\nrd(\alpha_r) = \nu n_r$ such that $n_1 + n_2 = 2^e$ in $\OO_5^+$ ($n_1$ odd). Completing the square along a short $2\mathrm{D}$ $\OO_5$-basis of $K$ yields
+\begin{equation}
+  \label{eq:qlapoti-sq}
+  (2x_1 - s)^2 + (2y_1 - t)^2 = \frac{2w}{\nu} - s^2 - t^2 =: z \in \OO_5^+,
+\end{equation}
+which requires $\sigma_r(\nu)^2 \lesssim 4\cdot 2^e$, i.e., small cofactor $c = (p+1)/2^f \lesssim 10$. Whereas \code{P136_SMOOTH} has $c = 2415$, we discovered and formally certified in Lean~4.36 (\leanid{p151_c5_certificate}) the smallest cryptographic prime $\ge 136$ bits with $c = 5$, $p \equiv 3 \pmod 4$, and $p \equiv 4 \pmod 5$ (the exact $\HH_5$ counterpart of NIST \SQIsign{}'s $p_{1973} = 5\cdot 2^{248}-1$):
+\begin{equation}
+  \label{eq:p151-c5}
+  \textnormal{\texttt{P151\_C5}} = 5\cdot 2^{148} - 1 \qquad (151\text{ bits},\; v_2(p+1) = 148,\; \#\HH_5^{\mathrm{ss}}(\F_{p^2}) \approx 2^{291}).
+\end{equation}
+Remarkably, \code{P151_C5} simultaneously satisfies:
+\begin{itemize}[leftmargin=1.6em]
+  \item $p \equiv 7 \pmod 8$ and $v_2(p+1) = 148$ (full rational $E_0[2^{148}](\F_{p^2})$),
+  \item $p \equiv 7 \pmod 9 \implies$ \textbf{$0$-loop Frobenius cube root} $x^{1/3} = (x^{e_{\mathrm{hi}}})^p \cdot x^{e_{\mathrm{lo}}}$ with $q_p = (2p+4)/9$, $e_{\mathrm{hi}} = q_p - 1$, $e_{\mathrm{lo}} = p - 2q_p + 1$, satisfying $3(e_{\mathrm{hi}} p + e_{\mathrm{lo}}) = 2(p^2-1)/3 + 1$,
+  \item $(p+1)/4 = 5\cdot 2^{146} \implies$ $\F_p$ square roots take only $148$ squarings and $1$ multiplication,
+  \item $2^{128} \mid (p+1) \implies -p^{-1} \equiv +1 \pmod{2^{64}}$ (\textbf{zero-multiplication Montgomery reduction} in $3$ limbs \code{[u64; 3]}).
+\end{itemize}
+
+\begin{theorem}[$\OO_5$-Qlapoti and Non-Commutative $4\mathrm{D}$-Kani Endomorphism Identity]
+\label{thm:kani4d-o5}
+Let $\alpha_1, \alpha_2 \in K \subseteq \OO_0$ satisfy $\nrd(\alpha_1) = \nu n_1$, $\nrd(\alpha_2) = \nu n_2$ with $n_1 + n_2 = 2^e$ in $\OO_5^+$, and let $\theta = \alpha_2\overline{\alpha_1}/\nu \in \OO_0$.
+\begin{enumerate}[leftmargin=1.6em]
+  \item $\nrd(\theta) = n_1 n_2$ and $n_1^2 + \nrd(\theta) = n_1 \cdot 2^e$ in $\OO_5$ (ensuring Weil-isotropy of $\ker F = \{(n_1 P, \theta(P)) : P \in A_0[2^e]\}$ on $A_0 \times A_0 \cong E_0^4$).
+  \item For the associated $(2^e)^4$-isogeny matrix $F = \begin{psmallmatrix} \varphi_1 & \varphi_2 \\ -\psi_2 & \psi_1 \end{psmallmatrix}$ and dual $\widetilde{F} = \begin{psmallmatrix} \overline{\varphi_1} & -\overline{\psi_2} \\ \overline{\varphi_2} & \overline{\psi_1} \end{psmallmatrix}$ over $B_p(\OO_5)$ with $\nrd(\varphi_1)=\nrd(\psi_1)=n_1$, $\nrd(\varphi_2)=\nrd(\psi_2)=n_2$, and $\overline{\varphi_2}\varphi_1 = \overline{\psi_1}\psi_2 = \theta$, we have exact non-commutative identities
+  \[
+    \widetilde{F} F = 2^e I_2, \qquad
+    F \begin{pmatrix} n_1 \\ \theta \end{pmatrix} = \begin{pmatrix} 2^e \varphi_1 \\ 0 \end{pmatrix}.
+  \]
+  In particular, $F(A_0 \times A_0) = A_1 \times A_2$ splits as a principally polarized product of two abelian surfaces, where $A_1 \cong A_0 / K$ carries the exact pushed $2^e$-torsion image $\varphi_1(A_0[2^e])$!
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Clearing $\nu\theta = \alpha_2\overline{\alpha_1}$ gives $\nu^2\nrd(\theta) = (\nu n_2)(\nu n_1) = \nu^2 n_1 n_2$; cancelling $\nu^2 \neq 0$ in the integral domain $\OO_5$ yields $\nrd(\theta) = n_1 n_2$, whence $n_1^2 + \nrd(\theta) = n_1(n_1 + n_2) = n_1 \cdot 2^e$. For (2), expanding the four entries of $\widetilde{F} F$ uses $\overline{q}q = \nrd(q)$ on the diagonal ($\nrd(\varphi_1)+\nrd(\psi_2) = n_1+n_2 = 2^e$) and $\overline{\varphi_2}\varphi_1 - \overline{\psi_1}\psi_2 = \theta - \theta = 0$ (together with its conjugate) off-diagonal. Finally, $\varphi_1 n_1 + \varphi_2 \theta = \varphi_1 n_1 + \varphi_2\overline{\varphi_2}\varphi_1 = (n_1+n_2)\varphi_1 = 2^e\varphi_1$ and $-\psi_2 n_1 + \psi_1 \theta = -\psi_2 n_1 + \psi_1\overline{\psi_1}\psi_2 = 0$. All identities are formally proved in Lean~4.36 (\leanid{ZPhi.qlapoti_complete_square}, \leanid{O5Quat.kani4d_connecting_norm_and_isotropy}, \leanid{O5Quat.kani_matrix_product_and_kernel}).
+\end{proof}
+
+\subsection{\texorpdfstring{$4\mathrm{D}$}{4D} Level-\texorpdfstring{$2$}{2} Theta \texorpdfstring{$(2^{148})^4$}{(2\textasciicircum 148)\textasciicircum 4}-Isogeny, \texorpdfstring{$36$}{36}-Null Splitting, and Twist-Safe \texorpdfstring{\IsoToIdeal{}}{IsogenyToIdeal}}
+
+Executing $F$ on $E_0^4$ over \code{P151_C5} ($e = f = 148$) proceeds through five exact stages (\code{kani4d_o5_eval.py} and \code{humbertsign_151bit_e2e.py}):
+\begin{enumerate}[leftmargin=1.6em]
+  \item \textbf{Full-Order $\OO_0$ Action \& Order-$2^{f+1}$ Last-Step Lift:} Precomputing $R_r = \frac{i+\pi}{2}(G_r)$ via one $\F_{p^4}$ quadratic halving yields the exact $\OO_0$-action on $E_0[2^{148}](\F_{p^2})$ with zero torsion loss; lifting the $4$ kernel generators to order $2^{149}$ in $E_0(\F_{p^4})[2^{149}]$ lets the full $148$-step chain finish deterministically at step $s=148$ with zero brute-force search.
+  \item \textbf{$4\mathrm{D}$ Level-$2$ Theta Chain in $\PP^{15}(\F_{p^2})$:} Each $(2,2,2,2)$-step applies $\mathsf{H}_{16} \to \mathrm{sqr} \to \mathsf{H}_{16}$ ($16$ coordinates). Initial gluing steps from $E_0^4$ resolve vanishing dual theta nulls via Riemann addition and exact $\F_2$-symplectic alignment ($10$-bit symmetric matrix $B_{\mathrm{mat}}$, dual transform $M_U(B_{\mathrm{mat}})$) with automatic retry (\code{run_chain_with_min_glue}); generic steps run in an $O(f\log f)$ balanced strategy tree purely in $\F_{p^2}$ with zero inversions per doubling; step $s=148$ extracts $\pm 1$ ratios against the lifted order-$2^{149}$ generators using a general $16$-bit $B_{\mathrm{mat}}$.
+  \item \textbf{Exact Product Splitting via the $36$-Null $12$-vs-$4$ Dichotomy:} At the codomain $B_f = A_1 \times A_2$, we identify the exact symplectic splitting $M \in \Sp_8(\F_2)$ algebraically via \cref{thm:36-null} below, decompose $M$ via Bruhat factorization (\code{decompose_sp8_f2}), and extract both $\theta_{A_1} \in \PP^3(\F_{p^2})$ and the pushed torsion basis $\varphi_1(P_0), \varphi_1(Q_0) \in A_1[2^{148}]$.
+  \item \textbf{Exact $\theta_{A_1} \to \Kcal_{a,b}$ Transport ($L_{\mathrm{Th}\to\mathrm{CF}}$):} Converting $\theta_{A_1}$ to Rosenhain form via Thomae's formulas recovers the canonical Humbert parameters $(a,b) \in \HH_5(\F_{p^2})$ and the $6$ Weierstrass roots; solving for the unique $16$-point-certified map $L_{\mathrm{Th}\to\mathrm{CF}} \in \PGL_4(\F_{p^2})$ transports $(\varphi_1(P_0), \varphi_1(Q_0))$ directly into Cassels--Flynn Kummer coordinates $\Kcal_{a,b}$.
+  \item \textbf{Twist-Safe \IsoToIdeal{} \& Adaptive Multi-Block \IdealToIso{}:} Half of all curves $X_{\mathrm{com}} \in \HH_5(\F_{p^2})$ carry Frobenius $+p$, so $X_{\mathrm{com}}[2^f]$ lives on the quadratic twist $X_{\mathrm{com}}^t$. Our twist-safe \code{H5Jacobian} lifts $\ker(\varphi_{\mathrm{ch}}) \subset J(X_{\mathrm{com}})[2^{L_{\mathrm{ch}}}]$ bit-by-bit along the real \SHAKE{} challenge walk, expresses it in the pushed basis $(\varphi_1(P_0),\varphi_1(Q_0))$, and forms the exact coprime intersection ideal
+  \[
+    I_{\mathrm{com}} \cdot I_{\mathrm{ch}} \;\longleftrightarrow\; H_{\mathrm{com,ch}} = I_{\mathrm{com},1} \cap J_{\mathrm{ch}}^{(0)} = 2^{L_{\mathrm{ch}}} I_{\mathrm{com},1} + n_1 J_{\mathrm{ch}}^{(0)}.
+  \]
+  Finally, \cref{alg:multiblock-i2i} translates the $e_2 \approx 720$-step response $I_{\mathrm{resp}}$ across $6$ adaptive blocks into a zero-field-element \code{Dual-2b} signature.
+\end{enumerate}
+
+\begin{theorem}[$4\mathrm{D}$ Level-$2$ Theta $36$-Null $12$-vs-$4$ Product Splitting Dichotomy]
+\label{thm:36-null}
+On a principally polarized product $B = A_1 \times A_2$ of two generic abelian surfaces, among the $136$ even theta characteristics in $\F_2^8 = V_1 \oplus V_2$ ($V_1 = \F_2^4 \times \{0\}$, $V_2 = \{0\}\times \F_2^4$), the vanishing set $Z = \{(u_1,u_2) : u_1, u_2 \text{ both odd in } \F_2^4\}$ has exact cardinality $|Z| = 6 \times 6 = 36$. Moreover, for every non-zero vector $v = (v_1, v_2) \in \F_2^8 \setminus \{0\}$,
+\[
+  \#\bigl\{z \in Z : z \oplus v \in Z\bigr\} \;=\;
+  \begin{cases}
+    12 & \text{if } v \in (V_1 \cup V_2) \setminus \{0\}, \\
+    4  & \text{otherwise.}
+  \end{cases}
+\]
+\end{theorem}
+
+\begin{proof}
+In genus~$2$, $\F_2^4$ contains $10$ even and $6$ odd characteristics, so $10\cdot 10 + 6\cdot 6 = 136$ genus-$4$ characteristics are even and $6\cdot 6 = 36$ are odd-odd. For $v = (v_1, v_2)$, the pair count factors as
+\[
+  \#\{z \in Z : z \oplus v \in Z\} = \mathrm{odd}_2(v_1) \cdot \mathrm{odd}_2(v_2), \qquad
+  \mathrm{odd}_2(w) := \#\{u \in \F_2^4 : u,\; u\oplus w \text{ both odd}\}.
+\]
+Direct evaluation over all $16$ vectors $w \in \F_2^4$ gives $\mathrm{odd}_2(0) = 6$ and $\mathrm{odd}_2(w) = 2$ for every $w \neq 0$. Thus when $v_1 = 0 \neq v_2$ or $v_2 = 0 \neq v_1$ we obtain $6 \cdot 2 = 12$, whereas when $v_1 \neq 0$ and $v_2 \neq 0$ we obtain $2 \cdot 2 = 4$. This theorem is formally certified in Lean~4.36 (\leanid{ThetaSplitting.theta4d_product_splitting_dichotomy}).
+\end{proof}
+
+\begin{algorithm}[t]
+\caption{Adaptive Multi-Block $\OO_5$-\IdealToIso{} via $4\mathrm{D}$-Kani $\OO_5$-Qlapoti}
+\label{alg:multiblock-i2i}
+\footnotesize
+\begin{algorithmic}[1]
+\Require Secret ideal $I_{\mathrm{sk}}$; two-ideal \SigningKLPT{} response ideal $I_{\mathrm{resp}}$ over $\OO_{\mathrm{pk}}$ of norm $2^{e_2}$.
+\Ensure Exact $2e_2$-bit \code{Dual-2b} Richelot branch stream walking $X_{\mathrm{pk}} \to X_{\mathrm{ch}}$ (zero field elements).
+\State Initialize $k \gets 0$, $\mathsf{bits} \gets [\ ]$.
+\While{$k < e_2$}
+  \State Form primitive prefix $I_{\mathrm{resp},\le k} = I_{\mathrm{resp}} + 2^k \OO_{\mathrm{pk}}$ and strip any scalar $2^m$ backtracking factor from $H_{\mathrm{pref}} = I_{\mathrm{sk}}\cdot I_{\mathrm{resp},\le k}$.
+  \State Adaptively pick block length $b_r \in [\min(120, e_2-k),\, \min(145, e_2-k)]$ such that $\OO_5$-Qlapoti succeeds on $K \sim H_{\mathrm{pref}}$ ($n_1 + n_2 = 2^{148}$, connecting $\theta = \alpha_2\overline{\alpha_1}/\nu$).
+  \State Run one $4\mathrm{D}$-Kani $(2^{148})^4$-isogeny from $E_0^4$ + $36$-null splitting (\cref{thm:36-null}) + $L_{\mathrm{Th}\to\mathrm{CF}}$ to obtain $(X_k, \varphi_1(P_0), \varphi_1(Q_0))$ on $\Kcal_{X_k}[2^{148}]$.
+  \State Pull back the next block ideal $I_{\mathrm{blk}}$ of norm $2^{b_r}$ via $\overline{\alpha_1}$ (norm preserved by \leanid{O5Quat.multiblock_pullback_norm_invariance}), compute $\ker(\varphi_{\mathrm{blk}}) \subset \Kcal_{X_k}[2^{b_r}]$, and walk $b_r$ Richelot steps via $\Phi_t$, appending $2b_r$ bits to $\mathsf{bits}$.
+  \State Update $k \gets k + b_r$.
+\EndWhile
+\State \Return $\mathsf{bits}$ (exact norm $\prod_r 2^{b_r} = 2^{\sum_r b_r} = 2^{e_2}$ by \leanid{MultiBlock.chunk_norm_composition}).
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Verified \texorpdfstring{$151$}{151}-Bit Collision, \texorpdfstring{$3/3$}{3/3} Zero-Pad E2E Signatures, and Rust Benchmarks}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig1_kani4d_multiblock_p151.pdf}
+  \caption{\textbf{(a)} End-to-end architecture of the $151$-bit $4\mathrm{D}$-Kani $\OO_5$-Qlapoti multi-block pipeline on $\textnormal{\texttt{P151\_C5}} = 5\cdot 2^{148}-1$. \textbf{(b)} Directly measured single-core Apple M4~Pro wall-clock latency comparing zero-dependency Rust \texttt{--release} against Python~3.13 across $6$-block $4\mathrm{D}$ theta ($41.1$--$43.2\,\mathrm{ms}$ vs.\ $5{,}582\,\mathrm{ms}$, $\sim 135\times$), $151$-bit zero-pad Verify ($28.17$--$29.65\,\mathrm{ms}$ vs.\ $554.1\,\mathrm{ms}$, $19.7\times$), single-block $\OO_5$-\IdealToIso{} ($16.4$--$16.7\,\mathrm{ms}$ vs.\ $490$--$517\,\mathrm{ms}$, $\sim 30\times$), and single-block $4\mathrm{D}$ theta ($6.85$--$7.20\,\mathrm{ms}$).}
+  \label{fig:kani4d}
+\end{figure}
+
+\paragraph{$200$-Step ($2$-Block) $151$-Bit Quaternion Equivalence Collision.}
+Before running full signatures, we tested multi-block consistency beyond $v_2(p+1) = 148$ on \code{P151_C5}: two independent equivalent left $\OO_0$-ideals $I_1 \sim I_2$ of norm $2^{200}$ ($199$ Richelot steps split into $144+55$ vs.\ $145+54$ across $2$ blocks) diverging at step~$0$ landed on the \textbf{exact same $151$-bit vertex $(a,b) \in \HH_5(\F_{p^2})$} out of $\sim 2^{291}$ superspecial vertices (\code{direct_eq = True}, $0$ $\tau_{\mathrm{mod}}$ flips):
+{\small\begin{align*}
+  a &= (837746942160068901410294624822686499661011518,\; 661156361002605921395766780441111852380093608), \\
+  b &= (1542414033898748486450462389307307984776890215,\; 365543024255422328646918128748949398327380556).
+\end{align*}}
+
+\paragraph{$3/3$ Real $151$-Bit $6$-Block Zero-Pad Black-Box Signatures (\cref{tab:p151-e2e}).}
+Using \code{humbertsign_151bit_e2e.py} (setup $3{,}320.2\,\mathrm{ms}$, KeyGen $e_{\mathrm{sk}}=144$ in $1{,}337.2\,\mathrm{ms}$), we generated $3$ independent black-box signatures with $L_{\mathrm{ch}} = 64$ ($2^{128}$ Fiat--Shamir challenge space) and exported them to \code{e2e_p151_vectors.json}. Crucially, \code{diff -q} confirms that \code{t2_ferrari.rs} and \code{humbertsign.rs} in \code{rust_humbertsign_151_e2e} are \textbf{byte-for-byte identical} to Track~E's zero-\texttt{fs\_xor\_pad} Rust verifier. All \textbf{$3/3$ signatures verified bit-exact} (both $X_{\mathrm{com}}$ and $X_{\mathrm{ch}}$ match Python bit-for-bit) in \textbf{$28.17\,\mathrm{ms}$ median} ($28.03$--$28.24\,\mathrm{ms}$ per signature; $28.17$--$29.65\,\mathrm{ms}$ across independent runs) with \textbf{$15/15$ forgeries strictly rejected}. In addition, our standalone Rust $148$-step balanced-tree $4\mathrm{D}$ level-$2$ theta kernel in $\PP^{15}(\F_{p^2})$ runs in \textbf{$6.85$--$7.20\,\mathrm{ms}$ median} ($46.3\,\mu\mathrm{s}$/step, implying $\sim 41.1$--$43.2\,\mathrm{ms}$ for $6$ blocks vs.\ $5{,}581.7\,\mathrm{ms}$ in Python---a $\sim 135\times$ speedup; \cref{fig:kani4d}).
+
+\begin{table}[t]
+\centering\scriptsize
+\setlength{\tabcolsep}{2.4pt}
+\caption{Executed $151$-Bit Zero-\texttt{fs\_xor\_pad} \HumbertSign{} End-to-End Runs on $\textnormal{\texttt{P151\_C5}} = 5\cdot 2^{148}-1$ ($L_{\mathrm{ch}}=64$, $2^{128}$ FS).}
+\label{tab:p151-e2e}
+\begin{tabular}{@{}rrrrrrrrcc@{}}
+\toprule
+Sig & $e_2$ (Blk) & Commit & I2I (Py) & KLPT & Resp (4D / Walk) & Py Ver & \textbf{Rust Ver} & Rej. (Py/Rs) & $\mathsf{pk}$/$\mathsf{sig}$/Tot \\
+\midrule
+\#0 & $720$ ($6$) & $746.8\,\mathrm{ms}$ & $2.20\,\mathrm{s}$ & $1.19\,\mathrm{s}$ & $27.05\,\mathrm{s}$ ($6.12/3.50\,\mathrm{s}$) & $570.3\,\mathrm{ms}$ & $\mathbf{28.22\,\mathrm{ms}}$ & $4/4$ / $\mathbf{5/5}$ & $76/197/\mathbf{273\,\mathrm{B}}$ \\
+\#1 & $724$ ($6$) & $1.24\,\mathrm{s}$ & $2.39\,\mathrm{s}$ & $1.03\,\mathrm{s}$ & $21.17\,\mathrm{s}$ ($5.61/3.72\,\mathrm{s}$) & $542.5\,\mathrm{ms}$ & $\mathbf{28.03\,\mathrm{ms}}$ & $4/4$ / $\mathbf{5/5}$ & $76/198/\mathbf{274\,\mathrm{B}}$ \\
+\#2 & $716$ ($6$) & $2.80\,\mathrm{s}$ & $2.76\,\mathrm{s}$ & $1.05\,\mathrm{s}$ & $23.38\,\mathrm{s}$ ($5.01/3.49\,\mathrm{s}$) & $549.4\,\mathrm{ms}$ & $\mathbf{28.24\,\mathrm{ms}}$ & $4/4$ / $\mathbf{5/5}$ & $76/196/\mathbf{272\,\mathrm{B}}$ \\
+\midrule
+\rowcolor{RowTint}
+\textbf{Avg} & $\mathbf{720\ (6)}$ & $1.59\,\mathrm{s}$ & $2.45\,\mathrm{s}$ & $1.09\,\mathrm{s}$ & $23.87\,\mathrm{s}$ ($5.58/3.57\,\mathrm{s}$) & $554.1\,\mathrm{ms}$ & $\mathbf{28.17\,\mathrm{ms}}$\textsuperscript{$\dagger$} & $12/12$ / $\mathbf{15/15}$ & $\mathbf{76/197/273\,\mathrm{B}}$ \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+\footnotesize\textsuperscript{$\dagger$}Run-to-run Apple M4~Pro single-core range across independent executions: $28.17$--$29.65\,\mathrm{ms}$ ($32.9$--$35.0\,\mu\mathrm{s}$/Ferrari step). All $3/3$ signatures satisfied direct $X_{\mathrm{resp}} = X_{\mathrm{ch}}$ with zero $\tau_{\mathrm{mod}}$ flips and zero field elements in $\mathsf{sig}$. Toy self-test at $p=20479$ ($13$ blocks, $e_2=101$, $L_{\mathrm{ch}}=6$, including a backtracking challenge) also passed $2/2$ + $8/8$ forgeries rejected.
+\end{table}
+
+% ============================================================================
+% SECTION 5: FIRST GENUS-3 CUBIC-RM HUMBERT7SIGN PROTOTYPE
+% ============================================================================
+\section{First Genus-\texorpdfstring{$3$}{3} Cubic-RM Signature Prototype \texorpdfstring{\HumbertSevenSign{}}{Humbert7Sign} on \texorpdfstring{$\HH_7 \subset \PP^7$}{H7 in P7}}
+\label{sec:humbert7sign}
+
+Building directly on Paper~4's degree-$10$ defining ideal $\{F_1,\dots,F_4\}$ and $O(1)$ WHT-$16$ $(2,2,2)$-isogeny step \code{step_h7(u, b)} ($b \in \F_8$)~\cite{H7Deg10CubicKLPT}, together with our $40/40$ verified two-ideal Cubic $\OO_7^+$-\SigningKLPT{} engine (\cref{sec:signing-klpt}), we construct the first complete genus-$3$ cubic-RM post-quantum signature scheme \HumbertSevenSign{} (\code{Dual-3b}).
+
+\subsection{Disjoint Bruhat Decomposition of \texorpdfstring{$G_{\HH_7}$}{G\_(H7)}, Canonical \texorpdfstring{$\theta_e^8$}{theta\_e\textasciicircum 8} Digest, and \texttt{Dual-3b} Modes}
+
+On the $9$-regular $(2,2,2)$-isogeny graph $\mathcal{G}_2(\HH_7^{\mathrm{ssp}}, p) \subset \PP^7(\F_{p^2})$, each non-backtracking step encodes exact $3.00$ bits ($b \in \{0,\dots,7\} \cong \F_8$), while the $9$th backtracking/dual edge $L_\infty$ is realized by the involution $S = P_G H_8$ ($S^2 = 8I_8$, \leanid{Dual3b.h8_and_S_involution}) via \code{step_h7(S(u), 0)}. Because level-$(2,4)$ theta coordinates $u \in \PP^7(\F_{p^2})$ carry a level-$(2,4)$ frame, two distinct paths arriving at the same superspecial isomorphism class differ by an element of the finite projective symmetry group $G_{\HH_7} = \langle U_\alpha, U_{\mathrm{gal}}, T_b, S \rangle \subset \PGL_8$.
+
+\begin{theorem}[Disjoint Bruhat Decomposition of $G_{\HH_7}$, Canonical $\theta_e^8$ Digest, and Fiat--Shamir Soundness]
+\label{thm:h7-bruhat}
+Let $G_{\mathrm{RM}} = \langle S, T_b, U_\alpha \rangle \subset \PGL_8$ and $G_{\HH_7} = G_{\mathrm{RM}} \rtimes C_3$ ($C_3 = \langle U_{\mathrm{gal}} \rangle$).
+\begin{enumerate}[leftmargin=1.6em]
+  \item \textbf{Exact Disjoint Bruhat Order:} $G_{\mathrm{RM}} \cong \SL_2(\OO_7^+/4)/\{\diag(1+2a, 1+2a)\}$ has exact projective order $32{,}256 = 504 \times 64 < 2^{15}$, partitioning disjointly into two explicit Bruhat cells:
+  \begin{align*}
+    \text{Big Cell } (28{,}672 = 7\cdot 64\cdot 64):\quad & T_{b_1}\circ S \circ T_{b_2}\circ U_\alpha^r \quad (1\ \mathrm{WHT}_8 + 2\text{ phase twists}), \\
+    \text{Small Cell } (3{,}584 = 7\cdot 64\cdot 8):\quad & S\circ T_{2d}\circ S\circ T_{b_1}\circ U_\alpha^r \quad (2\ \mathrm{WHT}_8\mathrm{s} + 2\text{ phase twists}),
+  \end{align*}
+  where $r \in \{0,\dots,6\}$, $b_1, b_2 \in (\Z/4\Z)^3$, and $d \in (\Z/2\Z)^3$. Hence full $G_{\HH_7} = G_{\mathrm{RM}} \rtimes C_3$ has exact order $|G_{\HH_7}| = 3 \times 32{,}256 = \mathbf{96{,}768} < 2^{17}$, bijectively indexed by a $17$-bit tag $g_{\mathrm{frame}} \in \{0,\dots,96{,}767\}$.
+  \item \textbf{$\Sp_6(\Z)$-Invariant Vertex Digest $\Ical(u)$:} Evaluating the $36$ even theta-null eighth powers $\theta_e^8(u)$ via $8$ calls to $\mathrm{WHT}_8$ (using Riemann's duplication identity~\cite{Igusa72,H7Deg10CubicKLPT}), normalizing projectively by $\bigl(\sum_e \theta_e^8(u)\bigr)^{-1}$, sorting lexicographically in $\F_{p^2}$, and hashing with $\SHAKE(\texttt{"H7-VID|"}\parallel\cdots)$ defines an exact $G_{\HH_7}$- and $\Sp_6(\Z)$-invariant $32$-byte canonical vertex digest $\Ical(u)$.
+  \item \textbf{Fiat--Shamir Soundness:} In \code{Dual-3b-Fast} ($L_{\mathrm{ch}}=49$, $147$-bit challenge, $17$-bit $g_{\mathrm{frame}}$), even testing all $96{,}768$ frame elements incurs $\log_2(96{,}768) = 16.56$ bits of loss, leaving $147 - 16.56 = \mathbf{130.44 > 128}$ bits of exact soundness ($96{,}768\cdot 2^{130} < 2^{147}$). In \code{Dual-3b-Canon} ($L_{\mathrm{ch}}=43$, $0$-bit tag), exact soundness is $3\cdot 43 = \mathbf{129 > 128}$ bits.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Direct group enumeration in $\PGL_8$ confirms that the Big and Small Bruhat cells are pairwise disjoint, closed under composition, and exhaust $\langle S, T_b, U_\alpha\rangle$ of order $28{,}672 + 3{,}584 = 32{,}256$, normalized by the order-$3$ Galois permutation $U_{\mathrm{gal}}$ for total order $96{,}768$. Every element of $\Sp_6(\Z)$ permutes the $36$ even theta-nulls up to $8$th roots of unity and a common modular factor, so taking $8$th powers and dividing by $\sum_e \theta_e^8(u)$ eliminates all roots of unity and projective scaling; sorting produces a strict isomorphism invariant verified across all generators $S, T_{64}, U_\alpha, U_{\mathrm{gal}}$. All arithmetic inequalities are machine-checked in Lean~4.36 (\leanid{Dual3b.bruhat_group_orders_and_soundness}).
+\end{proof}
+
+Both modes carry \textbf{zero field elements in $\mathsf{sig}$}: the first response step uses $4$ bits (\code{resp_first} $\in \{0,\dots,8\}$), every subsequent step of \code{resp} and \code{dual_ch} uses exactly $3$ bits with structural non-backtracking, and \code{Dual-3b-Fast} appends the $17$-bit Bruhat tag $g_{\mathrm{frame}}$ (verifying in $L_{\mathrm{resp}} + 2 L_{\mathrm{ch}}$ WHT-$16$ steps, \cref{alg:h7-verify}), while \code{Dual-3b-Canon} drops $g_{\mathrm{frame}}$ (saving $4$--$5\,\mathrm{B}$ at $L_{\mathrm{resp}} + 9 L_{\mathrm{ch}}$ steps).
+
+\begin{algorithm}[t]
+\caption{\HumbertSevenSign{} Verification (\texttt{Dual-3b-Fast}, Zero Field Elements in $\mathsf{sig}$)}
+\label{alg:h7-verify}
+\footnotesize
+\begin{algorithmic}[1]
+\Require Public key $u_{\mathrm{pk}} \in \PP^7(\F_{p^2})$, message $\mathsf{msg}$, signature $\sigma = (\mathsf{resp\_first}, \mathsf{resp\_tail}, \mathsf{dual\_ch}, g_{\mathrm{frame}})$.
+\Ensure \textsc{Accept} or \textsc{Reject}.
+\State Verify $g_{\mathrm{frame}} < 96{,}768$ and check all $4$ degree-$10$ $\HH_7$ equations $F_1(u_{\mathrm{pk}}) = \dots = F_4(u_{\mathrm{pk}}) = 0$.
+\State Walk $u_{\mathrm{pk}} \xrightarrow{\mathsf{resp}} u_{\mathrm{ch}}'$ ($L_{\mathrm{resp}}$ steps of \code{step_h7}; using $S$ if $\mathsf{resp\_first}=8$) and $u_{\mathrm{ch}}' \xrightarrow{\mathsf{dual\_ch}} u_{\mathrm{com}}'$ ($L_{\mathrm{ch}}$ steps), recording intermediate vertices $w_0 = u_{\mathrm{ch}}', \dots, w_{L_{\mathrm{ch}}} = u_{\mathrm{com}}'$ and verifying $F_1,\dots,F_4$ at $u_{\mathrm{ch}}', u_{\mathrm{com}}'$.
+\State Compute canonical vertex digest $\Ical(u_{\mathrm{com}}')$ and challenge $c \gets \SHAKE(\texttt{"Humbert7Sign-v1|"}\parallel \mathrm{ser}(u_{\mathrm{pk}}) \parallel \Ical(u_{\mathrm{com}}') \parallel \mathsf{msg}) \in \F_8^{L_{\mathrm{ch}}}$.
+\State Apply Bruhat frame alignment $\tilde{u}_0 \gets \mathsf{apply\_g\_h7}(u_{\mathrm{com}}', g_{\mathrm{frame}})$ ($< 0.3\,\mu\mathrm{s}$).
+\For{$k = 1$ to $L_{\mathrm{ch}}$}
+  \State $\tilde{u}_k \gets \textnormal{\texttt{step\_h7}}(\tilde{u}_{k-1}, c_k)$; \textbf{if} $\Ical(\tilde{u}_k) \neq \Ical(w_{L_{\mathrm{ch}}-k})$ \textbf{then return} \textsc{Reject}.
+\EndFor
+\State \Return \textsc{Accept} \quad (total WHT-$16$ steps: $L_{\mathrm{resp}} + 2 L_{\mathrm{ch}}$).
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Zero-Pad \texorpdfstring{$p=83$}{p=83} E2E and Apple M4 Pro Rust Verification Benchmarks}
+
+\begin{itemize}[leftmargin=1.6em]
+  \item \textbf{Zero-Pad Black-Box E2E on $\HH_7(\F_{83^2})$:} In \code{humbert7sign_proto.py}, genuine non-backtracking walks on the live $\HH_7(\F_{83^2})$ graph yielded \textbf{$10/10$ \code{Dual-3b-Fast} PASS + $70/70$ REJECT} ($7$ attack classes $\times 10$ signatures; Python Sign $56.7\,\mathrm{ms}$, Verify $6.2\,\mathrm{ms}$) and \textbf{$5/5$ \code{Dual-3b-Canon} PASS + $15/15$ REJECT}. All $10/10$ exported vectors (\code{e2e_p83_vectors.json}) verified bit-exact in our zero-dependency Rust crate \code{rust_humbert7sign} in \textbf{$127.0\,\mu\mathrm{s}$} (initial run $165.1\,\mu\mathrm{s}$) with \textbf{$70/70$ forgeries rejected}.
+  \item \textbf{Cryptographic $88$-Bit and $130$-Bit Rust Benchmarks (\cref{tab:h7-bench}):} On Apple M4~Pro single-core (\code{P88_H7} $= 2^{87}+243$, $2$-limb CIOS Montgomery; \code{P130_H7} $= 2^{129}+75$, $3$-limb CIOS Montgomery; both certified $p \equiv 27\pmod{28}$ with explicit $\sqrt{7}\bmod p$ witnesses in \leanid{Primes.p83_p88_p130_h7_certified}), \code{rust_humbert7sign} rejected \textbf{$8/8$ targeted cryptographic forgery attacks} at both primes ($1$-bit message flip, $1$-bit \code{resp} flip, $1$-bit \code{dual_ch} flip, wrong valid $\HH_7$ \code{pk}, off-$\HH_7$ \code{pk} injection, illegal branch/backtracking, tampered/out-of-range Bruhat $g_{\mathrm{frame}} \ge 96{,}768$, and truncated signature). As disclosed in \cref{sec:intro}, the 88b/130b harness binds $c$ via \code{fs_xor_pad} pending $3\mathrm{D}$-Kani $\OO_7^+$-\IdealToIso{}, while running $100\%$ of real WHT-$16$ walks, $4$-equation $\HH_7$ checks, $\theta_e^8$ digests, Bruhat maps, and \SHAKE{}.
+\end{itemize}
+
+\begin{table}[t]
+\centering\scriptsize
+\setlength{\tabcolsep}{2.8pt}
+\caption{Measured Apple M4~Pro Single-Core Rust \HumbertSevenSign{} Verification Latency (\texttt{Dual-3b-Fast}, $L_{\mathrm{ch}}=49$; Zero-Dep Crate).}
+\label{tab:h7-bench}
+\begin{tabular}{@{}llrrrrrr@{}}
+\toprule
+Prime & Regime & $e_2$ & Steps & $\mathsf{sig}$ (Fast/Can) & $\mathsf{pk}$ ($3\mathrm{m}$/$\PP^7\theta$) & \textbf{Rust Ver (M4 Pro)}\textsuperscript{$\dagger$} & Cost/Step \\
+\midrule
+\rowcolor{RowTint}
+\texttt{P88\_H7} ($88\mathrm{b}$) & Ideal $3\mathrm{D}$-Kani ($2\log_2 p$) & $175$ & $273$ & $\mathbf{87}$ / $82\,\mathrm{B}$ & $66$ / $154\,\mathrm{B}$ & $\mathbf{7.87\text{--}8.01\,\mathrm{ms}}$ & $28.8$--$29.3\,\mu\mathrm{s}$ \\
+\texttt{P88\_H7} ($88\mathrm{b}$) & Single-Ideal Cubic-KLPT & $301$ & $399$ & $\mathbf{134}$ / $130\,\mathrm{B}$ & $66$ / $154\,\mathrm{B}$ & $\mathbf{11.38\,\mathrm{ms}}$ & $28.5\,\mu\mathrm{s}$ \\
+\texttt{P88\_H7} ($88\mathrm{b}$) & Two-Ideal \SigningKLPT{} (max) & $433$ & $531$ & $\mathbf{183}$ / $179\,\mathrm{B}$ & $66$ / $154\,\mathrm{B}$ & $\mathbf{14.66\text{--}15.51\,\mathrm{ms}}$ & $27.6$--$29.2\,\mu\mathrm{s}$ \\
+\rowcolor{RowTint}
+\texttt{P88\_H7} ($88\mathrm{b}$) & Two-Ideal \SigningKLPT{} (ZK) & $445$ & $543$ & $\mathbf{188}$ / $184\,\mathrm{B}$ & $66$ / $154\,\mathrm{B}$ & $\mathbf{15.43\text{--}16.00\,\mathrm{ms}}$ & $28.4$--$29.5\,\mu\mathrm{s}$ \\
+\midrule
+\rowcolor{RowTint}
+\texttt{P130\_H7} ($130\mathrm{b}$) & Ideal $3\mathrm{D}$-Kani ($2\log_2 p$) & $258$ & $356$ & $\mathbf{118}$ / $113\,\mathrm{B}$ & $102$ / $238\,\mathrm{B}$ & $\mathbf{17.08\text{--}17.79\,\mathrm{ms}}$ & $48.0$--$50.0\,\mu\mathrm{s}$ \\
+\texttt{P130\_H7} ($130\mathrm{b}$) & Single-Ideal Cubic-KLPT & $425$ & $523$ & $\mathbf{180}$ / $176\,\mathrm{B}$ & $102$ / $238\,\mathrm{B}$ & $\mathbf{25.88\,\mathrm{ms}}$ & $49.5\,\mu\mathrm{s}$ \\
+\texttt{P130\_H7} ($130\mathrm{b}$) & Two-Ideal \SigningKLPT{} (max) & $630$ & $728$ & $\mathbf{257}$ / $253\,\mathrm{B}$ & $102$ / $238\,\mathrm{B}$ & $\mathbf{33.75\text{--}35.75\,\mathrm{ms}}$ & $46.4$--$49.1\,\mu\mathrm{s}$ \\
+\rowcolor{RowTint}
+\texttt{P130\_H7} ($130\mathrm{b}$) & Two-Ideal \SigningKLPT{} (ZK) & $642$ & $740$ & $\mathbf{262}$ / $257\,\mathrm{B}$ & $102$ / $238\,\mathrm{B}$ & $\mathbf{33.99\text{--}36.42\,\mathrm{ms}}$ & $45.9$--$49.2\,\mu\mathrm{s}$ \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+\footnotesize\textsuperscript{$\dagger$}Ranges show independent Apple M4~Pro re-execution ($7.87$--$15.43\,\mathrm{ms}$ at $88\mathrm{b}$, $17.08$--$33.99\,\mathrm{ms}$ at $130\mathrm{b}$) and initial run ($8.01$--$16.00\,\mathrm{ms}$ and $17.79$--$36.42\,\mathrm{ms}$). All $16$ exact Fast/Canon byte sizes are Lean-certified (\leanid{Dual3b.humbert7sign_88bit_and_130bit_byte_sizes}).
+\end{table}
+
+% ============================================================================
+% SECTION 6: CROSS-GENUS & NIST COMPARATIVE EVALUATION
+% ============================================================================
+\section{Cross-Genus and NIST Comparative Evaluation}
+\label{sec:comparison}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig2_h5_vs_h7_vs_nist.pdf}
+  \caption{\textbf{(a)} Combined wire footprint $\mathsf{pk}+\mathsf{sig}$ (log scale) across real zero-pad \HumbertSign{} (\texttt{P151\_C5}, $273\,\mathrm{B}$), \HumbertSevenSign{} (\texttt{P88\_H7} $153$--$254\,\mathrm{B}$ and \texttt{P130\_H7} $220$--$364\,\mathrm{B}$ with $3$-coordinate moduli $\mathsf{pk}$), \SQIsign{} ($213\,\mathrm{B}$), \MLDSA{} ($3{,}732\,\mathrm{B}$), and \SLHDSA{} ($7{,}888\,\mathrm{B}$). \textbf{(b)} Directly measured Apple M4~Pro single-core Rust \texttt{--release} Verify latency across all $\HH_5$ and $\HH_7$ regimes, with small-prime zero-pad Rust latencies annotated.}
+  \label{fig:comparison}
+\end{figure}
+
+\cref{fig:comparison} and \cref{tab:master-compare} place our directly measured genus-$2$ ($\HH_5$) and genus-$3$ ($\HH_7$) signature milestones alongside NIST Round~2 \SQIsign{}~\cite{SQIsignR2}, FIPS~204 \MLDSA{}~\cite{FIPS204}, and FIPS~205 \SLHDSA{}~\cite{FIPS205}. Our real $151$-bit zero-pad \HumbertSign{} (\code{P151_C5}) achieves a combined $\mathsf{pk}+\mathsf{sig} = \mathbf{273\,\mathrm{B}}$ ($13.7\times$ smaller than \MLDSA{} and $28.9\times$ smaller than \SLHDSA{}) with $28.17$--$29.65\,\mathrm{ms}$ stateless Rust verification. Looking ahead to genus~$3$, \HumbertSevenSign{} at $88$-bit Grover-$128$ verifies in $7.87$--$15.43\,\mathrm{ms}$ with $87$--$188\,\mathrm{B}$ signatures---already matching or undercutting $\HH_5$ in step count and verification time once $3\mathrm{D}$-Kani $\OO_7^+$-\IdealToIso{} is completed.
+
+\begin{table}[t]
+\centering\scriptsize
+\setlength{\tabcolsep}{2.4pt}
+\caption{Honest Cross-Genus and NIST Comparison (Wire Footprint, Apple M4~Pro Rust Verify, and End-to-End Status).}
+\label{tab:master-compare}
+\begin{tabular}{@{}lrrrrrrl@{}}
+\toprule
+Signature Scheme & $\log_2 p$ & $|V|$ & $\mathsf{pk}$ & $\mathsf{sig}$ & $\mathsf{pk}{+}\mathsf{sig}$ & M4 Pro Verify & Honest E2E Status \\
+\midrule
+\rowcolor{RowTint}
+\textbf{\HumbertSign{} \texttt{P151\_C5} ($g=2$)} & $\mathbf{151\mathrm{b}}$ & $2^{291}$ & $\mathbf{76}$ & $\mathbf{196\text{--}198}$ & $\mathbf{272\text{--}274}$ & $\mathbf{28.17\text{--}29.65\,\mathrm{ms}}$ & \textbf{3/3 Real 0-Pad (Py Sign, Rust Ver)} \\
+\HumbertSign{} \texttt{P136\_SMOOTH} ($g=2$) & $136\mathrm{b}$ & $2^{260}$ & $68$ & $182$ & $250$ & $24.54\,\mathrm{ms}$ & 1-blk I2I + 2-Id KLPT + Rust Ver \\
+\HumbertSign{} \texttt{P140\_SMOOTH} ($g=2$) & $140\mathrm{b}$ & $2^{270}$ & $72$ & $187$ & $259$ & $25.52\,\mathrm{ms}$ & 1-blk I2I + 2-Id KLPT + Rust Ver \\
+\midrule
+\rowcolor{RowTint}
+\HumbertSevenSign{} \texttt{P88\_H7} (3D-Kani) & $88\mathrm{b}$ & $2^{255}$ & $66$\textsuperscript{$\ast$} & $87$ & $153$\textsuperscript{$\ast$} & $\mathbf{7.87\text{--}8.01\,\mathrm{ms}}$ & Rust Ver + KLPT; needs 3D-Kani I2I \\
+\HumbertSevenSign{} \texttt{P88\_H7} (2-Id KLPT) & $88\mathrm{b}$ & $2^{255}$ & $66$\textsuperscript{$\ast$} & $183\text{--}188$ & $249\text{--}254$\textsuperscript{$\ast$} & $\mathbf{14.66\text{--}16.00\,\mathrm{ms}}$ & 0-Pad $p=83$ + 88b Rust harness \\
+\HumbertSevenSign{} \texttt{P130\_H7} (3D-Kani) & $130\mathrm{b}$ & $2^{381}$ & $102$\textsuperscript{$\ast$} & $118$ & $220$\textsuperscript{$\ast$} & $\mathbf{17.08\text{--}17.79\,\mathrm{ms}}$ & Rust Ver + KLPT; needs 3D-Kani I2I \\
+\HumbertSevenSign{} \texttt{P130\_H7} (2-Id KLPT) & $130\mathrm{b}$ & $2^{381}$ & $102$\textsuperscript{$\ast$} & $257\text{--}262$ & $359\text{--}364$\textsuperscript{$\ast$} & $\mathbf{33.75\text{--}36.42\,\mathrm{ms}}$ & 2-Id KLPT + 130b Rust harness \\
+\midrule
+\SQIsign{} (L1, $g=1$)~\cite{SQIsignR2} & $256\mathrm{b}$ & $2^{252}$ & $65$ & $148$ & $213$ & $\sim 4.0\,\mathrm{ms}$ & NIST Round~2 reference \\
+\MLDSA{} (FIPS~204)~\cite{FIPS204} & --- & --- & $1{,}312$ & $2{,}420$ & $3{,}732$ & $0.05\,\mathrm{ms}$ & NIST standard ($13.7\times$ larger) \\
+\SLHDSA{} (FIPS~205)~\cite{FIPS205} & --- & --- & $32$ & $7{,}856$ & $7{,}888$ & $0.90\,\mathrm{ms}$ & NIST standard ($28.9\times$ larger) \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+\footnotesize\textsuperscript{$\ast$}3-coordinate moduli $\mathsf{pk}$ on $\HH_7$ ($\dim\HH_7=3$); uncompressed $\PP^7$ $\theta$-null $\mathsf{pk}$ is $154\,\mathrm{B}$ ($88\mathrm{b}$, total $241$--$342\,\mathrm{B}$) and $238\,\mathrm{B}$ ($130\mathrm{b}$, total $356$--$500\,\mathrm{B}$).
+\end{table}
+
+% ============================================================================
+% SECTION 7: COMPLETE FORMAL AUDIT OF 37 LEAN 4.36 THEOREMS
+% ============================================================================
+\section{Machine-Checked Formal Audit in Standalone Lean~4.36 (37 Theorems)}
+\label{sec:lean}
+
+All algebraic, quaternion, gluing, $4\mathrm{D}$-Kani, $36$-null splitting, Bruhat, byte-size, genus-invariance, and cryptographic-prime certificates of this paper are formally verified in three completely standalone Lean~4.36 files totaling $1{,}634$ lines:
+\begin{itemize}[leftmargin=1.6em]
+  \item \code{HumbertSignE2E.lean} ($515$ lines, $13$ theorems --- Track~E: $\OO_5$ two-ideal \SigningKLPT{}, $\Psi_{\mathrm{glue}}$, \code{P136_SMOOTH}, \code{P140_SMOOTH}),
+  \item \code{H5Kani4DMultiBlock.lean} ($536$ lines, $7$ theorems --- Track~I: $\OO_5$-Qlapoti, $4\mathrm{D}$-Kani matrix identity, $36$-null $12$-vs-$4$ splitting, \code{P151_C5}),
+  \item \code{Humbert7Sign.lean} ($583$ lines, $17$ theorems --- Track~J: $\OO_7^+$ two-ideal \SigningKLPT{}, $S^2=8I_8$, Bruhat $|G_{\HH_7}|=96{,}768$, byte sizes, genus-invariance, \code{P83}/\code{P88_H7}/\code{P130_H7}).
+\end{itemize}
+All three files compile via \code{/opt/homebrew/bin/lean} with \textbf{zero Mathlib dependencies, exit code~$0$, $0$ \texttt{sorry}, $0$ \texttt{native\_decide}, and $0$ warnings}. Direct \texttt{\#print axioms} verification confirms strictly standard Lean~4 axioms only (\texttt{P}: \texttt{propext}, \texttt{C}: \texttt{Classical.choice}, \texttt{Q}: \texttt{Quot.sound}, or \texttt{none}). Combined with our prior $12$ standalone files ($169$ theorems across Papers~1--4), the entire \code{humbert254} repository now holds \textbf{$15$ standalone Lean~4.36 files, $12{,}316$ lines, and $206$ audited public theorems}. \cref{tab:lean37} lists all \textbf{$37$ theorems} of this paper verbatim.
+
+\begin{table}[p!]
+\centering\scriptsize
+\renewcommand{\arraystretch}{0.96}
+\caption{Complete Verbatim Audit of All $37$ Standalone Lean~4.36 Theorems ($0$ \texttt{sorry}, $0$ \texttt{native\_decide}, $0$ Warnings, Zero Mathlib).}
+\label{tab:lean37}
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabularx}{\textwidth}{@{}r l >{\raggedright\arraybackslash}X c@{}}
+\toprule
+\# & Theorem Identifier & Formal Statement Certified & Axioms \\
+\midrule
+\multicolumn{4}{@{}l}{\textbf{Part I: \texttt{HumbertSignE2E.lean} (13 Theorems, 515 Lines --- Two-Ideal $\OO_5$-\SigningKLPT{}, $\Psi_{\mathrm{glue}}$, \& Smooth Primes)}} \\
+\midrule
+1 & \leanid{ZPhi.crt_coprime_divisibility} & B\'ezout coprimality $u\nu_\tau + v\nu_L = 1 \wedge \nu_\tau\mid\Delta \wedge \nu_L\mid\Delta \implies (\nu_\tau\nu_L)\mid\Delta$ in $\OO_5$ & \texttt{[P,C,Q]} \\
+2 & \leanid{O5Quat.signing_klpt_crt_sa_norm} & CRT Eichler Strong Approximation $\mu = (\nu_\tau\nu_L)(x_1+y_1 i)+Zj+Wk \implies \nrd_p(\mu)=M_2$ & \texttt{[P,C,Q]} \\
+3 & \leanid{O5Quat.signing_klpt_witness_norm_recovery} & Witness norm recovery over $\OO_{\mathrm{pk}}'$: $\nu_L\beta'=(\gamma\mu)\alpha_1 \implies \nrd_p(\beta')=N_J M_1 M_2$ & \texttt{[P,C,Q]} \\
+4 & \leanid{O5Quat.signing_klpt_conjugation_norm_exact} & Conjugation back $\OO_{\mathrm{pk}}'\to\OO_{\mathrm{pk}}$ via $\alpha_\tau$ preserves exact norm $\nrd_p(\beta_{\mathrm{resp}})=\nrd_p(\beta')$ & \texttt{[P,C,Q]} \\
+5 & \leanid{O5Quat.signing_klpt_full_norm_recovery} & End-to-end two-ideal $\OO_5$-\SigningKLPT{} composition: $\nrd_p(\beta_{\mathrm{resp}}) = N_J(M_1 M_2)$ & \texttt{[P,C,Q]} \\
+6 & \leanid{Mat2Int.phi_quad_and_rosati} & $\Phi = \begin{psmallmatrix}0&1\\1&-1\end{psmallmatrix}$ satisfies $\Phi^2+\Phi-I=0$ and Rosati symmetry $\Phi^T=\Phi$ & \texttt{none} \\
+7 & \leanid{Mat2Int.phi_commutes_diag} & $[\Phi, \diag(a,a)] = 0$ for all $a \in \Z$ & \texttt{[P,C,Q]} \\
+8 & \leanid{Mat2Int.phi_centralizer_iff} & Exact centralizer in $M_2$: $M\Phi = \Phi M \iff M = aI + b\Phi$ & \texttt{[P,C,Q]} \\
+9 & \leanid{Mat2Int.phi_span_automatically_isotropic} & Automatic alternating Weil isotropy $\omega((P,Q),\Phi(P,Q))=e(P,Q)+e(Q,P-Q)=0$ & \texttt{[P,Q]} \\
+10 & \leanid{SymplecticF4.f4_symplectic_collapse_5_kernels} & Disjoint partition of $E_0[2]^2\setminus\{0\}$ into $5$ $\Phi$-stable isotropic kernels ($3$ split $+ 2$ gluing) & \texttt{none} \\
+11 & \leanid{glued_curve_r5_exact_root} & Cleared-denominator identity $R_5(176/147;\; -7744/9261,\; 234256/194481) = 0$ & \texttt{none} \\
+12 & \leanid{p136_smooth_certificate} & \texttt{P136\_SMOOTH}: mod $4,5,9$, $2^{124}\mid(p+1)$, $0$-loop \texttt{cbrt} $3e=2m+1$, $-p^{-1}\equiv 1\pmod{2^{64}}$ & \texttt{none} \\
+13 & \leanid{p140_smooth_certificate} & \texttt{P140\_SMOOTH}: mod $4,5,9$, $2^{131}\mid(p+1)$, $0$-loop \texttt{cbrt} $3e=2m+1$, $2^{128}\mid(p+1)$ & \texttt{none} \\
+\midrule
+\multicolumn{4}{@{}l}{\textbf{Part II: \texttt{H5Kani4DMultiBlock.lean} (7 Theorems, 536 Lines --- $4\mathrm{D}$-Kani $\OO_5$-Qlapoti, $36$-Null Splitting, \& \texttt{P151\_C5})}} \\
+\midrule
+14 & \leanid{ZPhi.qlapoti_complete_square} & Exact $\OO_5$-Qlapoti completing-the-square identity $n_1 + n_2 = 2^e$ in $\OO_5 = \Z[\phi]$ & \texttt{[P,C,Q]} \\
+15 & \leanid{O5Quat.kani4d_connecting_norm_and_isotropy} & $\nu\theta = \alpha_2\overline{\alpha_1} \implies \nrd(\theta)=n_1 n_2 \wedge n_1^2+\nrd(\theta)=n_1\cdot 2^e$ over $B_p(\OO_5)$ & \texttt{[P,C,Q]} \\
+16 & \leanid{O5Quat.kani_matrix_product_and_kernel} & Non-commutative $2\times 2$ Kani identity $\widetilde{F}F = 2^e I_2$ and $F(n_1,\theta)^T = (2^e\varphi_1, 0)^T$ & \texttt{[P,C,Q]} \\
+17 & \leanid{O5Quat.multiblock_pullback_norm_invariance} & Qlapoti pullback cancellation: $N_{\mathrm{pref}}\cdot\text{shifted} = g\overline{\alpha_1} \implies \nrd(\text{shifted}) = n_1 N_{\mathrm{blk}} d$ & \texttt{[P,C,Q]} \\
+18 & \leanid{MultiBlock.chunk_norm_composition} & Exact multi-block norm composition $\prod_{r} 2^{b_r} = 2^{\sum_{r} b_r}$ & \texttt{[P]} \\
+19 & \leanid{ThetaSplitting.theta4d_product_splitting_dichotomy} & Exact $136$ even chars, $36$ vanishing nulls $Z$, and universal $12$-vs-$4$ splitting dichotomy & \texttt{[P,Q]} \\
+20 & \leanid{p151_c5_certificate} & \texttt{P151\_C5} $=5\cdot 2^{148}-1$: mod $4,5,8,9$, $v_2=148$, $0$-loop \texttt{cbrt}, $0$-mul Mont mod $2^{128}$ & \texttt{none} \\
+\midrule
+\multicolumn{4}{@{}l}{\textbf{Part III: \texttt{Humbert7Sign.lean} (17 Theorems, 583 Lines --- Two-Ideal $\OO_7^+$-\SigningKLPT{}, Bruhat $G_{\HH_7}$, \& \HumbertSevenSign{})}} \\
+\midrule
+21 & \leanid{O7.alpha_cubic} & $\alpha^3 + \alpha^2 - 2\alpha - 1 = 0$ in $\OO_7^+$ & \texttt{none} \\
+22 & \leanid{O7.norm_mul} & Cubic norm multiplicativity $\Norm_{F_7/\Q}(xy) = \Norm(x)\Norm(y)$ & \texttt{[P,C,Q]} \\
+23 & \leanid{O7.norm_eq_zero_iff} & Integral-domain descent $\Norm_{F_7/\Q}(x) = 0 \iff x = 0$ & \texttt{[P,C,Q]} \\
+24 & \leanid{O7.mul_left_cancel} & Left cancellation $c \neq 0 \wedge cx = cy \implies x = y$ in $\OO_7^+$ & \texttt{[P,C,Q]} \\
+25 & \leanid{O7.crt_coprime_divisibility} & Two-ideal $\OO_7^+$ CRT coprime divisibility ($\nu_\tau\mid\Delta \wedge \nu_L\mid\Delta \implies \nu_\tau\nu_L\mid\Delta$) & \texttt{[P,C,Q]} \\
+26 & \leanid{O7Quat.nrd_mul} & Euler $4$-square reduced-norm multiplicativity $\nrd_p(xy) = \nrd_p(x)\nrd_p(y)$ in $B_p/F_7$ & \texttt{[P,C,Q]} \\
+27 & \leanid{O7Quat.nrd_conj} & Conjugation norm invariance $\nrd_p(\bar{x}) = \nrd_p(x)$ in $B_p/F_7$ & \texttt{[P,C,Q]} \\
+28 & \leanid{O7Quat.nrd_scale} & Scalar norm scaling $\nrd_p(s\cdot q) = s^2 \nrd_p(q)$ in $B_p/F_7$ & \texttt{[P,C,Q]} \\
+29 & \leanid{O7Quat.signing_klpt_crt_sa_norm} & Double-modulus $\OO_7^+$ CRT Strong Approximation norm certificate mod $N = \nu_\tau\nu_L$ & \texttt{[P,C,Q]} \\
+30 & \leanid{O7Quat.signing_klpt_witness_norm_recovery} & Two-ideal $\OO_7^+$ witness norm recovery over $\OO_{\mathrm{pk}}'$: $\nrd_p(\beta') = N_J(M_1 M_2)$ & \texttt{[P,C,Q]} \\
+31 & \leanid{O7Quat.signing_klpt_conjugation_norm_exact} & Conjugation-back norm invariance $\OO_{\mathrm{pk}}'\to\OO_{\mathrm{pk}}$: $\nrd_p(\beta_{\mathrm{resp}}) = \nrd_p(\beta')$ & \texttt{[P,C,Q]} \\
+32 & \leanid{O7Quat.signing_klpt_full_norm_recovery} & End-to-end two-ideal Cubic \SigningKLPT{} composition: $\nrd_p(\beta_{\mathrm{resp}})=N_J(M_1 M_2)$ & \texttt{[P,C,Q]} \\
+33 & \leanid{Dual3b.h8_and_S_involution} & Exact $H_8^2 = 8I_8$ and $S^2 = (P_G H_8)^2 = 8I_8$ involution on $\PP^7$ & \texttt{[P]} \\
+34 & \leanid{Dual3b.bruhat_group_orders_and_soundness} & $1+2^3=9$, $|G_{\mathrm{RM}}|=32{,}256<2^{15}$, $|G_{\HH_7}|=96{,}768<2^{17}$, $96768\cdot 2^{130}<2^{147}$, $3\cdot 43>128$ & \texttt{none} \\
+35 & \leanid{Dual3b.humbert7sign_88bit_and_130bit_byte_sizes} & All $16$ exact byte sizes for $88\mathrm{b}$ \& $130\mathrm{b}$ across \texttt{Dual-3b-Fast} \& \texttt{Dual-3b-Canon} & \texttt{none} \\
+36 & \leanid{GenusInvariance.scaling_equality_and_bounds} & $3\cdot 88 = 2\cdot 132 = 1\cdot 264 \ge 256$, $3\cdot 130 \ge 384$, $3\cdot 431 = 1293 < 2\cdot 660 = 1320$ & \texttt{none} \\
+37 & \leanid{Primes.p83_p88_p130_h7_certified} & $83 \equiv p_{88} \equiv p_{130} \equiv 27 \pmod{28}$ + explicit $s_7^2 \equiv 7\pmod p$ seed witnesses & \texttt{none} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\FloatBarrier
+% ============================================================================
+% SECTION 8: HONEST BOUNDARIES, OPEN PROBLEMS, AND CONCLUSION
+% ============================================================================
+\section{Engineering Roadmap, Open Problems, and Conclusion}
+\label{sec:conclusion}
+
+We record the concrete remaining engineering and cryptanalytic milestones transparently:
+\begin{enumerate}[leftmargin=1.6em]
+  \item \textbf{Full Rust Port of the $151$-Bit $4\mathrm{D}$-Kani Signer and \HumbertSign{}\textsf{-2D}:} While our $151$-bit zero-pad Ferrari verifier ($28.17$--$29.65\,\mathrm{ms}$) and $148$-step $4\mathrm{D}$ theta kernel ($6.85$--$7.20\,\mathrm{ms}$) already execute in zero-dependency Rust, porting the Python signer (\SigningKLPT{}, $\OO_5$-Qlapoti, gluing, and \IsoToIdeal{}) to Rust is pure systems engineering projected to bring total $6$-block signing time into the $\sim 150$--$250\,\mathrm{ms}$ range on Apple M4~Pro. Moreover, because our $4\mathrm{D}$-Kani engine already evaluates arbitrary prime-norm $\OO_5$-ideals in a single call, adopting a single-step \textsf{SQIsign2D-West}-style response~\cite{SQIsign2DWest} (\HumbertSign{}\textsf{-2D}) would bypass $6$-block \SigningKLPT{} completely and cut signing time by $\sim 6\times$ (trading $1\mathrm{D}$ Ferrari verification for $4\mathrm{D}$ theta verification). Scaling \code{P151_C5} to a $256$-bit NIST Level~1 prime requires only one extra $64$-bit limb (\code{[u64; 4]}).
+  \item \textbf{$3\mathrm{D}$-Kani $\OO_7^+$-\IdealToIso{} and $3$-Coordinate Public-Key Compression for \HumbertSevenSign{}:} Eliminating \code{fs_xor_pad} at $88$-bit and $130$-bit cryptographic scale for \HumbertSevenSign{} requires a dimension-$3$ (or $6$) Kani evaluation of short $\OO_7^+$-ideals into $\PP^7(\F_{p^2})$, which would also compress response length from $e_2 \approx 431$ down toward the $175$-step Kani bound ($87\,\mathrm{B}$ sig, $7.87\,\mathrm{ms}$ Verify). In parallel, exploiting Jacobian rank~$4$ of $\{F_1,\dots,F_4\}$ ($\dim\HH_7=3$) to decompress $u_{\mathrm{pk}} \in \PP^7$ from $3$ moduli coordinates shrinks $\mathsf{pk}$ from $154\,\mathrm{B}$ to $66\,\mathrm{B}$ at $88$ bits (and $238\,\mathrm{B}$ to $102\,\mathrm{B}$ at $130$ bits).
+  \item \textbf{Independent Higher-Dimensional Cryptanalysis:} Thorough third-party cryptanalysis of the quaternion and Hilbert-modular endomorphism-ring problems over $F_5 = \Q(\sqrt{5})$ and $F_7 = \Q(2\cos(2\pi/7))$ remains essential prior to any standardized security claims.
+\end{enumerate}
+
+\paragraph{Conclusion.}
+This paper advances higher-dimensional RM isogeny signatures from theoretical constructions to concrete, verified cryptographic implementations. On the genus-$2$ Humbert surface $\HH_5$, uniting two-ideal $\OO_5$-\SigningKLPT{}, closed-form $\OO_5$-linear gluing $\Psi_{\mathrm{glue}}$, and $4\mathrm{D}$-Kani $\OO_5$-Qlapoti on $\textnormal{\texttt{P151\_C5}} = 5\cdot 2^{148}-1$ delivers the first cryptographic-scale $151$-bit zero-\texttt{fs\_xor\_pad} \HumbertSign{} signatures ($273\,\mathrm{B}$ total wire footprint, $0$ field elements, verified bit-exact by the unmodified Rust verifier in $28.17$--$29.65\,\mathrm{ms}$). On the genus-$3$ Hilbert modular threefold $\HH_7 \subset \PP^7$, two-ideal Cubic $\OO_7^+$-\SigningKLPT{} ($40/40$ runs), the exact $96{,}768$-element Bruhat decomposition of $G_{\HH_7}$, and the $\Sp_6(\Z)$-invariant $\theta_e^8$ digest establish the first end-to-end \HumbertSevenSign{} prototype ($127.0\,\mu\mathrm{s}$ zero-pad Rust Verify at $p=83$; $7.87$--$15.43\,\mathrm{ms}$ at $88\mathrm{b}$ and $17.08$--$33.99\,\mathrm{ms}$ at $130\mathrm{b}$). All $37$ core algebraic, Kani, theta-splitting, Bruhat, and prime-certificate theorems are machine-checked in standalone zero-Mathlib Lean~4.36.
+
+% ============================================================================
+% BIBLIOGRAPHY
+% ============================================================================
+\begin{thebibliography}{99}\small\setlength{\itemsep}{2.2pt}
+
+\bibitem{SQIsign2DWest}
+A.~Basso, P.~Dartois, L.~De~Feo, A.~Leroux, L.~Maino, G.~Pope, D.~Robert, and B.~Wesolowski,
+\emph{SQIsign2D-West: The fast, the small, and the safer},
+in \emph{ASIACRYPT 2024}, LNCS 15487, Springer, 2024 (IACR ePrint 2024/760).
+
+\bibitem{SQIsignR2}
+M.~Chavez-Saab, M.~Corte-Real Santos, P.~Dartois, L.~De~Feo, J.~Eriksen, A.~Leroux, P.~Longa, M.~Meyer, L.~Panny, S.~Patranabis, C.~Petit, G.~Pope, D.~Robert, F.~Rodr\'iguez-Henr\'iquez, K.~Ryan, and B.~Wesolowski,
+\emph{SQIsign: Algorithm Specifications and Supporting Documentation (NIST PQC Additional Signatures Round~2)},
+2025.
+
+\bibitem{RMKLPT26}
+M.~Chen, T.~Decru, P.~Kutas, M.~Montessinos, S.~A.~Spindler, and N.~Swanson,
+\emph{RM-KLPT: Algebraic pathfinding for superspecial abelian surfaces with maximal real multiplication},
+IACR Cryptology ePrint Archive, Paper 2026/2427, October 2026.
+
+\bibitem{Qlapoti}
+G.~Corte-Real Santos, J.~Eriksen, M.~Meyer, and K.~Ryan,
+\emph{Qlapoti: A faster algorithm for quaternion ideal to isogeny translation},
+IACR Cryptology ePrint Archive, 2025.
+
+\bibitem{DMPR24}
+P.~Dartois, L.~Maino, G.~Pope, and D.~Robert,
+\emph{An algorithmic approach to $(2,2)$-isogenies in the theta model and applications to isogeny-based cryptography},
+in \emph{ASIACRYPT 2024}, Springer, 2024 (IACR ePrint 2023/1747).
+
+\bibitem{deWeger87}
+B.~M.~M.~de~Weger,
+\emph{Solving exponential Diophantine equations using lattice basis reduction algorithms},
+J.\ Number Theory \textbf{26} (1987), no.~3, 325--367.
+
+\bibitem{Igusa72}
+J.-i.~Igusa,
+\emph{Theta Functions},
+Die Grundlehren der mathematischen Wissenschaften, vol.~194, Springer-Verlag, Berlin--New York, 1972.
+
+\bibitem{Kani97}
+E.~Kani,
+\emph{The number of curves of genus two with elliptic differentials},
+J.\ Reine Angew.\ Math.\ (Crelle's Journal) \textbf{485} (1997), 93--122.
+
+\bibitem{KLPT14}
+D.~Kohel, K.~Lauter, C.~Petit, and J.-P.~Tignol,
+\emph{On the quaternion $\ell$-isogeny path problem},
+LMS J.\ Comput.\ Math.\ \textbf{17} (2014), Special Issue~A (ANTS~XI), 418--432.
+
+\bibitem{FIPS204}
+National Institute of Standards and Technology (NIST),
+\emph{Module-Lattice-Based Digital Signature Standard (ML-DSA)},
+FIPS PUB 204, August 2024.
+
+\bibitem{FIPS205}
+National Institute of Standards and Technology (NIST),
+\emph{Stateless Hash-Based Digital Signature Standard (SLH-DSA)},
+FIPS PUB 205, August 2024.
+
+\bibitem{Humbert254}
+T.~Timoshkin,
+\emph{From elliptic power-residue autocorrelations to verified classical \& post-quantum real-multiplication cryptography, higher-genus moduli, and algebraic DLP barriers},
+IACR Cryptology ePrint Archive submission \texttt{xxxx/114045}, 2026; artifact at \url{https://github.com/ANODs/humbert254}.
+
+\bibitem{HumbertSign}
+T.~Timoshkin,
+\emph{HumbertSign: Post-quantum signatures, closed-form Kummer pushforward, totally-positive split-prime isogenies, and verified $\OO_5$-KLPT arithmetic on the Humbert surface $\HH_5$},
+Standalone Preprint (Paper~2), December 2026; \url{https://github.com/ANODs/humbert254}.
+
+\bibitem{Genus3H7}
+T.~Timoshkin,
+\emph{Nine-regular cubic real-multiplication $(2,2,2)$-isogenies on genus-$3$ smooth plane quartics and the Hilbert modular threefold $\HH_7$},
+Standalone Preprint (Paper~3), December 2026; \url{https://github.com/ANODs/humbert254}.
+
+\bibitem{H7Deg10CubicKLPT}
+T.~Timoshkin,
+\emph{Explicit degree-$10$ defining equations of the genus-$3$ Hilbert modular threefold $\HH_7 \subset \PP^7$, cryptographic-scale cubic $\OO_7^+$-KLPT, and H1~2027 hybrid post-quantum signatures},
+Standalone Preprint (Paper~4), December 2026; \url{https://github.com/ANODs/humbert254}.
+
+\bibitem{Vigneras80}
+M.-F.~Vign\'eras,
+\emph{Arithm\'etique des alg\`ebres de quaternions},
+Lecture Notes in Mathematics, vol.~800, Springer-Verlag, Berlin--New York, 1980.
+
+\end{thebibliography}
+
+\end{document}

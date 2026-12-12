@@ -1,0 +1,39 @@
+{
+  "prime": "P151_C5 = 5 * 2^148 - 1",
+  "bits": 151,
+  "pk_bytes": 76,
+  "xpub_bytes": 108,
+  "humbert_hd": {
+    "children_verified": 3,
+    "child_norms_e": [
+      208,
+      208,
+      208
+    ],
+    "child0_sig_bytes": 214,
+    "child0_e_ver": 80,
+    "child0_sign_py_ms": 30681.73,
+    "child0_verify_py_ms": 2100.91,
+    "forgeries_rejected": "3/3"
+  },
+  "humbert_vrf": {
+    "slot0_beta_hex": "4734d4a88c5c035ee38c4556f58715500fe96d4cc2ecf85cd4a54a8547486469",
+    "slot0_proof_bytes": 214,
+    "slot0_e_ver": 80,
+    "slot1_beta_hex": "4ec070da30d155f94d452912c665907c934c16cd55d76ab4cf4c5ff18fbce669",
+    "slot1_proof_bytes": 214,
+    "slot1_e_ver": 80,
+    "deterministic_bit_exact": true,
+    "forgeries_rejected": "3/3"
+  },
+  "humbert_threshold_2of3": {
+    "quorums_verified": [
+      "{1,2}",
+      "{1,3}",
+      "{2,3}"
+    ],
+    "quorum23_sig_bytes": 214,
+    "quorum23_e_ver": 80,
+    "quorum23_verify_py_ms": 1456.52
+  }
+}

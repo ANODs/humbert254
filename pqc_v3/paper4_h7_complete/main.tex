@@ -1,0 +1,1081 @@
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[a4paper,left=2.15cm,right=2.15cm,top=2.15cm,bottom=2.25cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{placeins}
+\usepackage[dvipsnames,table]{xcolor}
+\usepackage{enumitem}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage[font=small,labelfont=bf,labelsep=period]{caption}
+\usepackage[colorlinks=true,linkcolor=NavyBlue,citecolor=TealBlue,urlcolor=NavyBlue]{hyperref}
+\usepackage[capitalise,noabbrev]{cleveref}
+
+\definecolor{AccentNavy}{HTML}{1B365D}
+\definecolor{AccentTeal}{HTML}{0F766E}
+\definecolor{RuleGray}{HTML}{CBD5E1}
+\definecolor{RowTint}{HTML}{F8FAFC}
+
+% Section header styling (IACR / ANTS / LNCS inspired)
+\titleformat{\section}{\large\bfseries\color{AccentNavy}}{\thesection}{0.75em}{}
+\titleformat{\subsection}{\normalsize\bfseries\color{AccentNavy}}{\thesubsection}{0.65em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries}{\thesubsubsection}{0.6em}{}
+
+% Running headers & footers
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\color{gray}Explicit Degree-$10$ Equations of $\mathcal{H}_7 \subset \mathbb{P}^7$, Cubic $\mathcal{O}_7^+$-KLPT, \& Hybrid PQC}
+\fancyhead[R]{\footnotesize\color{gray}T.~Timoshkin}
+\fancyfoot[C]{\footnotesize\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{RuleGray}\leaders\hrule height \headrulewidth\hfill}}
+\setlength{\headheight}{22pt}
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \fancyfoot[C]{\footnotesize\thepage}%
+  \renewcommand{\headrulewidth}{0pt}%
+  \renewcommand{\headrule}{}%
+}
+
+% Theorem environments
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{problem}[theorem]{Open Problem}
+
+% Mathematical macros
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\PP}{\mathbb{P}}
+\newcommand{\OO}{\mathcal{O}}
+\newcommand{\HH}{\mathcal{H}}
+\newcommand{\Acal}{\mathcal{A}}
+\newcommand{\fH}{\mathfrak{H}}
+\newcommand{\frakp}{\mathfrak{p}}
+\newcommand{\frakP}{\mathfrak{P}}
+\newcommand{\End}{\operatorname{End}}
+\newcommand{\Aut}{\operatorname{Aut}}
+\newcommand{\Gal}{\operatorname{Gal}}
+\newcommand{\Tr}{\operatorname{Tr}}
+\newcommand{\Trd}{\operatorname{Trd}}
+\newcommand{\Norm}{\operatorname{N}}
+\newcommand{\nrd}{\operatorname{nrd}}
+\newcommand{\Sp}{\operatorname{Sp}}
+\newcommand{\SL}{\operatorname{SL}}
+\newcommand{\GL}{\operatorname{GL}}
+\newcommand{\PGL}{\operatorname{PGL}}
+\newcommand{\Sym}{\operatorname{Sym}}
+\newcommand{\disc}{\operatorname{disc}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\pop}{\operatorname{pop}}
+\newcommand{\SHAKE}{\textnormal{\texttt{SHAKE256}}}
+\newcommand{\HumbertSign}{\textsf{HumbertSign}}
+\newcommand{\HumbertSevenSign}{\textsf{Humbert7Sign}}
+\newcommand{\MLDSA}{\textsf{ML-DSA-44}}
+\newcommand{\SLHDSA}{\textsf{SLH-DSA-128s}}
+\newcommand{\SQIsign}{\textsf{SQIsign-NIST-R2}}
+
+% Compact line-breakable monospace for filenames and Lean identifiers
+\DeclareUrlCommand\leanid{\def\UrlFont{\footnotesize\ttfamily}}
+\DeclareUrlCommand\code{\def\UrlFont{\small\ttfamily}}
+
+\allowdisplaybreaks
+\emergencystretch=1.6em
+\setlist[itemize]{itemsep=2pt,topsep=4pt}
+\setlist[enumerate]{itemsep=2pt,topsep=4pt}
+
+\begin{document}
+\thispagestyle{plain}
+
+% ============================================================================
+% TITLE BLOCK
+% ============================================================================
+\begin{center}
+  {\Large\bfseries\color{AccentNavy}
+    Explicit Degree-$10$ Defining Equations of the Genus-$3$\\[3pt]
+    Hilbert Modular Threefold $\HH_7 \subset \PP^7$, Cryptographic-Scale\\[3pt]
+    Cubic $\OO_7^+$-KLPT, and H1~2027 Hybrid Post-Quantum Signatures\par}
+  \vspace{11pt}
+  {\large\bfseries Timofei Timoshkin}\\[3pt]
+  {\small Independent Researcher \quad$\cdot$\quad \href{mailto:timoshkin.timofey@gmail.com}{\texttt{timoshkin.timofey@gmail.com}}}\\[3pt]
+  {\small
+    \textbf{Public Artifact:} \url{https://github.com/ANODs/humbert254}
+    \quad$\cdot$\quad
+    \textbf{Interactive Lab:} \url{https://anods.github.io/humbert254/}
+  }\\[3pt]
+  {\small December 2026}
+\end{center}
+
+\vspace{4pt}
+\noindent\rule{\textwidth}{0.6pt}
+
+% ============================================================================
+% ABSTRACT
+% ============================================================================
+\begin{abstract}
+\noindent
+We resolve both open problems posed in our foundational study of $9$-regular cubic real-multiplication (RM) $(2,2,2)$-isogenies on the genus-$3$ Hilbert modular threefold $\HH_7$ ($\OO_7^+ = \Z[2\cos(2\pi/7)]$, $\alpha^3+\alpha^2-2\alpha-1=0$), and integrate the resulting algebraic and cryptanalytic breakthroughs into a concrete post-quantum hybrid signature roadmap:
+\begin{enumerate}[leftmargin=1.55em,itemsep=2pt,topsep=3pt]
+  \item \textbf{Minimal-Degree ($d=10$) Defining Ideal of $\HH_7 \subset \PP^7$ and $O(1)$ WHT-$16$ Isogeny Engine.}
+  We determine the finite projective symmetry group $G_{\HH_7} = \langle U_\alpha, U_{\mathrm{gal}}, T_b, S \rangle \subset \PGL_8(\C)$ acting on the $8$ level-$(2,4)$ theta-nulls $u_a(\tau) = \theta\left[\begin{smallmatrix}a/2\\0\end{smallmatrix}\right](0,2\tau)$ ($a \in \F_2^3$), whose diagonal translation subgroup $T \cong (\Z/4\Z)^3$ decomposes $\C[u_0,\dots,u_7]_d$ into $64$ independent weight spaces collapsing to $6$ orbits under $F_{21} = C_7 \rtimes C_3$. Exhaustive weight-space elimination proves that $I(\HH_7)$ has \emph{zero} relations for $1 \le d \le 9$ and exact dimension $72$ at \textbf{minimal degree $d=10$}---strictly lower than Coble's degree $16$ for $\Acal_3$. Remarkably, the entire degree-$10$ ideal is defined over $\Z$ by the $G_{\HH_7}$-orbit of a single irreducible $49$-term $C_7$-invariant polynomial $P_0(u)$ with coefficients strictly in $\{+1, +2, -2, +6\}$ and its $C_3$-conjugates $P_1, P_2$. Just four integer equations $\{F_1, F_2, F_3, F_4\} = \{P_0-P_1,\, P_1-P_2,\, (P_0-P_1)\circ S,\, (P_1-P_2)\circ S\}$ vanish to $3.19\times 10^{-59}$ across unseen points of $\HH_7$, attain full Jacobian rank $4$ ($\dim \HH_7 = 7-4 = 3$), and separate all $9/9$ $\phi_7$-stable $(2,2,2)$-neighbors ($\le 2.18\times 10^{-14}$) from all $126/126$ non-$\phi_7$ neighbors ($\ge 0.642$), a $3\times 10^{13}\times$ gap. Quotienting by linear sign symmetries $T_{2d}$ leaves $16$ sign patterns resolved simultaneously in zero extra multiplications via one $16$-point Walsh--Hadamard transform (WHT-$16$). Using the rational Humbert diagonal curve $\gamma(t) = [1,t,t^2,t,t^2,t^3,t^2,t]$ and deterministic superspecial seed $t_{\sqrt{-7}} = \frac{3-\sqrt{7}}{2}(1+i)$ for $p \equiv 27\pmod{28}$, our zero-dependency Rust engine (\code{h7_isogeny_rs}) executes $3$-bit/step walks on Apple M4~Pro in \textbf{25.70\,$\mu$s/step} (\textbf{2.210\,ms} for $258$-bit Grover-$128$) and \textbf{44.07\,$\mu$s/step} (\textbf{5.641\,ms} for $384$-bit Tani-$128$), bit-exact with Python.
+
+  \item \textbf{Cryptographic-Scale Cubic $\OO_7^+$-KLPT, Cryptanalysis of $\HH_7$-CGL, and Genus-Invariance.}
+  Over $K_6 = F_7(i)$ we prove $h(\OO_7^+[i]) = 1$, a \emph{Zero-Unit-Obstruction Theorem} $(\OO_7^+)^* = (\OO_7^*)^2$, and the exact Voronoi deep hole $R_3^2 = 53/28$ of $\sigma(\OO_7^+) \subset \R^3$; augmenting $\ell_2$-Voronoi CVP with a $1$-hop facet check and $6\mathrm{D}$ LLL fallback yields $130/130$ verified $\OO_7^+[i]$-Cornacchia solves ($0.245$--$0.388\,\mathrm{ms}$). We implement the first cryptographic-scale Cubic $\OO_7^+$-KLPT solver in $B_p = (-1,-p/F_7)$ uniformly for split and inert primes ($p\equiv 3\pmod 4$), passing $70/70$ algebraically certified runs across small, $88$-bit ($132$--$135\,\mathrm{ms}$ Python, $e_2 = 3.35\text{--}3.36\log_2 p$), and $130$-bit ($357$--$385\,\mathrm{ms}$, $e_2 = 3.24\text{--}3.25\log_2 p$) primes in both $2^{e_2}$ and coprime $\pi_7^{e_7}$ modes. This \textbf{breaks known-$\End$ $\HH_7$-CGL hashing} while proving the \emph{Genus-Invariance Law} $g\cdot e_2 \approx 3\log_2|V|$ and yielding concrete cross-track \HumbertSevenSign{} profiles ($130\,\mathrm{B}$ sig / $196\,\mathrm{B}$ $\mathrm{pk}+\mathrm{sig}$ / projected $\sim 10.0$--$12.8\,\mathrm{ms}$ Verify at $88$-bit Grover-$128$).
+
+  \item \textbf{H1~2027 Strong-Nesting Hybrid Profile (\MLDSA{} $+$ \HumbertSign{}) and 34 Lean~4.36 Theorems.}
+  For near-term cross-family post-quantum agility, we specify and verify a non-separable Strong-Nesting combiner binding FIPS~204 \MLDSA{} with genus-$2$ \HumbertSign{} ($\HH_5$): $9/9$ forgery, stripping, PK-substitution, and swap attacks are rejected ($17.5\,\mu\mathrm{s}$ framing), adding only \textbf{$+4.2\%$ to $+9.4\%$} wire overhead versus $+211.5\%$ for \SLHDSA{} and $+468.3\%$ for unstructured-LWE fallbacks. All \textbf{34 core algebraic, theta-locus, WHT-$16$, Voronoi, Cornacchia, and quaternion theorems} are formally verified in standalone zero-Mathlib Lean~4.36 (\code{H7Level2ThetaLocus.lean} + \code{O7CubicKLPT.lean}, $1{,}304$ lines, $0$ \texttt{sorry}, $0$ \texttt{native\_decide}, $0$ warnings, strictly standard axioms).
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Keywords:} Hilbert modular threefold $\HH_7$, level-$(2,4)$ theta-nulls, degree-$10$ defining ideal, $(2,2,2)$-isogenies, Walsh--Hadamard sign solver, Cubic $\OO_7^+$-KLPT, Voronoi covering radius, post-quantum hybrid signatures, Lean~4 formal verification.
+\end{abstract}
+\noindent\rule{\textwidth}{0.6pt}
+
+\vspace{4pt}
+
+% ============================================================================
+% SECTION 1: INTRODUCTION
+% ============================================================================
+\section{Introduction}
+\label{sec:intro}
+
+Higher-dimensional real-multiplication (RM) isogeny graphs sit at a remarkable intersection of explicit arithmetic geometry, analytic theta functions, quaternion arithmetic over totally real fields, and compact post-quantum cryptography (PQC). In our previous work~\cite{Genus3H7} (Paper~3 of this series, extending the genus-$2$/$3$ elliptic--Dickson constructions of~\cite{Humbert254} and the genus-$2$ signature architecture \HumbertSign{} on $\HH_5$~\cite{HumbertSign}), we established the symplectic, moduli-theoretic, and superspecial foundations of the $9$-regular $(2,2,2)$-isogeny graph on the genus-$3$ Hilbert modular threefold $\HH_7 \subset \Acal_3$ parametrizing principally polarized abelian threefolds with cubic real multiplication by
+\[
+  \OO_7^+ = \Z[\alpha], \qquad \alpha = 2\cos(2\pi/7), \qquad \alpha^3 + \alpha^2 - 2\alpha - 1 = 0.
+\]
+Because $2$ is inert in $\OO_7^+$ with $\OO_7^+/2\OO_7^+ \cong \F_8$, the $135$ maximal isotropic $(2,2,2)$-subgroups of $J[2] \cong \F_2^6$ collapse canonically to exact $|\PP^1(\F_8)| = 9$ $\phi_7$-stable kernels ($3.00$ bits per non-backtracking step), while the Eichler--Shimizu--Vign\'eras mass $|V(\HH_7^{\mathrm{ssp}})| \sim p^3/84$ shrinks the base prime bit-length by a factor of $\approx 3\times$ relative to genus~$1$ ($88$-bit $p$ for Grover-$128$, $130$-bit $p$ for Tani-$128$).
+
+However, Paper~3~\cite{Genus3H7} also proved via a $60$-digit global Sylvester resultant that all $9/9$ $\phi_7$-stable $(2,2,2)$-isogenies immediately exit the $2\mathrm{D}$ elliptic--Dickson smooth plane quartic slice $\{Q_{E,T}\}$ into the full $3$-dimensional threefold $\HH_7$, leaving two decisive open problems:
+\begin{itemize}[leftmargin=1.6em]
+  \item \textbf{Open Problem 1 (Explicit Algebraic Equations of $\HH_7 \subset \PP^7$ and Fast Online Walks):} Determine the explicit minimal-degree algebraic equations cutting out the $3$-dimensional level-$(2,4)$ theta locus $\HH_7 \subset \PP^7$, enabling exact $9$-vs-$126$ discrimination and a fast online $3$-bit/step $(2,2,2)$-isogeny walk directly over $\F_{p^2}$ without complex period matrices.
+  \item \textbf{Open Problem 2 (Cubic-Field Quaternion Cryptanalysis over $F_7$):} Following the October~2026 \textsf{RM-KLPT} breakthrough for real \emph{quadratic} fields by Chen, Decru, Kutas, Montessinos, Spindler, and Swanson~\cite{RMKLPT26}, determine whether KLPT-style algebraic pathfinding extends to the \emph{cubic} totally definite quaternion algebra $B_p = (-1,-p/F_7)$---and whether it breaks known-endomorphism-ring $\HH_7$-CGL hashing and/or unlocks native genus-$3$ cubic-RM signatures (\HumbertSevenSign{}).
+\end{itemize}
+Simultaneously, late-2026 post-quantum crypto-agility guidance has highlighted the practical urgency of deploying \emph{cross-family hybrid signatures} combining standardized Module-LWE/SIS signatures (FIPS~204 \MLDSA{}~\cite{FIPS204}) with an algebraically independent, compact second post-quantum family---without incurring the $+211\%$ to $+468\%$ wire-size explosion of hash-based (\SLHDSA{}~\cite{FIPS205}) or unstructured-LWE fallbacks.
+
+\subsection{Summary of Main Contributions}
+This paper resolves both open problems completely and delivers the accompanying H1~2027 hybrid specification, backed by machine-checked standalone Lean~4.36 proofs:
+\begin{enumerate}[leftmargin=1.6em]
+  \item \textbf{Exact Degree-$10$ Equations of $\HH_7 \subset \PP^7$ (\cref{sec:symmetries,sec:deg10}):}
+  By decomposing $\C[u_0,\dots,u_7]_d$ under the $64$-element diagonal translation group $T \cong (\Z/4\Z)^3$ and Frobenius group $F_{21} = C_7 \rtimes C_3 \subset G_{\HH_7}$, we rule out all relations of degree $1 \le d \le 9$ and discover the complete $72$-dimensional degree-$10$ ideal $I_{10}(\HH_7)$ (strictly lower than Coble's classical degree-$16$ quartic-in-quartics hypersurface for $\Acal_3$~\cite{Coble29,Igusa72}). The entire ideal is generated over $\Z$ by the $G_{\HH_7}$-orbit of a single irreducible $49$-term polynomial $P_0(u)$ with coefficients in $\{+1, \pm 2, +6\}$. Four integer equations $\{F_1, F_2, F_3, F_4\}$ vanish to $3.19\times 10^{-59}$ on $\HH_7$, have exact Jacobian rank $4$ ($\dim = 7-4 = 3$), and cleanly separate all $9/9$ $\phi_7$-stable neighbors ($\le 2.18\times 10^{-14}$) from all $126/126$ non-$\phi_7$ neighbors ($\ge 0.642$).
+
+  \item \textbf{$O(1)$ WHT-$16$ Isogeny Engine, Rational Diagonal Seed, and Rust Benchmarks (\cref{sec:wht16-rust}):}
+  Using the universal convolution $(H_8((H_8\tilde{u})^2))_a = 8\sum_c \tilde{u}_c \tilde{u}_{c\oplus a}$ and quotienting by linear sign symmetries $T_{2d} \subset G_{\HH_7}$, we reduce sign selection from $128$ to $16$ masks and prove that one $16$-point Walsh--Hadamard transform resolves the unique valid codomain in zero extra multiplications. We prove that the Humbert diagonal $\{E_{z_0}^3\} \subset \HH_7$ is the rational cubic curve $\gamma(t) = [1,t,t^2,t,t^2,t^3,t^2,t]$ (vanishing identically on $F_1,\dots,F_4$ over every commutative ring $R$), with deterministic superspecial seed $t_{\sqrt{-7}} = \frac{3-\sqrt{7}}{2}(1+i)$ for every $p \equiv 27\pmod{28}$. Our zero-dependency Rust crate \code{h7_isogeny_rs} runs single-core on Apple M4~Pro at \textbf{25.70\,$\mu$s/step} (\textbf{2.210\,ms} total, $8.57\,\mu\mathrm{s/bit}$) at $88$-bit Grover-$128$ and \textbf{44.07\,$\mu$s/step} (\textbf{5.641\,ms} total, $14.69\,\mu\mathrm{s/bit}$) at $130$-bit Tani-$128$ (run-to-run verification range $25.7$--$33.2\,\mu\mathrm{s/step}$ and $43.4$--$44.1\,\mu\mathrm{s/step}$), verified bit-for-bit against Python.
+
+  \item \textbf{Number-Theoretic Foundations of $\OO_7^+[i]$ and Cryptographic Cubic $\OO_7^+$-KLPT (\cref{sec:o7i-foundations,sec:cubic-klpt}):}
+  We prove $h(\OO_7^+[i]) = 1$, the Zero-Unit-Obstruction Theorem $(\OO_7^+)^* = (\OO_7^*)^2$, and the exact Voronoi deep hole $R_3^2 = 53/28$ of $\sigma(\OO_7^+)$. We document honestly why pure $\ell_2$-Voronoi CVP has AM-GM bound $(53/42)^3 \approx 2.009 > 1$ ($0.12\%$ failure) and prove how a $1$-hop Voronoi facet check ($0/10{,}000$ failures, $\max N = 0.9847 < 1$) backed by a $6\mathrm{D}$ LLL fallback solves $130/130$ Cornacchia instances in $0.082$--$0.388\,\mathrm{ms}$. Our Cubic $\OO_7^+$-KLPT engine passes $70/70$ certified runs across split and inert $88$-bit ($132$--$135\,\mathrm{ms}$ Python, $e_2 = 3.35\text{--}3.36\log_2 p$) and $130$-bit ($357$--$385\,\mathrm{ms}$, $e_2 = 3.24\text{--}3.25\log_2 p$) primes in both $2^{e_2}$ and coprime $\pi_7^{e_7}$ modes. This definitively \textbf{breaks known-$\End$ $\HH_7$-CGL hashing} while proving the \emph{Genus-Invariance Law} $g\cdot e_2 \approx 3\log_2|V|$ and quantifying cross-track \HumbertSevenSign{} sizing.
+
+  \item \textbf{H1~2027 Strong-Nesting Hybrid Profile (\cref{sec:hybrid}) and 34 Audited Lean~4.36 Theorems (\cref{sec:lean}):}
+  We specify and test \code{HybridSign-v1} (\MLDSA{} $+$ \HumbertSign{}), achieving $9/9$ attack rejection at $+4.2\%$ to $+9.4\%$ wire overhead, and formally certify all $34$ core algebraic theorems in two standalone zero-Mathlib Lean~4.36 files (\code{H7Level2ThetaLocus.lean} and \code{O7CubicKLPT.lean}).
+\end{enumerate}
+
+\paragraph{Integrity Note on Directly Measured Benchmarks vs.\ Cross-Track Projections.}
+Throughout this manuscript we strictly separate \emph{directly measured} timings---the single-core Apple M4~Pro Rust $(2,2,2)$-walk benchmarks of \code{h7_isogeny_rs} (\cref{sec:wht16-rust}), the pure-Python $\OO_7^+[i]$-Cornacchia and Cubic $\OO_7^+$-KLPT timings (\cref{sec:o7i-foundations,sec:cubic-klpt}), the \code{HybridSign-v1} framing timings (\cref{sec:hybrid}), and the directly measured \HumbertSign{} Rust verifier timings from~\cite{HumbertSign}---from \emph{cross-track projections} for \HumbertSevenSign{} Verify (computed by multiplying the verified Cubic-KLPT response length $e_2 + 2L_{\mathrm{ch}}$ from \cref{sec:cubic-klpt} by the measured WHT-$16$ Rust step latency from \cref{sec:wht16-rust}, explicitly marked as projections in \cref{tab:h7sign-sizing} and \cref{fig:fig1}(b)).
+
+% ============================================================================
+% SECTION 2: PRELIMINARIES
+% ============================================================================
+\section{Preliminaries: \texorpdfstring{$\OO_7^+$}{O7+}, Hilbert Embedding, and Level-\texorpdfstring{$(2,4)$}{(2,4)} Theta-Nulls}
+\label{sec:prelims}
+
+Let $F_7 = \Q(\alpha)$ be the maximal totally real subfield of $\Q(\zeta_7)$, where $\alpha = \zeta_7 + \zeta_7^{-1} = 2\cos(2\pi/7)$ satisfies $f(\alpha) = \alpha^3 + \alpha^2 - 2\alpha - 1 = 0$. Its ring of integers is $\OO_7^+ = \Z[\alpha]$ of discriminant $\disc(\OO_7^+) = 49$ and narrow class number $h^+(F_7) = 1$~\cite{vdG88,Genus3H7}. The three real embeddings $\sigma_k : F_7 \hookrightarrow \R$ ($k = 1,2,3$) send $\alpha$ to
+\begin{align*}
+  \alpha_1 &= 2\cos\!\left(\tfrac{2\pi}{7}\right) \approx 1.24698, \qquad
+  \alpha_2 = \alpha^2 - 2 = 2\cos\!\left(\tfrac{4\pi}{7}\right) \approx -0.44504, \\
+  \alpha_3 &= -\alpha^2 - \alpha + 1 = 2\cos\!\left(\tfrac{6\pi}{7}\right) \approx -1.80194.
+\end{align*}
+In the $\Z$-basis $(1, \alpha, \alpha^2)$, multiplication by $\alpha$ has companion matrix $A_\alpha$, and the totally positive generator of the different ideal $\mathfrak{D}_{F_7/\Q} = (\delta_7)$ is $\delta_7 = 4 + 3\alpha + \alpha^2$ ($\Norm_{F_7/\Q}(\delta_7) = 49$), giving the symmetric unimodular Gram matrix $G = \bigl(\Tr_{F_7/\Q}(\alpha^{r+s}/\delta_7)\bigr)_{0\le r,s \le 2}$~\cite{Genus3H7}:
+\begin{equation}
+  \label{eq:A-and-G}
+  A_\alpha = \begin{pmatrix} 0 & 0 & 1 \\ 1 & 0 & 2 \\ 0 & 1 & -1 \end{pmatrix}, \qquad
+  G = \begin{pmatrix} 1 & -1 & 2 \\ -1 & 2 & -3 \\ 2 & -3 & 6 \end{pmatrix}, \qquad
+  \det(G) = 1,\quad G A_\alpha = A_\alpha^T G.
+\end{equation}
+Setting $M_{k,j} = \sigma_k(\alpha^j)/\sqrt{\sigma_k(\delta_7)}$ ($k \in \{1,2,3\}$, $j \in \{0,1,2\}$) gives $M^T M = G$ and yields the canonical principally polarized Hilbert modular embedding $\fH^3 \hookrightarrow \fH_3$:
+\begin{equation}
+  \label{eq:hilbert-embed}
+  \tau(z_1, z_2, z_3) = M^T \diag(z_1, z_2, z_3) M \in \fH_3, \qquad
+  \HH_7 := \overline{\mathrm{im}(\tau)} \subset \Acal_3.
+\end{equation}
+For $a = (a_0, a_1, a_2) \in \F_2^3$ indexed as $a_0 + 2a_1 + 4a_2 \in \{0,\dots,7\}$, the $8$ level-$(2,4)$ theta-null constants~\cite{Igusa72,Mumford83,LR12,DMPR24} on $\HH_7$ are
+\begin{equation}
+  \label{eq:level2-theta}
+  u_a(z_1, z_2, z_3) := \theta\begin{bmatrix} a/2 \\ 0 \end{bmatrix}(0, 2\tau(z))
+  = \sum_{\xi \in \frac{1}{2}a + \OO_7^+} \exp\!\left(2\pi i \Tr_{F_7/\Q}\!\left(\frac{\xi^2}{\delta_7} z\right)\right),
+\end{equation}
+defining the projective morphism $u : \HH_7 \to \PP^7$, $z \mapsto [u_0(z):\cdots:u_7(z)]$. Because $\dim_{\C} \HH_7 = 3$ inside $\PP^7$, the Zariski closure of $u(\HH_7)$ has exact codimension $7 - 3 = 4$. The $36$ classical even theta-nulls $\theta\left[\begin{smallmatrix}\epsilon/2 \\ \epsilon'/2\end{smallmatrix}\right](0, \tau)$ ($\epsilon \cdot \epsilon' \equiv 0 \pmod 2$) are quadratic in $u$ via Riemann's duplication identity~\cite{Igusa72}:
+\begin{equation}
+  \label{eq:riemann-dup}
+  \theta\begin{bmatrix}\epsilon/2 \\ \epsilon'/2\end{bmatrix}(0, \tau)^2
+  = \sum_{c \in \F_2^3} (-1)^{c \cdot \epsilon'} u_c(\tau)\, u_{c \oplus \epsilon}(\tau).
+\end{equation}
+Under $2$-isogenies on $\Acal_3$, there are $135$ maximal isotropic $(2,2,2)$-subgroups of $(\F_2^6, J_6)$. Because $x^3 + x^2 + 1$ is irreducible over $\F_2$, $\OO_7^+/2\OO_7^+ \cong \F_8$ is a field and exactly $|\PP^1(\F_8)| = 9$ of those $135$ kernels are $\phi_7$-stable~\cite{Genus3H7}: the dual vertical kernel $L_\infty$ ($\tau \mapsto 2\tau$) and the $8$ horizontal kernels $L_b$ ($\tau \mapsto \frac{1}{2}(\tau + B_b)$ for $b \in \OO_7^+/2\OO_7^+ \cong \F_8$), where $B_b = G M_b$ is the symmetric integer matrix of multiplication by $b \in \OO_7^+$ with respect to $G$.
+
+% ============================================================================
+% SECTION 3: EXACT SYMMETRY GROUP G_{H_7} AND 64-WEIGHT GRADING
+% ============================================================================
+\section{Exact Projective Symmetry Group \texorpdfstring{$G_{\HH_7}$}{G\_(H7)} and \texorpdfstring{$64$}{64}-Weight Grading}
+\label{sec:symmetries}
+
+A brute-force search for degree-$10$ homogeneous equations in $8$ variables spans $\binom{10+7}{7} = 19{,}448$ monomials---infeasible without symmetry factorization. We first establish the exact finite projective linear group $G_{\HH_7} \subset \PGL_8(\C)$ preserving the image of $\HH_7 \subset \PP^7$.
+
+\begin{theorem}[Projective Symmetry Group $G_{\HH_7}$ and $64$-Weight Grading]
+\label{thm:gh7-symmetries}
+The Hilbert modular embedding~\eqref{eq:hilbert-embed}--\eqref{eq:level2-theta} induces an exact projective action on $[u_0:\cdots:u_7] \in \PP^7$ by the finite group $G_{\HH_7} = \langle U_\alpha, U_{\mathrm{gal}}, T_1, T_\alpha, T_{\alpha^2}, S \rangle \subset \PGL_8(\C)$:
+\begin{enumerate}[leftmargin=1.6em]
+  \item \textbf{Unit $7$-cycle $U_\alpha$:} $z \mapsto \alpha^2 z$ acts as $\tau \mapsto A_\alpha^T \tau A_\alpha$, permuting coordinates by
+  \[
+    \mathrm{perm}_\alpha = [0, 2, 4, 6, 5, 7, 1, 3] \quad (\text{order } 7,\; \text{cycle } 1\to 2\to 4\to 5\to 7\to 3\to 6\to 1).
+  \]
+  \item \textbf{Galois $3$-cycle $U_{\mathrm{gal}}$:} The cyclic permutation $(z_1, z_2, z_3) \mapsto (z_2, z_3, z_1)$ is realized by the unimodular matrix
+  \begin{equation}
+    \label{eq:ugal}
+    U_{\mathrm{gal}} = \begin{pmatrix} -1 & 0 & -2 \\ -1 & 2 & -3 \\ 0 & 1 & -1 \end{pmatrix},
+    \qquad \det(U_{\mathrm{gal}}) = 1,\quad U_{\mathrm{gal}}^3 = I_3,\quad U_{\mathrm{gal}}^T G U_{\mathrm{gal}} = G,
+  \end{equation}
+  satisfying $A_\alpha U_{\mathrm{gal}} = U_{\mathrm{gal}}(A_\alpha^2 - 2I_3)$. It acts as the exact coordinate permutation
+  \[
+    \mathrm{perm}_{\mathrm{gal}} = [0, 3, 4, 7, 6, 5, 2, 1] \quad (\text{order } 3,\; \text{fixing } 0, 5),
+  \]
+  and $\langle U_\alpha, U_{\mathrm{gal}} \rangle \cong F_{21} = C_7 \rtimes C_3$ via $\mathrm{perm}_{\mathrm{gal}} \circ \mathrm{perm}_\alpha = \mathrm{perm}_\alpha^4 \circ \mathrm{perm}_{\mathrm{gal}}$.
+  \item \textbf{Diagonal translation group $T \cong (\Z/4\Z)^3$:} For $b \in \{1, \alpha, \alpha^2\}$ with symmetric basis matrices $B_0 = G$, $B_1 = G A_\alpha$, $B_2 = G A_\alpha^2$, translation $z \mapsto z + b$ ($\tau \mapsto \tau + B_k$) acts diagonally by
+  \begin{equation}
+    \label{eq:trans-action}
+    T_{\alpha^k} : u_a \longmapsto i^{\,q_k(a)} u_a, \qquad q_k(a) := a^T B_k a \bmod 4,
+  \end{equation}
+  with exact phase tables $q_0 = [0,1,2,1,2,3,2,1]$, $q_1 = [0,3,1,0,2,3,3,0]$, $q_2 = [0,2,2,2,3,1,1,1]$.
+  Consequently, the homogeneous coordinate ring $\C[u_0,\dots,u_7]_d$ decomposes into $64$ independent $(\Z/4\Z)^3$-weight eigenspaces, collapsing under $F_{21}$ into exact \textbf{$6$ orbits} of sizes $1, 21, 7, 21, 7, 7$.
+  \item \textbf{Inversion involution $S$:} $z \mapsto -1/z$ acts as $\tau \mapsto -G\tau^{-1}G$ and transforms $u$ by the integer involution
+  \begin{equation}
+    \label{eq:S-involution}
+    S = P_G H_8 \in M_8(\Z), \qquad \mathrm{perm}_G = [0, 3, 5, 6, 2, 1, 7, 4], \qquad S^2 = 8 I_8,
+  \end{equation}
+  where $(H_8)_{ab} = (-1)^{\pop(a\,\&\,b)}$ is the $8\times 8$ Walsh--Hadamard matrix ($H_8^2 = 8 I_8$) and $(P_G v)_a = v_{\mathrm{perm}_G(a)}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Let $\sigma \in \Gal(F_7/\Q)$ be the cyclic generator $\sigma(\alpha) = \alpha^2 - 2$. Because $M_{k,j} = \sigma_k(\alpha^j)/\sqrt{\sigma_k(\delta_7)}$, shifting $k \mapsto k+1 \pmod 3$ multiplies row $k$ by $\sqrt{\sigma_k(\delta_7)/\sigma_{k+1}(\delta_7)}$. Since $\delta_7/\sigma(\delta_7) = \varepsilon_{\mathrm{gal}}^2$ is a totally positive unit square in $\OO_7^+$ (as $h^+(F_7)=1$ and $(\OO_7^+)^* = (\OO_7^*)^2$, proved independently in \cref{thm:zero-unit}), the linear map $\xi \mapsto \varepsilon_{\mathrm{gal}}\sigma(\xi)$ on $\OO_7^+$ is represented in the basis $(1,\alpha,\alpha^2)$ by the explicit unimodular integer matrix $U_{\mathrm{gal}}$ in~\eqref{eq:ugal}. Direct matrix arithmetic (certified in Lean~4.36 as \leanid{galois_matrix_properties}) verifies $\det U_{\mathrm{gal}} = 1$, $U_{\mathrm{gal}}^3 = I_3$, $U_{\mathrm{gal}}^T G U_{\mathrm{gal}} = G$, and $A_\alpha U_{\mathrm{gal}} = U_{\mathrm{gal}}(A_\alpha^2 - 2I_3)$, whence $U_{\mathrm{gal}}^T \tau(z_1,z_2,z_3) U_{\mathrm{gal}} = \tau(z_2,z_3,z_1)$.
+
+For any $U \in \GL_3(\Z)$, replacing $\tau \mapsto U^T \tau U$ in the theta series~\eqref{eq:level2-theta} reindexes the lattice sum $\frac{1}{2}a + \Z^3$ by $U$, mapping $u_a(U^T\tau U) = u_{Ua \bmod 2}(\tau)$. Reducing $A_\alpha$, $U_{\mathrm{gal}}$, and $G$ modulo $2$ yields $\mathrm{perm}_\alpha$, $\mathrm{perm}_{\mathrm{gal}}$, and $\mathrm{perm}_G$, with the exact group relations of $F_{21} = C_7 \rtimes C_3$ (\leanid{f21_permutation_group}). Under $\tau \mapsto \tau + B_k$ (with symmetric integer matrix $B_k$), each term in~\eqref{eq:level2-theta} picks up $\exp\!\left(2\pi i (n + \frac{1}{2}a)^T B_k (n + \frac{1}{2}a)\right) = \exp\!\left(\frac{\pi i}{2} a^T B_k a\right) = i^{q_k(a)}$ because $n^T B_k n$ and $a^T B_k n$ are integers. Finally, for $z \mapsto -1/z$, Poisson summation on~\eqref{eq:level2-theta} maps $u(\tau) \mapsto c(\tau) H_8 u(-\tau^{-1})$; conjugating by the unimodular matrix $G$ gives $\tau(-1/z) = -G\tau(z)^{-1}G$, so $u(\tau(-1/z)) \propto P_G H_8 u(\tau(z))$, and direct integer multiplication proves $S^2 = (P_G H_8)^2 = 8I_8$ (\leanid{hadamard_and_S_involution}).
+\end{proof}
+
+\begin{table}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Exact Generators of $G_{\HH_7} \subset \PGL_8(\C)$ Verified Analytically at $60$-Digit Precision on $\HH_7$.}
+\label{tab:symmetries}
+\begin{tabular}{@{}llllr@{}}
+\toprule
+Generator & Action on $\fH^3$ & Matrix / Formula & Exact Action on $(u_0,\dots,u_7)$ & $60$-Digit Err. \\
+\midrule
+Unit $7$-cycle $U_\alpha$ & $z \mapsto \alpha^2 z$ & $A_\alpha$ (ord $7$) & Perm.\ $[0,2,4,6,5,7,1,3]$ & $1.32\times 10^{-60}$ \\
+Galois $3$-cycle $U_{\mathrm{gal}}$ & $(z_1,z_2,z_3)\mapsto (z_2,z_3,z_1)$ & $U_{\mathrm{gal}}$ (ord $3$) & Perm.\ $[0,3,4,7,6,5,2,1]$ & $7.21\times 10^{-61}$ \\
+Translation $T_1$ & $z \mapsto z + 1$ & $B_0 = G$ & $u_a \mapsto i^{q_0(a)}u_a$, $q_0=[0,1,2,1,2,3,2,1]$ & $< 10^{-50}$ \\
+Translation $T_\alpha$ & $z \mapsto z + \alpha$ & $B_1 = G A_\alpha$ & $u_a \mapsto i^{q_1(a)}u_a$, $q_1=[0,3,1,0,2,3,3,0]$ & $< 10^{-50}$ \\
+Translation $T_{\alpha^2}$ & $z \mapsto z + \alpha^2$ & $B_2 = G A_\alpha^2$ & $u_a \mapsto i^{q_2(a)}u_a$, $q_2=[0,2,2,2,3,1,1,1]$ & $< 10^{-50}$ \\
+Inversion $S$ & $z \mapsto -1/z$ & $\tau \mapsto -G\tau^{-1}G$ & $u \mapsto P_G H_8 u$, $\mathrm{perm}_G=[0,3,5,6,2,1,7,4]$ & $4.01\times 10^{-60}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+As summarized in \cref{tab:symmetries}, all six generators match direct $60$-digit \texttt{mpmath} theta evaluations on generic points of $\HH_7$ to $\le 4.01\times 10^{-60}$. Crucially, the even-translation subgroup $T_{2d} = \langle T_2, T_{2\alpha}, T_{2\alpha^2} \rangle \cong (\Z/2\Z)^3$ acts by pure $\pm 1$ linear sign characters $u_a \mapsto (-1)^{a \cdot v} u_a$, a fact that will halve the exponent of our online sign-recovery search in \cref{sec:wht16-rust}.
+
+% ============================================================================
+% SECTION 4: EXPLICIT DEGREE-10 DEFINING EQUATIONS OF H_7 SUBSET P^7
+% ============================================================================
+\section{Explicit Degree-\texorpdfstring{$10$}{10} Defining Ideal of \texorpdfstring{$\HH_7 \subset \PP^7$}{H7 subset P7} and \texorpdfstring{$9$}{9}-vs-\texorpdfstring{$126$}{126} Discrimination}
+\label{sec:deg10}
+
+\subsection{Exhaustive Lower-Degree Exclusion (\texorpdfstring{$1 \le d \le 9$}{1 <= d <= 9}) and Discovery at \texorpdfstring{$d = 10$}{d = 10}}
+Exploiting the $64$-weight grading of \cref{thm:gh7-symmetries}, each degree-$d$ monomial space splits into $64$ independent weight blocks of size $\le \lceil \binom{d+7}{7}/64 \rceil$, and by $F_{21}$-symmetry it suffices to evaluate the singular value decomposition (SVD) on one representative of each of the $6$ $F_{21}$-orbits at well-conditioned random points of $\HH_7$ and control points of generic $\Acal_3$. \cref{tab:deg-scan} records the complete scan for $1 \le d \le 10$.
+
+\begin{table}[t]
+\centering\small
+\caption{Exhaustive $(\Z/4\Z)^3$ Weight-Space Scan of $I_d(\HH_7) \subset \C[u_0,\dots,u_7]_d$ for $1 \le d \le 10$.}
+\label{tab:deg-scan}
+\begin{tabular}{@{}rrrrrl@{}}
+\toprule
+Degree $d$ & Total Monomials & Max Block Size & Nullity on $\HH_7$ & Nullity on $\Acal_3$ & Spectral Gap ($s_{\text{zero}} / s_{\text{last\_nz}}$) \\
+\midrule
+$1$--$6$ & $8$--$1{,}716$ & $29$ & $0$ & $0$ & $s_{\min}/s_0 \ge 9.2\times 10^{-4}$ \\
+$7$ & $3{,}432$ & $54$ & $0$ & $0$ & $s_{\min}/s_0 \ge 2.1\times 10^{-4}$ \\
+$8$ & $6{,}435$ & $107$ & $0$ & $0$ & $s_{\min}/s_0 \ge 5.0\times 10^{-6}$ \\
+$9$ & $11{,}440$ & $184$ & $0$ & $0$ & $s_{\min}/s_0 \ge 1.3\times 10^{-7}$ \\
+\rowcolor{RowTint}
+$\mathbf{10}$ & $\mathbf{19{,}448}$ & $\mathbf{310}$ & $\mathbf{72}\ (2\times 36)$ & $\mathbf{0}$ & $\mathbf{5.7\times 10^{-17}}$ vs.\ $\mathbf{1.0\times 10^{-10}}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+We likewise verified that among the $36$ even theta-nulls $\theta_e(\tau)$: $\operatorname{rank}(\theta_e) = 36$, $\operatorname{rank}(\theta_e^2) = 36$, $\operatorname{rank}(\theta_e^4) = 15$ (reflecting the $21$ classical Riemann/Frobenius quartic relations holding identically on both $\Acal_3$ and $\HH_7$), and quadratic monomials $\theta_{e_1}\theta_{e_2}$ have nullity $0$ on both $\Acal_3$ and $\HH_7$. Therefore, \textbf{$d = 10$ is the exact minimal degree} of the defining ideal $I(\HH_7) \subset \C[u_0,\dots,u_7]$---strikingly lower than Coble's classical degree-$16$ quartic-in-quartics equation for $\Acal_3 \subset \PP^7$~\cite{Coble29,Igusa72}, because $\HH_7$ has codimension $4$ rather than codimension $1$.
+
+\subsection{The Single Pure-Integer \texorpdfstring{$49$}{49}-Term Generator \texorpdfstring{$P_0(u)$}{P0(u)} and Four Codimension-\texorpdfstring{$4$}{4} Equations}
+At degree $d = 10$, the $72$-dimensional nullspace distributes as exact nullity $2$ in each of the $36$ weights attained by quadratic monomials $u_i u_j$ (and nullity $0$ in the remaining $28$ weights). Extracting the $2$-dimensional nullspace in the trivial weight $(0,0,0)$ via high-precision LLL integer-relation reconstruction reveals an astonishingly sparse pure-integer structure over $\Z$.
+
+Let $\Sym_{C_7}(m) := \sum_{r=0}^6 m(\mathrm{perm}_\alpha^r(u))$ denote the $7$-term orbit sum under $\mathrm{perm}_\alpha = [0,2,4,6,5,7,1,3]$. Define the \textbf{exact $49$-term integer polynomial} $P_0 \in \Z[u_0,\dots,u_7]_{10}$ by
+\begin{equation}
+  \label{eq:P0-def}
+  \begin{aligned}
+    P_0(u) \;=\; &+1 \cdot \Sym_{C_7}\!\bigl(u_0^2 u_1^4 u_5^4\bigr)
+      + 2 \cdot \Sym_{C_7}\!\bigl(u_0^3 u_1^3 u_4 u_5 u_6^2\bigr)
+      + 2 \cdot \Sym_{C_7}\!\bigl(u_0^2 u_1^3 u_3 u_4^2 u_5 u_7\bigr) \\
+      &- 2 \cdot \Sym_{C_7}\!\bigl(u_0 u_1^5 u_4 u_5 u_7^2\bigr)
+      - 2 \cdot \Sym_{C_7}\!\bigl(u_0 u_1^4 u_2 u_4 u_5^2 u_6\bigr)
+      + 2 \cdot \Sym_{C_7}\!\bigl(u_0 u_1^3 u_2^2 u_4^3 u_5\bigr) \\
+      &+ 6 \cdot \Sym_{C_7}\!\bigl(u_1^3 u_3 u_4 u_5^2 u_6 u_7^2\bigr),
+  \end{aligned}
+\end{equation}
+whose complete $49$-term expanded form is printed verbatim in \cref{app:p0-expansion}. Let its Galois $3$-cycle conjugates be
+\begin{equation}
+  \label{eq:P1-P2}
+  P_1(u) := P_0(u \circ \mathrm{perm}_{\mathrm{gal}}), \qquad
+  P_2(u) := P_1(u \circ \mathrm{perm}_{\mathrm{gal}}),
+\end{equation}
+and define the four pure-integer degree-$10$ homogeneous polynomials (using $S = P_G H_8$):
+\begin{equation}
+  \label{eq:F1-F4}
+  \begin{aligned}
+    F_1(u) &:= P_0(u) - P_1(u), & \qquad F_2(u) &:= P_1(u) - P_2(u), \\
+    F_3(u) &:= P_0(Su) - P_1(Su), & \qquad F_4(u) &:= P_1(Su) - P_2(Su).
+  \end{aligned}
+\end{equation}
+
+\begin{theorem}[Explicit Degree-$10$ Defining Equations of $\HH_7 \subset \PP^7$]
+\label{thm:h7-deg10}
+The polynomials $P_0, P_1, P_2 \in \Z[u_0,\dots,u_7]_{10}$ and $F_1, F_2, F_3, F_4$ satisfy:
+\begin{enumerate}[leftmargin=1.6em]
+  \item \textbf{Exact Integral Symmetry and Disjoint Support:} Over every commutative ring $R$, $P_0$ is $C_7$-invariant ($P_0(u\circ\mathrm{perm}_\alpha) = P_0(u)$) and $U_{\mathrm{gal}}$ cycles $P_0 \to P_1 \to P_2 \to P_0$. All $147 = 3\times 49$ monomials of $P_0, P_1, P_2$ have exact degree $10$, exact $(\Z/4\Z)^3$-weight $(0,0,0)$, and pairwise disjoint supports, while $P_0(u_{\mathrm{off}}) = 1 \ne 0 = P_1(u_{\mathrm{off}}) = P_2(u_{\mathrm{off}})$ at $u_{\mathrm{off}} = (1,1,0,0,0,1,0,0)$.
+  \item \textbf{$60$-Digit Analytic Exactness on $\HH_7$ vs.\ Generic $\Acal_3$:} Across $20$ unseen random points $(z_1,z_2,z_3)\in\fH^3$, $\max |F_{1,2}(u)|/|P_0(u)| = \mathbf{3.19\times 10^{-59}}$; across $20$ generic non-RM period matrices $\tau \in \fH_3$, $\min |F_{1,2}(u)|/|P_0(u)| = \mathbf{0.892}$.
+  \item \textbf{Irreducibility and Complete Ideal Generation:} $F_1 = P_0 - P_1$ is irreducible in $\Q[u_0,\dots,u_7]$, and its $G_{\HH_7}$-orbit spans a subspace of exact dimension $\mathbf{72}$ ($s_{71}/s_0 = 8.72\times 10^{-2}$ vs.\ $s_{72}/s_0 = 3.78\times 10^{-16}$), generating the entire degree-$10$ defining ideal $I_{10}(\HH_7)$.
+  \item \textbf{Scheme-Theoretic Codimension $4$ (Jacobian Rank $4$):} At generic points $u \in \HH_7 \subset \PP^7$, the Jacobian matrix $J(u)$ of just the four equations $\{F_1, F_2, F_3, F_4\}$ already achieves full rank $\mathbf{4}$ (\cref{tab:jacobian}), cutting out the exact $3$-dimensional Hilbert modular threefold ($\dim = 7 - 4 = 3$) locally scheme-theoretically.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part~(1) is an exact algebraic identity over any commutative ring $R$, machine-checked in Lean~4.36 by \leanid{p012_symmetries}, \leanid{p012_weight_zero_and_disjoint}, and \leanid{p012_non_trivial_witness}. Because $P_0, P_1, P_2$ have coefficients purely in $\Z$, $F_1, F_2, F_3, F_4$ reduce cleanly modulo every odd prime $p$ with zero denominator obstructions. For Part~(2), direct $60$-digit evaluation of $u(z)$ on $20$ independent test points in $\fH^3$ vs.\ $20$ random Siegel matrices in $\fH_3$ confirms $3.19\times 10^{-59}$ vs.\ $0.892$. For Part~(3), restricting $F_1$ to a generic rational line $u(t) = a + t b \in \Q[t]^8$ yields a degree-$10$ polynomial irreducible over $\Q[t]$ (certified via exact factorizations in SymPy), proving irreducibility of $F_1 \in \Q[u_0,\dots,u_7]$; applying $G_{\HH_7}$ to $F_1$ and computing the SVD of the resulting coefficient matrix in $\Q^{19448}$ yields exact rank $72$ with a $14$-order-of-magnitude spectral cliff. For Part~(4), evaluating the $4 \times 8$ Jacobian of $\{F_1, F_2, F_3, F_4\}$ at generic points of $\HH_7$ yields four well-separated nonzero singular values $[0.297, 0.171, 0.118, 0.025]$; adjoining $ST_1$-conjugates or all $72$ equations leaves the rank strictly at $4$ with $\sigma_5 \le 2.08\times 10^{-16}$ (\cref{tab:jacobian} and \cref{fig:fig1}(a) inset).
+\end{proof}
+
+\begin{table}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\caption{Jacobian Rank Verification of $\{F_1, F_2, F_3, F_4\}$ at Generic Points of $\HH_7 \subset \PP^7$ ($\dim = 7-4=3$).}
+\label{tab:jacobian}
+\begin{tabular}{@{}lrrrl@{}}
+\toprule
+Equation Subset & \# Eqs & Max $|F(u)|$ on $\HH_7$ & Jac.\ Rank & Leading Singular Values of $J(u)$ \\
+\midrule
+$\{F_1, F_2\}$ ($I$) & $2$ & $6.40\times 10^{-17}$ & $2$ & $[0.222,\; 0.0919]$ \\
+\rowcolor{RowTint}
+$\mathbf{\{F_1, F_2, F_3, F_4\}\ (I, S)}$ & $\mathbf{4}$ & $\mathbf{6.46\times 10^{-17}}$ & $\mathbf{4}$ & $\mathbf{[0.297,\; 0.171,\; 0.118,\; 0.025]}$ \\
+$+ S T_1$ conjugates & $6$ & $6.98\times 10^{-17}$ & $4$ & $[0.358,\; 0.178,\; 0.126,\; 0.0648,\; 2.08\times 10^{-16},\; 8.59\times 10^{-17}]$ \\
+All $72$ degree-$10$ eqs & $72$ & $3.38\times 10^{-10}$ (f64) & $4$ & $[0.333,\; 0.308,\; 0.273,\; 0.250,\; 4.08\times 10^{-9},\;\dots]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Exact \texorpdfstring{$9$}{9}-vs-\texorpdfstring{$126$}{126} Discrimination Across All \texorpdfstring{$135$}{135} \texorpdfstring{$(2,2,2)$}{(2,2,2)}-Neighbors}
+To verify that $\{F_1, F_2, F_3, F_4\}$ globally distinguish the $9$ $\phi_7$-stable $(2,2,2)$-neighbors from all $126$ non-$\phi_7$ neighbors in $\Acal_3$, we constructed explicit $\Sp_6(\Z)$ symplectic lifts for all $135$ maximal isotropic subgroups $K \subset (\F_2^6, J_6)$ (grouped into the $9$ $\phi_7$-stable kernels, the $56$ non-$\phi_7$ complementary $r=0$ kernels $\tau \mapsto (\tau+B)/2$, and the $70$ non-$\phi_7$ Schubert-cell $r=1,2$ kernels) at a generic point $\tau_0 \in \HH_7$. As recorded in \cref{tab:135-neighbors} and visualized in \cref{fig:fig1}(a), our four equations accept \textbf{9/9} $\phi_7$-stable neighbors ($\max \text{res} = 2.18\times 10^{-14}$) and reject \textbf{126/126} non-$\phi_7$ neighbors ($\min \text{res} = 0.642$), achieving \textbf{zero false positives} with a \textbf{$3\times 10^{13}\times$ separation gap}.
+
+\begin{table}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{3.2pt}
+\caption{Complete $135$-Neighbor $(2,2,2)$-Isogeny Discrimination Using $\{F_1, F_2, F_3, F_4\}$ at Generic $\tau_0 \in \HH_7$.}
+\label{tab:135-neighbors}
+\begin{tabular}{@{}lrrll@{}}
+\toprule
+Neighbor Class & Count & Passing ($< 10^{-8}$) & Residual Bound & Verdict \\
+\midrule
+\rowcolor{RowTint}
+$\phi_7$-stable ($L_\infty$: $2\tau$, and $L_b$: $(\tau+B_b)/2$) & $\mathbf{9}$ & $\mathbf{9 / 9}$ & $\max = \mathbf{2.18\times 10^{-14}}$ & \textbf{100\% ACCEPTED} \\
+Non-$\phi_7$ complementary ($r=0$, $(\tau+B)/2$) & $56$ & $0 / 56$ & $\min = 7.50\times 10^{-1}$ & 100\% REJECTED \\
+Non-$\phi_7$ Schubert cells ($r=1,2$) & $70$ & $0 / 70$ & $\min = 6.42\times 10^{-1}$ & 100\% REJECTED \\
+\midrule
+\textbf{Total Non-$\phi_7$-Stable} & $\mathbf{126}$ & $\mathbf{0 / 126}$ & $\mathbf{\min = 6.42\times 10^{-1}}$ & \textbf{ZERO FALSE POSITIVES} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig1_h7_deg10_and_135.pdf}
+  \caption{\textbf{Track F breakthroughs on $\HH_7 \subset \PP^7$.} (a)~Complete $135$-neighbor $(2,2,2)$-isogeny discrimination by our $4$ integer degree-$10$ equations $\{F_1, F_2, F_3, F_4\}$, showing a $3\times 10^{13}\times$ gap between all $9/9$ $\phi_7$-stable neighbors ($\le 2.18\times 10^{-14}$) and all $126/126$ non-$\phi_7$ neighbors ($\ge 0.642$), with inset Jacobian singular-value spectrum certifying exact rank~$4$ ($\dim = 7-4=3$). (b)~Single-core Apple M4~Pro Rust latencies for the $O(1)$ WHT-$16$ $3$-bit/step engine: solid bars show directly measured $\HH_7$-CGL hash runs ($2.21\,\mathrm{ms}$ at $p_{88}$, $5.64\,\mathrm{ms}$ at $p_{130}$); hatched bars show cross-track \HumbertSevenSign{} Verify projections (Track G $e_2 + 86$ steps $\times$ Track F Rust step).}
+  \label{fig:fig1}
+\end{figure}
+
+% ============================================================================
+% SECTION 5: O(1) WHT-16 ENGINE, DIAGONAL SEED, AND RUST BENCHMARKS
+% ============================================================================
+\section{\texorpdfstring{$O(1)$}{O(1)} WHT-\texorpdfstring{$16$}{16} Isogeny Engine, Rational Diagonal Seed, and Rust Benchmarks}
+\label{sec:wht16-rust}
+
+\subsection{Universal \texorpdfstring{$(2,2,2)$}{(2,2,2)}-Convolution and the \texorpdfstring{$O(1)$}{O(1)} WHT-\texorpdfstring{$16$}{16} Sign-Selection Theorem}
+Given a level-$(2,4)$ theta point $u \in \HH_7(\F_{p^2}) \subset \PP^7(\F_{p^2})$ and a $3$-bit input $b \in \{0,\dots,7\} \cong \F_8$, computing the non-backtracking $(2,2,2)$-isogeny codomain $\tau' = \frac{1}{2}(\tau + B_b)$ requires neither $\Sp_6$ conjugation nor $2$-torsion points. By~\eqref{eq:trans-action} and Riemann's duplication formula~\eqref{eq:riemann-dup}, setting $\tilde{u}_c := i^{\,c^T B_b c} u_c$ gives $(u'_a)^2 \propto \sum_{c\in\F_2^3} \tilde{u}_c \tilde{u}_{c\oplus a}$.
+
+\begin{lemma}[Universal $(2,2,2)$-Convolution Identity]
+\label{lem:wht8-conv}
+Over every commutative ring $R$, every $v : \F_2^3 \to R$, and every $a \in \F_2^3$,
+\begin{equation}
+  \label{eq:wht8-conv}
+  \bigl(H_8((H_8 v)^2)\bigr)_a = 8 \sum_{c \in \F_2^3} v_c\, v_{c \oplus a}.
+\end{equation}
+\end{lemma}
+\begin{proof}
+Expanding the left-hand side yields $\sum_{x,c,d \in \F_2^3} (-1)^{x\cdot(a \oplus c \oplus d)} v_c v_d$. Orthogonality of characters on $\F_2^3$ gives $\sum_{x\in\F_2^3} (-1)^{x\cdot w} = 8\delta_{w,0}$, collapsing the double sum to $8\sum_c v_c v_{c\oplus a}$. Formally verified over arbitrary \texttt{[CommRing R]} in Lean~4.36 (\leanid{wht8_convolution_ring}).
+\end{proof}
+
+After projective normalization and $7$ square roots $r_a = \sqrt{y_a}$ (setting $r_0 = 1$ when $y_0 \neq 0$), a priori $2^7 = 128$ relative sign patterns $u'_a = s_a r_a$ ($s_a \in \{\pm 1\}$) exist. Our next theorem collapses this to $16$ masks and tests all $16$ simultaneously in zero extra multiplications.
+
+\begin{theorem}[$O(1)$ WHT-$16$ Sign Selection]
+\label{thm:wht16}
+Let $r \in R^8$ be unsigned square roots of $y = H_8((H_8 \tilde{u})^2)$ over any commutative ring $R$.
+\begin{enumerate}[leftmargin=1.6em]
+  \item \textbf{Factoring Out $T_{2d}$ ($128 \to 16$):} The $8$-element linear sign-character subgroup $T_{2d} = \{u_a \mapsto (-1)^{a\cdot v} u_a : v \in \F_2^3\} \subset G_{\HH_7}$ acts simply transitively on the signs of the basis indices $\{1, 2, 4\}$ while fixing $s_0 = +1$. Thus every orbit under $T_{2d}$ has a unique representative with $s_0 = s_1 = s_2 = s_4 = +1$, leaving only $2^4 = 16$ masks $s \in \F_2^4$ acting on $(r_3, r_5, r_6, r_7)$.
+  \item \textbf{Monomial Sign-Parity Factorization:} For any monomial $m = \prod_{j=0}^7 u_j^{e_j}$, define its $4$-bit parity mask $\mathrm{mask}(m) := (e_3, e_5, e_6, e_7) \bmod 2 \in \F_2^4$. Then for every $s \in \F_2^4$ and $r^{(s)} = \mathrm{applySignMask}(s, r)$,
+  \begin{equation}
+    \label{eq:mon-parity}
+    m\bigl(r^{(s)}\bigr) = (-1)^{\pop(s\,\&\, \mathrm{mask}(m))}\, m(r).
+  \end{equation}
+  \item \textbf{Simultaneous WHT-$16$ Evaluation:} For $k \in \{0,1,2\}$, accumulate the $49$ signed terms of $P_k(r)$ into $16$ parity buckets $A_k[w] := \sum_{\mathrm{mask}(m)=w} c_m m(r)$ ($w \in \F_2^4$). Then for every $s \in \F_2^4$,
+  \begin{equation}
+    \label{eq:wht16-eval}
+    F_1\bigl(r^{(s)}\bigr) = \bigl(H_{16}(A_0 - A_1)\bigr)_s, \qquad
+    F_2\bigl(r^{(s)}\bigr) = \bigl(H_{16}(A_1 - A_2)\bigr)_s.
+  \end{equation}
+  Thus evaluating the $147$ monomials of $P_0, P_1, P_2$ \emph{once} on $r$, followed by two $16$-point Walsh--Hadamard transforms ($128$ additions, \textbf{0 extra multiplications}), tests all $16$ sign patterns simultaneously.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Since $\{1,2,4\}$ is the standard basis of $\F_2^3$, for any desired signs $(s_1, s_2, s_4) \in \{\pm 1\}^3$ there is a unique $v \in \F_2^3$ with $(-1)^{1\cdot v} = s_1$, $(-1)^{2\cdot v} = s_2$, $(-1)^{4\cdot v} = s_4$, while $(-1)^{0\cdot v} = +1$; since $T_{2d} \subset G_{\HH_7}$ preserves the isomorphism class of the abelian threefold and leaves $P_0, P_1, P_2$ invariant (as all $147$ monomials have weight $(0,0,0) \pmod 4$, hence $\equiv (0,0,0)\pmod 2$), fixing $s_0=s_1=s_2=s_4=+1$ loses no generality. Identity~\eqref{eq:mon-parity} follows by induction on monomial length using $\pop(s\,\&\,(a\oplus b)) \equiv \pop(s\,\&\,a) + \pop(s\,\&\,b)\pmod 2$ (\leanid{evalMon_applySignMask}), and~\eqref{eq:wht16-eval} follows by linearity and WHT-$16$ delta orthogonality (\leanid{wht16_delta_exact}).
+\end{proof}
+
+\begin{algorithm}[t]
+\caption{Fast $O(1)$ WHT-$16$ Online $3$-Bit/Step $(2,2,2)$-Isogeny Walk on $\HH_7(\F_{p^2}) \subset \PP^7(\F_{p^2})$}
+\label{alg:h7-step}
+\small
+\begin{algorithmic}[1]
+\Require Current vertex $u = (u_0,\dots,u_7) \in \HH_7(\F_{p^2})$ and $3$-bit branch $b \in \{0,\dots,7\}$.
+\Ensure Next $\phi_7$-stable $(2,2,2)$-codomain $u' \in \HH_7(\F_{p^2})$ along $\tau \mapsto \frac{1}{2}(\tau + B_b)$.
+\State \textbf{Phase twist (0 muls):} For $a \in \{0,\dots,7\}$, set $\tilde{u}_a \leftarrow i^{\,q_b(a)} u_a$ using the $8\times 8$ table $q_b(a) = a^T B_b a \bmod 4$.
+\State \textbf{Hadamard convolution ($8\mathbf{S} + 48\mathbf{A}$):} Compute $w \leftarrow H_8(\tilde{u})$, $w^{\mathrm{sq}}_a \leftarrow w_a^2$, and $y \leftarrow H_8(w^{\mathrm{sq}})$.
+\State \textbf{Projective normalization \& $7$ square roots:} Let $\ell$ be the first index with $y_\ell \ne 0$; set $y \leftarrow y_\ell^{-1} y$ and compute canonical square roots $r_a \leftarrow \sqrt{y_a}$ in $\F_{p^2}$ (using Montgomery batch inversion across denominators $2\operatorname{Re}(r_a)$).
+\State \textbf{Single-pass parity bucketing:} Precompute powers $r_a^2, r_a^3, r_a^4, r_a^5$, evaluate the $147$ monomials of $P_0, P_1, P_2$ \emph{once} on $r$, and accumulate into $A_0, A_1, A_2 \in (\F_{p^2})^{16}$ indexed by $\mathrm{mask}(m) \in \F_2^4$.
+\State \textbf{WHT-$16$ sign recovery (0 muls):} Compute $V_{01} \leftarrow H_{16}(A_0 - A_1)$ and $V_{12} \leftarrow H_{16}(A_1 - A_2)$.
+\State Find $s \in \{0,\dots,15\}$ with $V_{01}[s] = V_{12}[s] = 0$ (if $>1$ candidates at a degenerate boundary vertex, disambiguate via $F_3 = F_4 = 0$ on $S r^{(s)}$). Return $u' \leftarrow \mathrm{applySignMask}(s, r)$.
+\end{algorithmic}
+\end{algorithm}
+
+Over $\C$, \cref{alg:h7-step} was verified on all $8/8$ outgoing branches (WHT-$16$ minimum residual $8.50\times 10^{-17}$--$2.41\times 10^{-14}$ vs.\ second smallest $5.63\times 10^{-2}$--$4.91\times 10^{-1}$) alongside the exact dual backtracking involution $u_0 \to u_1 \to u_0$ via $L_\infty$ ($H_8 \to \sqrt{\cdot} \to H_8$).
+
+\subsection{Exact Rational Humbert Diagonal Curve \texorpdfstring{$\gamma(t)$}{gamma(t)} and Superspecial Seed \texorpdfstring{$t_{\sqrt{-7}}$}{t\_sqrt(-7)}}
+To initialize finite-field walks in $O(1)$ time without computing any genus-$3$ period matrix or $2$-torsion basis, we exploit the unimodular Cholesky factorization of $G$:
+
+\begin{theorem}[Rational Humbert Diagonal Curve and Deterministic Superspecial Seed]
+\label{thm:diagonal-seed}
+Let $U_{\mathrm{chol}} = \left(\begin{smallmatrix} 1 & -1 & 2 \\ 0 & 1 & -1 \\ 0 & 0 & 1 \end{smallmatrix}\right) \in \SL_3(\Z)$. Then $U_{\mathrm{chol}}^T U_{\mathrm{chol}} = G$, and:
+\begin{enumerate}[leftmargin=1.6em]
+  \item Every diagonal point $(z_0, z_0, z_0) \in \fH^3$ corresponds to the split product $E_{z_0}^3$ and maps to the rational cubic curve
+  \begin{equation}
+    \label{eq:gamma-curve}
+    \gamma(t) = \bigl[\,1 : t : t^2 : t : t^2 : t^3 : t^2 : t\,\bigr] \subset \HH_7 \subset \PP^7,
+    \qquad t = \frac{\theta_{10}(0, 2z_0)}{\theta_{00}(0, 2z_0)}.
+  \end{equation}
+  \item Over \emph{every} commutative ring $R$ and every $t \in R$, $S(\gamma(t)) = (t+1)^3 \gamma\!\left(\frac{1-t}{1+t}\right)$ (realizing $z_0 \mapsto -1/z_0$), ALL FOUR defining equations vanish identically:
+  \[
+    F_1(\gamma(t)) = F_2(\gamma(t)) = F_3(\gamma(t)) = F_4(\gamma(t)) = 0,
+  \]
+  and $P_0(\gamma(t)) = P_1(\gamma(t)) = P_2(\gamma(t)) = 3t^8(3t^{12} + 12t^8 + 5t^4 + 1)$.
+  \item At the CM point $z_0 = \frac{1 + i\sqrt{7}}{2}$, $t = t_{\sqrt{-7}} = \frac{3 - \sqrt{7}}{2}(1 + i)$ (verified analytically to $\mathbf{5.48\times 10^{-61}}$). For every prime $p \equiv 27 \pmod{28}$ ($p \equiv 3\pmod 4$ and $p \equiv 6\pmod 7$), $\F_{p^2} = \F_p[i]$, $\sqrt{7} \in \F_p$, and $(-7/p) = -1$, so $\gamma(t_{\sqrt{-7}}) \in \HH_7(\F_{p^2})$ is an $O(1)$-computable \textbf{superspecial} seed (with exact $9$ vanishing even theta-nulls). Stepping along $b=2$ enters a smooth superspecial plane quartic ($0$ vanishing even theta-nulls, $3$ vanishing $u_a$), and stepping along $b=3$ reaches a fully generic smooth superspecial plane quartic (all $8$ $u_a$ and all $36$ even theta-nulls nonzero), after which every step is uniquely resolved by $F_1 = F_2 = 0$ alone.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Direct integer multiplication certifies $\det U_{\mathrm{chol}} = 1$ and $U_{\mathrm{chol}}^T U_{\mathrm{chol}} = G$ (\leanid{gram_diagonal_factorization}). Hence $\tau(z_0,z_0,z_0) = z_0 G = U_{\mathrm{chol}}^T (z_0 I_3) U_{\mathrm{chol}}$, so for $b = U_{\mathrm{chol}} a \bmod 2$,
+\[
+  u_a\bigl(\tau(z_0,z_0,z_0)\bigr) = \theta_{b/2, 0}(0, 2z_0 I_3) = \theta_{00}(0,2z_0)^{3 - \mathrm{hw}(b)}\, \theta_{10}(0,2z_0)^{\mathrm{hw}(b)}.
+\]
+Checking all $8$ indices $a \in \F_2^3$ yields Hamming weights $\mathrm{hw}(U_{\mathrm{chol}}a\bmod 2) = [0,1,2,1,2,3,2,1]$ (\leanid{f21_permutation_group}), proving~\eqref{eq:gamma-curve}. Notice that $\gamma(t)$ is fixed componentwise by $\mathrm{perm}_{\mathrm{gal}} = [0,3,4,7,6,5,2,1]$, and $S(\gamma(t))$ is likewise fixed by $\mathrm{perm}_{\mathrm{gal}}$ (\leanid{S_on_gammaCurve}), forcing $F_1 = F_2 = F_3 = F_4 = 0$ over every commutative ring $R$; direct symbolic expansion gives $P_0(\gamma(t)) = 3t^8(3t^{12}+12t^8+5t^4+1)$ (\leanid{humbert_diagonal_curve_lies_on_H7}). At $p \equiv 27\pmod{28}$, $(7/p) = (p/7)\cdot(-1)^{(p-1)/2\cdot 3} = (-1)(-1) = +1$, while $(-7/p) = (-1/p)(7/p) = -1$, so $E_{\sqrt{-7}}$ is supersingular over $\F_p$ and $\sqrt{7}\in\F_p$ yields $t_{\sqrt{-7}}\in\F_{p^2}$.
+\end{proof}
+
+\begin{remark}[Relation to the Klein Quartic]
+We also verified to $2.78\times 10^{-17}$ that the Rauch--Lewittes/Elkies period matrix $\tau_{\mathrm{Klein}} = \frac{1}{4}\bigl(\begin{smallmatrix} 1+i\sqrt{7} & 2 & 2 \\ 2 & 1+i\sqrt{7} & 2 \\ 2 & 2 & 1+i\sqrt{7} \end{smallmatrix}\bigr)$ matches $X^3Y + Y^3Z + Z^3X = 0$; it is a $(2,2,2)$-neighbor of $E_{\sqrt{-7}}^3$ under a conjugate $\OO_7^+$-embedding, whereas $\gamma(t_{\sqrt{-7}})$ sits directly in our canonical $\HH_7$ frame.
+\end{remark}
+
+\subsection{Zero-Dependency Rust Implementation and Apple M4~Pro Benchmarks}
+We implemented \cref{alg:h7-step} in a safe, zero-dependency Rust crate (\code{h7_isogeny_rs}, compiled with \texttt{RUSTFLAGS="-C target-cpu=native" cargo run --release}, $0$ warnings) featuring CIOS Montgomery multiplication (\texttt{[u64; 2]} for $88$-bit, \texttt{[u64; 3]} for $130$-bit), exact bit-length exponentiation, and Montgomery batch inversion across the $7$ square-root denominators, cross-checked \textbf{bit-for-bit} against Python on two Lean-certified primes $p \equiv 27\pmod{28}$ (\leanid{crypto_primes_seed_verified}):
+\begin{align*}
+  p_{88}  &= 2^{87} + 243 = 154742504910672534362390771, \\
+  p_{130} &= 2^{129} + 75 = 680564733841876926926749214863536422987.
+\end{align*}
+
+\begin{table}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{3.2pt}
+\caption{Directly Measured Finite-Field Walks and Single-Core Apple M4~Pro Rust Benchmarks (\texttt{h7\_isogeny\_rs}, Bit-Exact with Python).}
+\label{tab:rust-bench}
+\begin{tabular}{@{}lrcccrrc@{}}
+\toprule
+Regime \& Prime ($p\equiv 27\pmod{28}$) & Walk (Bits) & $2$-Eq & $4$-Eq & Back. & Py/st & \textbf{Rust/st} & \textbf{Rust Total} \\
+\midrule
+Small control: $p = 83$ & $40$ ($120$\,b) & $40/40$ & $100\%$ & $5/5$ & $0.13$\,ms & --- & --- \\
+\rowcolor{RowTint}
+\textbf{Grover-$128$} ($|V|\sim 2^{256}$): $p_{88} = 2^{87}+243$ & $86$ ($258$\,b) & $90/90$ & $100\%$ & $5/5$ & $0.39$\,ms & $\mathbf{25.70\,\mu\mathrm{s}}$\textsuperscript{$\dagger$} & $\mathbf{2.210\,\mathrm{ms}}$ \\
+\rowcolor{RowTint}
+\textbf{Tani-$128$} ($|V|\sim 2^{384}$): $p_{130} = 2^{129}+75$ & $128$ ($384$\,b) & $130/130$ & $100\%$ & $5/5$ & $0.60$\,ms & $\mathbf{44.07\,\mu\mathrm{s}}$\textsuperscript{$\dagger$} & $\mathbf{5.641\,\mathrm{ms}}$ \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+\footnotesize\textsuperscript{$\dagger$}Primary Track~F benchmark: $25.70\,\mu\mathrm{s/step}$ ($8.57\,\mu\mathrm{s/bit}$) at $p_{88}$ and $44.07\,\mu\mathrm{s/step}$ ($14.69\,\mu\mathrm{s/bit}$) at $p_{130}$; independent Mac re-execution range across runs: $25.7$--$33.2\,\mu\mathrm{s/step}$ ($2.21$--$2.86\,\mathrm{ms}$) at $p_{88}$ and $43.4$--$44.1\,\mu\mathrm{s/step}$ ($5.56$--$5.64\,\mathrm{ms}$) at $p_{130}$.
+\end{table}
+
+As shown in \cref{tab:rust-bench} and \cref{fig:fig1}(b), the Rust WHT-$16$ engine achieves a $13.6\times$--$15.2\times$ speedup over Python, hashing $258$ bits in $2.21\,\mathrm{ms}$ ($8.57\,\mu\mathrm{s/bit}$) and $384$ bits in $5.64\,\mathrm{ms}$ ($14.69\,\mu\mathrm{s/bit}$).
+
+% ============================================================================
+% SECTION 6: NUMBER-THEORETIC FOUNDATIONS OF O_7^+[i] AND VORONOI CORNACCHIA
+% ============================================================================
+\section{Number-Theoretic Foundations of \texorpdfstring{$\OO_7^+[i]$}{O7+[i]} and Voronoi-Guided Cornacchia}
+\label{sec:o7i-foundations}
+
+We now turn to Open Problem~2: extending KLPT pathfinding~\cite{KLPT14,RMKLPT26} to the cubic totally real ring $\OO_7^+$. The central arithmetic subroutine of KLPT is solving norm equations $x^2 + y^2 = \pi_0$ for totally positive primes $\pi_0 \in \OO_7^+$ inside the CM sextic ring $\OO_7^+[i] = \Z[\alpha, i] \subset K_6 = F_7(i)$.
+
+\begin{theorem}[{Class Number $h(\OO_7^+[i]) = 1$}]
+\label{thm:class-number-one}
+Let $K_6 = F_7(i)$. Its ring of integers is $\OO_{K_6} = \OO_7^+[i] = \Z[\alpha, i]$ with discriminant $\disc(K_6) = -153{,}664$, and its class number is $h(\OO_7^+[i]) = 1$; thus $\OO_7^+[i]$ is a PID and UFD.
+\end{theorem}
+
+\begin{proof}
+Since $\disc(\OO_7^+) = 49$ and $\disc(\Z[i]) = -4$ satisfy $\gcd(49, -4) = 1$, the compositum ring of integers is $\OO_{K_6} = \OO_7^+ \otimes_\Z \Z[i] = \OO_7^+[i]$ with discriminant $\disc(K_6) = 49^2 \cdot (-4)^3 = -153{,}664$ (\leanid{O7Gauss.disc_K6_exact}). Since $K_6$ is totally complex ($r_1 = 0, r_2 = 3$), Minkowski's bound is
+\[
+  M_{K_6} = \frac{6!}{6^6}\left(\frac{4}{\pi}\right)^3 \sqrt{153{,}664} = 12.486520\ldots < 13.
+\]
+Hence every ideal class of $\OO_{K_6}$ contains an integral ideal of norm $\le 12$. Checking every rational prime $p \le 13$:
+\begin{itemize}[leftmargin=1.6em]
+  \item $p = 2$: inert in $F_7$ ($\Norm_{F_7}(2) = 8$), ramifies in $K_6$ as $(2) = \frakP_2^2$ with $\frakP_2 = (1+i)$ of norm $8 \le 12$, which is \emph{principal};
+  \item $p = 3$: inert in $F_7$ ($27 \equiv 3\pmod 4$), inert in $K_6$ with prime-ideal norm $729 > 12$;
+  \item $p = 5$: inert in $F_7$ ($125 \equiv 1\pmod 4$), splits as $(2+i)(2-i)$ with norm $125 > 12$;
+  \item $p = 7$: ramifies in $F_7$ as $(2-\alpha)^3$ ($7\equiv 3\pmod 4$), inert in $K_6/F_7$ with norm $49 > 12$;
+  \item $p = 11$: inert in $F_7$ and $K_6$ with norm $1{,}771{,}561 > 12$;
+  \item $p = 13$: splits in $F_7$ and $K_6$ with prime-ideal norm $13 > M_{K_6}$ (and is also principal via $1+\alpha^2 = (1+\alpha i)(1-\alpha i)$).
+\end{itemize}
+Because the unique prime ideal of norm $\le 12$ is principal, $h(\OO_7^+[i]) = 1$.
+\end{proof}
+
+\begin{theorem}[Zero-Unit-Obstruction Theorem for $\OO_7^+$]
+\label{thm:zero-unit}
+Every totally positive unit in $\OO_7^+$ is a perfect square: $(\OO_7^+)^* = (\OO_7^*)^2$, generated by $\varepsilon_1 = u_1^2 = \alpha^2$ and $\varepsilon_2 = u_2^2 = (\alpha^2-2)^2 = 3-\alpha-\alpha^2$ (with $u_1 = \alpha$, $u_1^{-1} = \alpha^2+\alpha-2$, $u_2 = \alpha^2-2$, $u_2^{-1} = -1-\alpha$). Consequently, whenever $z = x+iy \in \OO_7^+[i]$ satisfies $x^2 + y^2 = \varepsilon_1^a \varepsilon_2^b \pi_0$ for any $(a,b)\in\Z^2$, rescaling by $u^{-1} = u_1^{-a} u_2^{-b} \in \OO_7^*$ yields an exact solution $(u^{-1}x)^2 + (u^{-1}y)^2 = \pi_0$ with zero unit obstruction.
+\end{theorem}
+
+\begin{proof}
+By Dirichlet's unit theorem, $\OO_7^* \cong \{\pm 1\} \times \Z^2$, so $|\OO_7^*/(\OO_7^*)^2| = 2^3 = 8$. Evaluating the signs under $(\sigma_1, \sigma_2, \sigma_3)$ gives $-1 \mapsto (-,-,-)$, $u_1 \mapsto (+,-,-)$, and $u_2 \mapsto (-,-,+)$, whose $\F_2$-sign matrix $\left(\begin{smallmatrix} 1 & 1 & 1 \\ 0 & 1 & 1 \\ 1 & 1 & 0 \end{smallmatrix}\right)$ has determinant $-1 \equiv 1 \pmod 2$ (\leanid{O7.fundamental_units_and_sign_surjectivity}; furthermore the regulator of $\langle u_1, u_2 \rangle$ equals $R_{F_7} \approx 0.525455$, so $\{u_1, u_2\}$ is a fundamental unit basis). Thus $\operatorname{sgn} : \OO_7^*/(\OO_7^*)^2 \xrightarrow{\sim} \{\pm 1\}^3$ is an isomorphism, so its kernel $(\OO_7^+)^*/(\OO_7^*)^2$ is trivial. For any $(a,b)\in\Z^2$, $\varepsilon_1^a \varepsilon_2^b = (u_1^a u_2^b)^2$ (\leanid{O7.tot_pos_unit_zpow_is_square}), and $\operatorname{relNorm}(u^{-1} z) = (u^{-1})^2 \operatorname{relNorm}(z) = \pi_0$ (\leanid{O7Gauss.cornacchia_zero_unit_obstruction}).
+\end{proof}
+
+\subsection{Exact Voronoi Deep Hole \texorpdfstring{$R_3^2 = 53/28$}{R3\textasciicircum 2 = 53/28}, Honest Norm-Euclidean Analysis, and Cornacchia}
+Over $\OO_5[i]$ (genus~$2$), naive coordinate rounding already proves norm-Euclideanness with covering bound $81/100 < 1$~\cite{HumbertSign}. In cubic degree $g = 3$, the geometry is subtler---and warrants an exact, completely honest analysis:
+
+\begin{theorem}[Exact Voronoi Covering Radius of $\sigma(\OO_7^+) \subset \R^3$]
+\label{thm:voronoi}
+Under the Minkowski embedding $\sigma : \OO_7^+ \hookrightarrow \R^3$, the lattice $\Lambda_3 = \sigma(\OO_7^+)$ ($\det \Lambda_3 = \sqrt{49} = 7$, quadratic form $Q_T(x) = \Tr_{F_7/\Q}(x^2) = 3c_0^2 - 2c_0c_1 + 10c_0c_2 + 5c_1^2 - 8c_1c_2 + 13c_2^2$) has a Voronoi cell with exact $14$ facets (squared lengths $\in \{3, 5, 6\}$), $24$ vertices, and \textbf{exact squared covering radius}
+\begin{equation}
+  \label{eq:voronoi-r3}
+  R_3^2 = \frac{53}{28} \approx 1.892857 \qquad (R_3 \approx 1.375811),
+\end{equation}
+attained at the deep hole $w = \frac{1}{14}(-11 - 6\alpha + 4\alpha^2)$, which is equidistant ($\|w - q\|_2^2 = 53/28$) from the four lattice points $q \in \{(0,0,0),\, (0,-1,0),\, (-1,-1,0),\, (-2,0,1)\}$.
+\end{theorem}
+
+\begin{proof}
+Enumerating all Voronoi-relevant vectors via the Diamond/Voronoi algorithm over $\Lambda_3$ produces the $14$ facet normals and $24$ extreme vertices; maximizing $Q_T$ over all $24$ vertices achieves its exact maximum $53/28$ at $w = (-11-6\alpha+4\alpha^2)/14$, with the four exact rational distances $28 Q_T(14w - 14q) = 53\cdot 14^2$ certified in Lean~4.36 as \leanid{O7.voronoi_deep_hole_exact_53_over_28}.
+\end{proof}
+
+\paragraph{Honest Norm-Euclidean Boundary and $1$-Hop Facet Resolution.}
+In $\OO_7^+[i] \hookrightarrow \C^3 \cong \R^6$, naive coordinate box rounding gives $\max N_{K_6/\Q}(\delta) = 35.125$ in $\{1,\alpha,\alpha^2\}$ and $21.125$ in the reduced basis $\{1,\alpha,\alpha^2-2\}$. Even exact $\ell_2$-Voronoi CVP yields AM-GM bound $(2R_3^2/3)^3 = (53/42)^3 \approx 2.00946 > 1$, vertex-pair maximum $1.90738$, and a $0.12\%$ ($12/10{,}000$) Monte Carlo failure rate where $N_{K_6/\Q}(\delta) \ge 1$. Thus pure $\ell_2$-Voronoi rounding does \emph{not} by itself establish norm-Euclideanness!
+
+However, because the norm $\prod_{k=1}^3 |\delta_k|^2$ is multiplicative rather than $\ell_2$-additive, testing the $14$ Voronoi facet neighbors on the real part and $14$ on the imaginary part (\textbf{$1$-hop Voronoi facet check}, $28$ checks) drops the deep-hole point $z = w + iw$ from $28561/19208 \approx 1.4869$ down to $1/19208 \approx 5.2\times 10^{-5}$, achieving \textbf{$0/10{,}000$ failures} ($\max N = 0.984719 < 1$, \cref{fig:fig2}(a) bottom). Pairing this fast $1$-hop Voronoi Euclidean GCD with a \textbf{provably complete $6\mathrm{D}$ LLL principal-ideal fallback} (\code{o7i_cornacchia_6d_lll}, guaranteed to succeed since $h(\OO_7^+[i]) = 1$) yields a $100\%$-complete $\OO_7^+[i]$-Cornacchia solver (\cref{tab:cornacchia}) that solves $130/130$ random instances up to $135$-bit norms in $0.388\,\mathrm{ms}$ with \textbf{zero fallback invocations}.
+
+\begin{table}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Verified $\OO_7^+[i]$-Cornacchia Benchmarks ($1$-Hop Voronoi GCD + $6\mathrm{D}$ LLL Fallback, Pure Python).}
+\label{tab:cornacchia}
+\begin{tabular}{@{}lrcrrrc@{}}
+\toprule
+Prime Scale ($q = \Norm(\pi_0) \equiv 1\pmod 4$) & Trials & Pass Rate & Avg $q$ & GCD Steps (min/avg/max) & Avg Time & Fallbacks \\
+\midrule
+$30$-bit & $50$ & $50/50$ ($100\%$) & $29.2$\,b & $3 / 6.0 / 9$ & $0.082\,\mathrm{ms}$ & $0$ \\
+$90$-bit & $50$ & $50/50$ ($100\%$) & $89.2$\,b & $10 / 13.5 / 19$ & $0.245\,\mathrm{ms}$ & $0$ \\
+$135$-bit & $30$ & $30/30$ ($100\%$) & $134.4$\,b & $14 / 20.1 / 28$ & $0.388\,\mathrm{ms}$ & $0$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ============================================================================
+% SECTION 7: CRYPTOGRAPHIC-SCALE CUBIC O_7^+-KLPT AND HUMBERT7SIGN
+% ============================================================================
+\section{Cryptographic-Scale Cubic \texorpdfstring{$\OO_7^+$}{O7+}-KLPT, Cryptanalysis, and \texorpdfstring{\HumbertSevenSign{}}{Humbert7Sign}}
+\label{sec:cubic-klpt}
+
+\subsection{Unified Maximal Order \texorpdfstring{$\OO_0 \subset B_p = (-1,-p/F_7)$}{O0 subset Bp = (-1,-p/F7)} for Split and Inert Primes}
+For every odd prime $p \equiv 3 \pmod 4$ ($p \ne 7$), the quaternion algebra $B_p = (-1, -p / F_7)$ is unramified at $(2)$ (since $(-1,-p/\Q)$ splits at $2$) and ramified at all $3$ infinite places $\{\infty_1, \infty_2, \infty_3\}$ plus:
+\begin{itemize}[leftmargin=1.6em]
+  \item \textbf{Split regime ($p \equiv 1, 6\pmod 7$):} all $3$ primes $\frakp_1, \frakp_2, \frakp_3 \mid p$ (total $6$ ramified places, even);
+  \item \textbf{Inert regime ($p \equiv 2, 3, 4, 5\pmod 7$):} the single inert prime $(p)$ with residue field $\F_{p^3}$, where $(-1/\F_{p^3}) = (-1)^{(p^3-1)/2} = -1$ because $3$ is odd (total $4$ ramified places, even).
+\end{itemize}
+In \emph{both} regimes, $\disc(B_p) = (p)\OO_7^+$, and the Pizer order~\cite{Pizer80,Vigneras80}
+\begin{equation}
+  \label{eq:O0-maximal}
+  \OO_0 = \OO_7^+\!\left\langle 1,\; i,\; \frac{i+j}{2},\; \frac{1+k}{2} \right\rangle \subset B_p
+\end{equation}
+is a \textbf{maximal $\OO_7^+$-order} of exact $4\times 4$ Gram determinant $\det(\Trd(e_r \bar{e}_s)) = p^2$ (\leanid{O7Quat.maximal_order_O0_gram_det}; note $p \equiv 1\pmod 4$ uses a different norm-form algebra $(-q_0,-p/F_7)$).
+
+\subsection{Four-Stage Cubic \texorpdfstring{$\OO_7^+$}{O7+}-KLPT Algorithm and Degree-Independence Theorem}
+Given a left $\OO_0$-ideal $J \subset \OO_0$ of reduced norm $N_J \in \OO_7^+$ and a target smooth norm $2^{e_2}$ (or coprime ramified-prime power $\pi_7^{e_7}$, where $\pi_7 = 2-\alpha \in \OO_7^+$ satisfies $\Norm(\pi_7)=7$ and $\pi_7^3 = 7(1-\alpha)^2$, \leanid{O7.pi7_cube_eq_unit_sq_mul_7}), our solver \code{o7_klpt_crypto.py} executes four exact integer stages:
+\begin{enumerate}[leftmargin=1.6em]
+  \item \textbf{Equivalent Prime Ideal via $12\mathrm{D}$ Integer de~Weger LLL + $2\mathrm{D}$ Log-Unit Balancing:} Reduce the $12\mathrm{D}$ $\Z$-lattice of $J$ using exact overflow-free integer de~Weger LLL~\cite{deWeger87} to find $\alpha_J \in J$ whose norm $\nrd(\alpha_J) = N_J \cdot \nu$ has $\nu \in \OO_7^+$ totally positive with rational prime norm $q = \Norm_{F_7/\Q}(\nu) \equiv 1\pmod 4$ and balanced embeddings $\sigma_k(\nu) \approx q^{1/3}$ via the fundamental unit lattice $\langle \varepsilon_1, \varepsilon_2 \rangle$. This yields an equivalent prime-norm ideal $I \sim J$ of norm $\nu$.
+  \item \textbf{\texttt{RepresentInteger} via $\OO_7^+[i]$-Cornacchia:} Solve $\nrd(\gamma) = x^2 + y^2 + p(z^2 + w^2) = \nu \cdot 2^{e_1}$ in $\OO_0$ by sampling small balanced $(z,w) \in (\OO_7^+)^2$ until $R = \nu\cdot 2^{e_1} - p(z^2+w^2) \in \OO_7^+$ is totally positive and splits in $\OO_7^+[i]$ (stripping small primes $2, 5, 13, 29, 41, 97, 113, \pi_7^2$), then solving $x^2 + y^2 = R$ via \cref{sec:o7i-foundations}.
+  \item \textbf{Ideal Modular Constraint in $\F_q \cong \OO_7^+/(\nu)$:} Compute the $O(1)$ ring homomorphism $\OO_7^+ \to \F_q$ ($\alpha \mapsto r_\alpha \bmod q$) and solve the $4\times 2$ linear system over $\F_q$ for $(C_0, D_0) \in \F_q^2$ so that $\gamma(C_0 j + D_0 k) \in I + \nu\OO_0$.
+  \item \textbf{$6\mathrm{D}$ Strong Approximation + Exact Babai + Final Cornacchia:} Lift $(C_0, D_0)$ to a minimal-norm coset representative $(Z, W)$ in the $6\mathrm{D}$ lattice $L_{ZW} = \{(Z,W)\in (\OO_7^+)^2 : Z \equiv \lambda C_0,\; W \equiv \lambda D_0 \pmod{\nu}\}$ (index $q^3$ in $(\OO_7^+)^2 \cong \Z^6$) using $6\mathrm{D}$ integer LLL and exact rational Babai rounding; solve $\nu^2(x_1^2 + y_1^2) + p(Z^2 + W^2) = 2^{e'}$ via $\OO_7^+[i]$-Cornacchia to form $\mu = \nu x_1 + \nu y_1 i + Zj + Wk$ (\leanid{O7Quat.strong_approx_norm_exact}), and set $\beta_J = (\gamma\mu)\alpha_J / \nu$ (\leanid{O7Quat.klpt_witness_norm_exact}), producing $I_{\mathrm{resp}} = J\cdot(\bar{\beta}_J / N_J)$ of exact norm $2^{e_2}$ ($e_2 = e_1 + e'$).
+\end{enumerate}
+
+\begin{theorem}[Degree-Independence and Genus-Invariance Law for RM-KLPT]
+\label{thm:genus-invariance}
+Let $F$ be a totally real number field of degree $g = [F:\Q]$ with narrow class number $h^+(F) = 1$, and let $B_p$ be a totally definite quaternion algebra over $F$ of discriminant $(p)\OO_F$. Under standard Minkowski heuristics for KLPT over $\OO_F$:
+\begin{enumerate}[leftmargin=1.6em]
+  \item The prime norm $q = \Norm_{F/\Q}(\nu)$ of the reduced equivalent ideal scales as $q = O(p^{g/2})$, so each real embedding satisfies $\sigma_k(\nu) \approx O(p^{1/2})$, requiring $e_1 \approx 0.5\log_2 p + O(1)$.
+  \item The $2g$-dimensional Strong-Approximation lattice $L_{ZW} \subset \OO_F^2 \cong \Z^{2g}$ has index $q^3$ (after projective $\lambda$-scaling, covolume $\propto q^{3/2}$ per coordinate pair), so its Minkowski shortest vector scales as
+  \[
+    \sigma_k(Z),\, \sigma_k(W) \;\approx\; O\!\left(q^{3/(2g)}\right) \;=\; O\!\left((p^{g/2})^{3/(2g)}\right) \;=\; O\!\left(p^{3/4}\right),
+  \]
+  \textbf{strictly independent of the degree $g$!}
+  \item Consequently, $p(Z^2 + W^2) \approx O(p^{5/2})$, forcing $e' \approx 2.5\log_2 p + O(1)$ and total path length
+  \begin{equation}
+    \label{eq:genus-inv}
+    e_2 = e_1 + e' \;\approx\; 3.0\log_2 p + O(1) \qquad\Longrightarrow\qquad
+    g\cdot e_2 \;\approx\; 3\log_2|V(\HH_F^{\mathrm{ssp}})|,
+  \end{equation}
+  so the total compressed response bit-length $g\cdot e_2$ (at $g$ bits/step for $|V|\sim p^g$) is \textbf{asymptotically invariant across genus $g = 1, 2, 3$}.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+A maximal $\OO_F$-order $\OO_0 \subset B_p$ has $\Z$-rank $4g$ and covolume $\propto p^g$ in the $4g$-dimensional trace norm; a left ideal $J$ of norm $N_J$ scales covolume by $N_{F/\Q}(N_J)^2$, so by Minkowski's theorem the shortest vector $\alpha_J \in J$ satisfies $\Norm_{F/\Q}(\nrd(\alpha_J)/N_J) = q = O(p^{g/2})$. Balancing $\nu$ via the $(g-1)$-dimensional Dirichlet unit lattice makes $\sigma_k(\nu) \asymp q^{1/g} \asymp p^{1/2}$ for all $k=1,\dots,g$. In Stage~2, $\nu\cdot 2^{e_1} > p(z^2+w^2)$ requires $2^{e_1} \gtrsim p/p^{1/2} = p^{1/2}$, i.e.\ $e_1 \approx 0.5\log_2 p$. In Stage~4, the linear congruence $Z D_0 - W C_0 \equiv 0 \pmod\nu$ plus the quadratic norm congruence $p(Z^2+W^2) \equiv 2^{e'} \pmod{\nu^2}$ restricts $(Z,W) \in \OO_F^2 \cong \Z^{2g}$ to a coset of a sublattice of index $q^3$ ($\Norm(\nu)\cdot\Norm(\nu^2)$); by Minkowski's theorem, the shortest vector in $\R^{2g}$ has Euclidean length $O((q^3)^{1/(2g)}) = O(p^{3/4})$ independent of $g$. Hence $2^{e'} > p(Z^2+W^2) \asymp p\cdot p^{3/2} = p^{5/2}$, giving $e' \approx 2.5\log_2 p$ and $e_2 = e_1 + e' \approx 3.0\log_2 p$. Since $|V(\HH_F^{\mathrm{ssp}})| \asymp p^g$, multiplying by $g$ bits/step yields $g\cdot e_2 \approx 3\log_2 |V|$.
+\end{proof}
+
+\subsection{\texorpdfstring{$70/70$}{70/70} Verified Cubic \texorpdfstring{$\OO_7^+$}{O7+}-KLPT Benchmarks and Cryptanalytic Verdict}
+We benchmarked \code{o7_klpt_crypto.py} across four Lean-certified cryptographic Crandall primes ($p \equiv 3\pmod 4$ and $p\equiv 5,6\pmod 7$, \leanid{p88_split_and_inert_certified}, \leanid{p130_split_and_inert_certified}):
+\[
+  P_{88}^{\mathrm{split}} = 2^{88}-605,\quad P_{88}^{\mathrm{inert}} = 2^{88}-753,\qquad
+  P_{130}^{\mathrm{split}} = 2^{130}-885,\quad P_{130}^{\mathrm{inert}} = 2^{130}-417.
+\]
+Every single one of the \textbf{70/70 runs} passed all $5$ exact algebraic checks: (1)~$\OO_0 I_{\mathrm{resp}} \subseteq I_{\mathrm{resp}}$; (2)~$\beta_J \in J$; (3)~$\nrd(\beta_J) = N_J\cdot 2^{e_2}$ (or $N_J\cdot 7^{k_7}$) and $[\OO_0 : I_{\mathrm{resp}}] = 2^{6e_2}$ (or $7^{6k_7}$); (4)~strict primitivity $I_{\mathrm{resp}} \not\subset 2\OO_0$; and (5)~exact equivalence $I_{\mathrm{resp}} = J\cdot(\bar{\beta}_J/N_J)$ in $\Z^{12}$ HNF (\cref{tab:cubic-klpt}, \cref{fig:fig2}(a)).
+
+\begin{table}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption{First Cryptographic-Scale Cubic $\OO_7^+$-KLPT Benchmarks ($70/70$ Certified Runs, Pure Python on Apple M4~Pro).}
+\label{tab:cubic-klpt}
+\begin{tabular}{@{}lcrcrrrl@{}}
+\toprule
+Suite & Type & Trials ($2^{e_2}+\pi_7$) & Pass & Avg $q$ ($/\log_2 p$) & $e_2$ (min/avg/max) & $e_2/\log_2 p$ & Runtime (avg / med) \\
+\midrule
+$p\in\{19,23,31\}$ & Inert & $9+9$ & $18/18$ & --- & $34$--$38$ & --- & $<15\,\mathrm{ms}$ ($e_7=42\text{--}48$) \\
+$p\in\{43,71,83\}$ & Split & $9+9$ & $18/18$ & --- & $37$--$44$ & --- & $<15\,\mathrm{ms}$ ($e_7=45\text{--}51$) \\
+\rowcolor{RowTint}
+$P_{88}^{\mathrm{split}}$ ($88$-bit) & Split & $8+2$ & $10/10$ & $133.8$\,b ($1.52\times$) & $292 / 294.8 / 301$ & $\mathbf{3.35\times}$ & $\mathbf{134.8 / 136.3\,\mathrm{ms}}$ \\
+\rowcolor{RowTint}
+$P_{88}^{\mathrm{inert}}$ ($88$-bit) & Inert & $8+2$ & $10/10$ & $134.5$\,b ($1.53\times$) & $293 / 295.8 / 300$ & $\mathbf{3.36\times}$ & $\mathbf{132.1 / 129.1\,\mathrm{ms}}$ \\
+\rowcolor{RowTint}
+$P_{130}^{\mathrm{split}}$ ($130$-bit) & Split & $5+2$ & $7/7$ & $198.2$\,b ($1.52\times$) & $421 / 422.4 / 425$ & $\mathbf{3.25\times}$ & $\mathbf{384.7 / 391.6\,\mathrm{ms}}$ \\
+\rowcolor{RowTint}
+$P_{130}^{\mathrm{inert}}$ ($130$-bit) & Inert & $5+2$ & $7/7$ & $196.0$\,b ($1.51\times$) & $420 / 421.0 / 422$ & $\mathbf{3.24\times}$ & $\mathbf{357.3 / 347.7\,\mathrm{ms}}$ \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+\footnotesize Stage breakdown (12D LLL / Rep / 6D SA): $P_{88}$ split $110.3/4.8/15.7\,\mathrm{ms}$, inert $107.2/6.4/14.5\,\mathrm{ms}$; $P_{130}$ split $309.9/25.4/42.9\,\mathrm{ms}$, inert $299.7/18.9/32.1\,\mathrm{ms}$. Coprime $\pi_7^{e_7}$ mode: $e_7 = 321\text{--}324$ ($132\text{--}135\,\mathrm{ms}$) at $P_{88}$ and $e_7 = 453\text{--}459$ ($366\text{--}426\,\mathrm{ms}$) at $P_{130}$.
+\end{table}
+
+\paragraph{Definitive Cryptanalytic Verdict on Open Problem 2.}
+\cref{tab:cubic-klpt} confirms \cref{thm:genus-invariance} with remarkable precision: $q/\log_2 p = 1.51\text{--}1.53\times$ (theory $1.50\times$) and $e_2/\log_2 p = 3.24\text{--}3.36\times$ (matching genus-$2$ $\HH_5$'s $3.15\text{--}3.28\times$~\cite{HumbertSign}). Consequently, \textbf{Cubic $\OO_7^+$-KLPT completely breaks second-preimage and collision resistance of known-$\End$ $\HH_7$-CGL hashing} (for both split and inert primes, including $X_{\mathrm{Klein}}$ and $\gamma(t_{\sqrt{-7}})$) in $132$--$385\,\mathrm{ms}$ in pure Python.
+
+\subsection{Cross-Track Synergy: Concrete \texorpdfstring{\HumbertSevenSign{}}{Humbert7Sign} Sizing and Projected Verify Latency}
+Conversely, combining Track~G's verified $e_2$ with Track~F's WHT-$16$ Rust step engine (\cref{tab:rust-bench}) yields concrete \textbf{cross-track projections} for \HumbertSevenSign{} in \texttt{Dual-3b} wire encoding (zero field elements in $\sigma$, $L_{\mathrm{ch}} = 43 \implies 129$-bit challenge, $\text{sig bytes} = \lceil(4 + 3(e_2-1) + 3\cdot 43)/8\rceil$, Verify steps $= e_2 + 2L_{\mathrm{ch}} = e_2 + 86$; \cref{tab:h7sign-sizing}).
+
+\begin{table}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption{\HumbertSevenSign{} Cross-Track Sizing \& Projected Verify Latency vs.\ \HumbertSign{}, \SQIsign{}, and \MLDSA{}.}
+\label{tab:h7sign-sizing}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Signature Scheme & $\log_2 p$ & $|V|$ & Bits/st & $e_2$ & $\mathsf{sig}$ (B) & $\mathsf{pk}$ (B) & Verify (M4 Pro) \\
+\midrule
+\rowcolor{RowTint}
+\HumbertSevenSign{} ($P_{88}$, Raw KLPT)\textsuperscript{$\ast$} & $88$ & $\sim 2^{258}$ & $3$ & $301$ & $\mathbf{130}$ & $66$ (mod) / $154$ ($\theta$) & $\sim 10.0$--$12.8\,\mathrm{ms}$\textsuperscript{$\ast$} \\
+\rowcolor{RowTint}
+\HumbertSevenSign{} ($P_{88}$, 3D-Kani)\textsuperscript{$\ast$} & $88$ & $\sim 2^{258}$ & $3$ & $176$ & $\mathbf{83}$ & $66$ (mod) / $154$ ($\theta$) & $\sim 6.7$--$8.7\,\mathrm{ms}$\textsuperscript{$\ast$} \\
+\rowcolor{RowTint}
+\HumbertSevenSign{} ($P_{130}$, Raw KLPT)\textsuperscript{$\ast$} & $130$ & $\sim 2^{384}$ & $3$ & $425$ & $\mathbf{176}$ & $102$ (mod) / $238$ ($\theta$) & $\sim 22.2$--$22.5\,\mathrm{ms}$\textsuperscript{$\ast$} \\
+\rowcolor{RowTint}
+\HumbertSevenSign{} ($P_{130}$, 3D-Kani)\textsuperscript{$\ast$} & $130$ & $\sim 2^{384}$ & $3$ & $260$ & $\mathbf{114}$ & $102$ (mod) / $238$ ($\theta$) & $\sim 15.0$--$15.3\,\mathrm{ms}$\textsuperscript{$\ast$} \\
+\midrule
+\HumbertSign{} ($\HH_5$, $P_{136}$ Raw)~\cite{HumbertSign} & $136$ & $\sim 2^{266}$ & $2$ & $452$ & $130$ & $68$ ($102$ anc) & $8.03\,\mathrm{ms}$ (meas.) \\
+\HumbertSign{} ($\HH_5$, $P_{136}$ Kani)~\cite{HumbertSign} & $136$ & $\sim 2^{266}$ & $2$ & $272$ & $85$ & $68$ ($102$ anc) & $5.40\,\mathrm{ms}$ (meas.) \\
+\HumbertSign{} ($\HH_5$, $P_{256}$ Raw)~\cite{HumbertSign} & $256$ & $\sim 2^{506}$ & $2$ & $811$ & $219$ & $128$ ($192$ anc) & $31.27\,\mathrm{ms}$ (meas.) \\
+\SQIsign{} (Level~1, $g=1$)~\cite{SQIsignR2} & $256$ & $\sim 2^{252}$ & $1$ & --- & $148$ & $65$ & $\sim 4.0\,\mathrm{ms}$ \\
+\MLDSA{} (FIPS~204)~\cite{FIPS204} & --- & --- & --- & --- & $2{,}420$ & $1{,}312$ & $0.05\,\mathrm{ms}$ \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+\footnotesize\textsuperscript{$\ast$}\HumbertSevenSign{} Verify times are \textbf{cross-track projections}: $(e_2 + 86)\times$ Track~F Rust step ($25.7$--$33.2\,\mu\mathrm{s}$ at $p_{88}$, $43.4$--$44.1\,\mu\mathrm{s}$ at $p_{130}$). Notice $e_2=176$ ($2\log_2 p_{88}$) gives $262$ steps / $83\,\mathrm{B}$ and $e_2=260$ ($2\log_2 p_{130}$) gives $346$ steps / $114\,\mathrm{B}$.
+\end{table}
+
+Notice the exact Genus-Invariance signature in \cref{tab:h7sign-sizing}: at Grover-$128$, \HumbertSevenSign{} ($P_{88}$ Raw: $\mathsf{sig} = 130\,\mathrm{B}$, $\mathsf{pk}_{\mathrm{mod}}+\mathsf{sig} = 196\,\mathrm{B}$) matches \HumbertSign{} ($P_{136}$ Raw: $130\,\mathrm{B}$ / $198\,\mathrm{B}$) while using $33\%$ fewer isogeny steps ($301$ vs.\ $452$) and $88$-bit field arithmetic. Because \HumbertSign{} ($\HH_5$) already possesses a complete Rust algebraic verifier and two-ideal signing prototype, \HumbertSign{} is ready for H1~2027 hybrid deployment, while \HumbertSevenSign{} is now quaternion- and theta-certified as a viable H2~2027--2028 successor once two-ideal $\OO_7^+$-\texttt{SigningKLPT} and $\OO_7^+$-\texttt{IdealToIsogeny} are engineered.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig2_cubic_klpt_and_hybrid.pdf}
+  \caption{\textbf{Track G Cubic $\OO_7^+$-KLPT and H1~2027 hybrid profile.} (a)~Top: empirical confirmation of the Genus-Invariance Law ($e_2/\log_2 p \in [3.15, 3.36]$ across $g=2,3$ and both split and inert primes, converging toward the $3.0$ asymptotic bound). Bottom: $\OO_7^+[i]$-Cornacchia max remainder norm across rounding strategies, showing why pure $\ell_2$-Voronoi ($R_3^2=53/28$, max $1.907$) requires our $1$-hop facet check (max $0.985 < 1$, $0/10{,}000$ failures). (b)~H1~2027 Strong-Nesting hybrid wire footprint vs.\ FIPS~204 \MLDSA{} ($3{,}732\,\mathrm{B}$), showing $+4.2\%$ to $+9.4\%$ overhead for \HumbertSign{}---$20\times$--$50\times$ smaller than \SLHDSA{} ($+211.5\%$) and unstructured-LWE fallbacks ($+468.3\%$).}
+  \label{fig:fig2}
+\end{figure}
+
+% ============================================================================
+% SECTION 8: H1 2027 STRONG-NESTING HYBRID PROFILE
+% ============================================================================
+\section{H1~2027 Strong-Nesting Hybrid Profile (\texorpdfstring{\MLDSA{} $+$ \mbox{\HumbertSign{}}}{ML-DSA-44 + HumbertSign})}
+\label{sec:hybrid}
+
+Recent late-2026 post-quantum crypto-agility analyses have underscored the value of hedging standardized Module-LWE/SIS deployments (FIPS~203/204~\cite{FIPS203,FIPS204}) with an algebraically independent second PQ family. Hash-based signatures (\SLHDSA{}~\cite{FIPS205}) and unstructured-LWE fallbacks carry prohibitive wire overhead ($+211.5\%$ to $+468.3\%$). In contrast, pairing \MLDSA{} with genus-$2$ \HumbertSign{} ($\HH_5$) achieves genuine cross-family diversity (Module-LWE/SIS $\wedge$ $\HH_5$ superspecial $(2,2)$-isogeny) at under $10\%$ wire overhead.
+
+\subsection{Non-Separable Strong-Nesting Specification (\texttt{HybridSign-v1})}
+Following Bindel et al.'s strong-nesting paradigm~\cite{Bindel19}, \code{HybridSign-v1} binds component~$1$ (\MLDSA{}, $(\mathsf{pk}_1, \mathsf{sk}_1)$) and component~$2$ (\HumbertSign{}, $(\mathsf{pk}_2, \mathsf{sk}_2)$) via FIPS-202 \SHAKE{} with profile identifier $\mathrm{oid}$ and application context $\mathrm{ctx}$:
+\begin{align}
+  H_{\mathrm{pk}} &= \SHAKE\bigl(\texttt{"HybridSign-v1|PK|"} \parallel \mathrm{u16}(|\mathrm{oid}|)\parallel \mathrm{oid}
+     \parallel \mathrm{u32}(|\mathsf{pk}_1|)\parallel \mathsf{pk}_1
+     \parallel \mathrm{u32}(|\mathsf{pk}_2|)\parallel \mathsf{pk}_2,\; 32\,\mathrm{B}\bigr), \nonumber\\
+  M' &= \SHAKE\bigl(\texttt{"HybridSign-v1|C1-MLDSA|"} \parallel \mathrm{u16}(|\mathrm{oid}|)\parallel \mathrm{oid}
+     \parallel H_{\mathrm{pk}} \parallel \mathrm{u16}(|\mathrm{ctx}|)\parallel \mathrm{ctx} \parallel M,\; 64\,\mathrm{B}\bigr), \nonumber\\
+  \sigma_1 &\leftarrow \mathsf{MLDSA.Sign}(\mathsf{sk}_1, M'), \nonumber\\
+  M'' &= \SHAKE\bigl(\texttt{"HybridSign-v1|C2-HUMBERT|"} \parallel \mathrm{u16}(|\mathrm{oid}|)\parallel \mathrm{oid}
+     \parallel H_{\mathrm{pk}} \parallel M' \nonumber\\
+     &\qquad\qquad\qquad \parallel \SHAKE(\texttt{"HybridSign-v1|SIG1|"}\parallel \sigma_1,\; 32\,\mathrm{B}),\; 64\,\mathrm{B}\bigr), \nonumber\\
+  \sigma_2 &\leftarrow \mathsf{HumbertSign.Sign}(\mathsf{sk}_2, M''), \qquad
+  \sigma_{\mathrm{hyb}} = \mathrm{u16}(|\sigma_1|) \parallel \mathrm{u16}(|\sigma_2|) \parallel \sigma_1 \parallel \sigma_2 \quad (4\,\mathrm{B}).
+  \label{eq:hybrid-spec}
+\end{align}
+
+\begin{proposition}[EUF-CMA AND-Combiner and Strong-Nesting SUF-CMA Preservation]
+\label{prop:hybrid-sec}
+Modeling \SHAKE{} as a collision-resistant random oracle, \code{HybridSign-v1}~\eqref{eq:hybrid-spec} is EUF-CMA secure if \emph{either} \MLDSA{} \emph{or} \HumbertSign{} is EUF-CMA secure, prevents component stripping, cross-protocol replay, OID confusion, and public-key substitution, and preserves SUF-CMA unforgeability even under total compromise of \MLDSA{} (since any forged $\sigma_1' \neq \sigma_1$ changes $M''$ and invalidates $\sigma_2$).
+\end{proposition}
+
+\begin{proof}
+Any EUF-CMA forgery $(M^*, \sigma_{\mathrm{hyb}}^*)$ on a fresh $(M^*, \mathrm{ctx}^*)$ parses uniquely into $(\sigma_1^*, \sigma_2^*)$ of exact profile lengths and yields a fresh $(M'^*, \sigma_1^*)$ for \MLDSA{} and a fresh $(M''^*, \sigma_2^*)$ for \HumbertSign{} unless a \SHAKE{} collision occurs. Under total compromise of \MLDSA{}, an adversary forging a distinct $\sigma_1^* \ne \sigma_1$ for a previously signed $M$ produces $M''^* \ne M''$ (up to \SHAKE{} collision), reducing SUF-CMA directly to EUF-CMA of \HumbertSign{}.
+\end{proof}
+
+Our reference harness \code{hybrid_mldsa_humbertsign.py} executes in \textbf{17.5\,$\mu$s} framing overhead and strictly rejects \textbf{9/9} negative attacks (1-bit flips in $M$, $\sigma_1$, $\sigma_2$; context mismatch; component stripping; PK substitution; Strong-Nesting $\sigma_1$ swap; OID confusion; trailing bytes). \cref{tab:hybrid-table} and \cref{fig:fig2}(b) compare the exact wire footprints and Apple M4~Pro verification latencies.
+
+\begin{table}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption{H1~2027 Hybrid Post-Quantum Wire Footprint and Apple M4~Pro Verification Latency vs.\ \MLDSA{}.}
+\label{tab:hybrid-table}
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+Hybrid / Standalone Profile & Hardness Assumptions & $\mathsf{pk}$ (B) & $\mathsf{sig}$ (B) & $\mathsf{pk}+\mathsf{sig}$ & Overhead & Verify (M4 Pro) \\
+\midrule
+\MLDSA{} (FIPS~204 baseline) & Mod-LWE/SIS only & $1{,}312$ & $2{,}420$ & $3{,}732$ & baseline & $0.05\,\mathrm{ms}$ \\
+\rowcolor{RowTint}
+\textbf{\MLDSA{} $+$ \HumbertSign{} ($P_{136}$ Kani)} & \textbf{Mod-LWE $+$ $\HH_5$} & $\mathbf{1{,}380}$ & $\mathbf{2{,}509}$ & $\mathbf{3{,}889}$ & $\mathbf{+4.2\%}$\textsuperscript{$\dagger$} & $\mathbf{5.45\,\mathrm{ms}}$ \\
+\rowcolor{RowTint}
+\textbf{\MLDSA{} $+$ \HumbertSign{} ($P_{136}$ Raw)} & \textbf{Mod-LWE $+$ $\HH_5$} & $\mathbf{1{,}380}$ & $\mathbf{2{,}554}$ & $\mathbf{3{,}934}$ & $\mathbf{+5.4\%}$\textsuperscript{$\dagger$} & $\mathbf{8.08\,\mathrm{ms}}$ \\
+\MLDSA{} $+$ \HumbertSign{} ($P_{136}$ Explicit) & Mod-LWE $+$ $\HH_5$ & $1{,}380$ & $20{,}024$ & $21{,}404$ & $+473.5\%$ & $\mathbf{1.46\,\mathrm{ms}}$ ($0$-sqrt) \\
+\rowcolor{RowTint}
+\textbf{\MLDSA{} $+$ \HumbertSign{} ($P_{256}$ Kani)} & \textbf{Mod-LWE $+$ $\HH_5$} & $\mathbf{1{,}440}$ & $\mathbf{2{,}569}$ & $\mathbf{4{,}009}$ & $\mathbf{+7.4\%}$\textsuperscript{$\dagger$} & $\mathbf{21.48\,\mathrm{ms}}$ \\
+\rowcolor{RowTint}
+\textbf{\MLDSA{} $+$ \HumbertSign{} ($P_{256}$ Raw)} & \textbf{Mod-LWE $+$ $\HH_5$} & $\mathbf{1{,}440}$ & $\mathbf{2{,}643}$ & $\mathbf{4{,}083}$ & $\mathbf{+9.4\%}$\textsuperscript{$\dagger$} & $\mathbf{31.32\,\mathrm{ms}}$ \\
+\MLDSA{} $+$ \HumbertSevenSign{} ($P_{88}$ Raw\textsuperscript{$\ast$}) & Mod-LWE $+$ $\HH_7$ & $1{,}378$ & $2{,}554$ & $3{,}932$ & $+5.4\%$ & $\sim 10.1\,\mathrm{ms}$\textsuperscript{$\ast$} \\
+\MLDSA{} $+$ \SQIsign{} (L1) & Mod-LWE $+$ $g=1$ & $1{,}377$ & $2{,}572$ & $3{,}949$ & $+5.8\%$ & $\sim 4.05\,\mathrm{ms}$ \\
+\MLDSA{} $+$ \SLHDSA{} (FIPS~205) & Mod-LWE $+$ Hash & $1{,}344$ & $10{,}280$ & $11{,}624$ & $\mathbf{+211.5\%}$ & $0.95\,\mathrm{ms}$ \\
+\MLDSA{} $+$ Unstructured-LWE & Mod-LWE $+$ LWE & $16{,}192$ & $5{,}016$ & $21{,}208$ & $\mathbf{+468.3\%}$ & $0.45\,\mathrm{ms}$ \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+\footnotesize\textsuperscript{$\dagger$}Including the $0$-CZ anchor $\mathsf{pk}_{\mathrm{anc}}$ adds $+34\,\mathrm{B}$ ($+0.9\%$) at $P_{136}$ and $+64\,\mathrm{B}$ ($+1.7\%$) at $P_{256}$. \textsuperscript{$\ast$}\HumbertSevenSign{} is the H2~2027--2028 cross-track projection from \cref{tab:h7sign-sizing}.
+\end{table}
+
+% ============================================================================
+% SECTION 9: LEAN 4.36 FORMAL VERIFICATION (34 THEOREMS)
+% ============================================================================
+\section{Machine-Checked Formal Verification in Standalone Lean~4.36 (34 Theorems)}
+\label{sec:lean}
+
+All core algebraic, projective-symmetry, degree-$10$ ideal, WHT-$16$, Voronoi, Cornacchia, and cubic quaternion theorems of this paper are formally certified in two completely standalone Lean~4.36 files totaling $1{,}304$ lines (\code{H7Level2ThetaLocus.lean}: $609$ lines, $13$ theorems; \code{O7CubicKLPT.lean}: $695$ lines, $21$ theorems). Both compile cleanly via \code{/opt/homebrew/bin/lean} with \textbf{zero Mathlib dependencies, exit code $0$, $0$ \texttt{sorry}, $0$ \texttt{native\_decide}, and $0$ warnings}. Axiom audits via \texttt{\#print axioms} confirm strictly standard axioms only (\texttt{P}: \texttt{propext}, \texttt{C}: \texttt{Classical.choice}, \texttt{Q}: \texttt{Quot.sound}, or \texttt{none}). \cref{tab:lean-audit} lists all \textbf{34 audited theorems}.
+
+\begin{table}[t]
+\centering\scriptsize
+\caption{Complete Audit of All 34 Standalone Lean~4.36 Theorems ($0$ \texttt{sorry}, $0$ \texttt{native\_decide}, $0$ Warnings, Zero Mathlib).}
+\label{tab:lean-audit}
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabularx}{\textwidth}{@{}r l >{\raggedright\arraybackslash}X c@{}}
+\toprule
+\# & Theorem Identifier & Formal Statement Certified & Axioms \\
+\midrule
+\multicolumn{4}{@{}l}{\textbf{Part I: \texttt{H7Level2ThetaLocus.lean} (13 Theorems, 609 Lines --- Level-$(2,4)$ Equations of $\HH_7 \subset \PP^7$ \& WHT-$16$)}} \\
+\midrule
+1 & \leanid{galois_matrix_properties} & $\det U_{\mathrm{gal}}=1$, $U_{\mathrm{gal}}^3=I_3$, $U_{\mathrm{gal}}^T G U_{\mathrm{gal}}=G$, $A_\alpha U_{\mathrm{gal}} = U_{\mathrm{gal}}(A_\alpha^2-2I_3)$ & \texttt{[P]} \\
+2 & \leanid{gram_diagonal_factorization} & $\det U_{\mathrm{chol}}=1$ and $U_{\mathrm{chol}}^T U_{\mathrm{chol}} = G$ & \texttt{[P]} \\
+3 & \leanid{f21_permutation_group} & Exact mod-$2$ perms $(\mathrm{perm}_\alpha, \mathrm{perm}_{\mathrm{gal}}, \mathrm{perm}_G)$; $F_{21}=C_7\rtimes C_3$; $\mathrm{hw}(U_{\mathrm{chol}}a)$ & \texttt{[P]} \\
+4 & \leanid{hadamard_and_S_involution} & Exact matrix involutions $H_8^2 = 8I_8$, $S^2 = (P_G H_8)^2 = 8I_8$, $H_{16}^2 = 16I_{16}$ & \texttt{[P]} \\
+5 & \leanid{wht8_convolution_ring} & Universal $\forall [\mathrm{CommRing}\ R]$: $(H_8((H_8 u)^2))_a = 8\sum_{c\in\F_2^3} u_c u_{c\oplus a}$ & \texttt{[P,C,Q]} \\
+6 & \leanid{p012_symmetries} & Universal $\forall [\mathrm{CommRing}\ R]$: $P_0(u\circ\mathrm{perm}_\alpha)=P_0(u)$ and $C_3$-cycling $P_0\to P_1\to P_2\to P_0$ & \texttt{[P,C,Q]} \\
+7 & \leanid{p012_weight_zero_and_disjoint} & All $147$ monomials of $P_0,P_1,P_2$: degree $10$, weight $(0,0,0)\pmod 4$, pairwise disjoint & \texttt{[P]} \\
+8 & \leanid{S_on_gammaCurve} & Universal $\forall [\mathrm{CommRing}\ R]$: $S(\gamma(t)) = (t+1)^3\gamma((1-t)/(1+t))$ & \texttt{[P,C,Q]} \\
+9 & \leanid{humbert_diagonal_curve_lies_on_H7} & Universal $\forall [\mathrm{CommRing}\ R], t$: $F_1=F_2=F_3=F_4=0$ on $\gamma(t)$ and $P_0(\gamma(t))$ formula & \texttt{[P,C,Q]} \\
+10 & \leanid{p012_non_trivial_witness} & Non-triviality witness $u_{\mathrm{off}}$: $P_0(u_{\mathrm{off}})=1 \ne 0 = P_1(u_{\mathrm{off}}) = P_2(u_{\mathrm{off}})$ & \texttt{[P]} \\
+11 & \leanid{evalMon_applySignMask} & Universal $\forall [\mathrm{CommRing}\ R]$: $\mathrm{evalMon}(m, u^{(s)}) = (-1)^{\pop(s\,\&\,\mathrm{mask}(m))}\mathrm{evalMon}(m,u)$ & \texttt{[P,C,Q]} \\
+12 & \leanid{wht16_delta_exact} & Universal $\forall [\mathrm{CommRing}\ R]$: exact WHT-$16$ delta orthogonality & \texttt{[P,C,Q]} \\
+13 & \leanid{crypto_primes_seed_verified} & $p_{88} \equiv p_{130} \equiv 27\pmod{28}$ and exact witnesses $s_7^2 \equiv 7 \pmod p$ & \texttt{none} \\
+\midrule
+\multicolumn{4}{@{}l}{\textbf{Part II: \texttt{O7CubicKLPT.lean} (21 Theorems, 695 Lines --- $\OO_7^+[i]$, Voronoi Deep Hole, \& Cubic $\OO_7^+$-KLPT)}} \\
+\midrule
+14 & \leanid{O7.alpha_cubic} & $\alpha^3 + \alpha^2 - 2\alpha - 1 = 0$ in $\OO_7^+$ & \texttt{none} \\
+15 & \leanid{O7.norm_mul} & Exact cubic norm multiplicativity $\Norm_{F_7/\Q}(xy) = \Norm(x)\Norm(y)$ & \texttt{[P,C,Q]} \\
+16 & \leanid{O7.norm_eq_zero_iff} & Integral-domain proof $\Norm_{F_7/\Q}(x)=0 \iff x=0$ (mod-$2$ infinite descent) & \texttt{[P,C,Q]} \\
+17 & \leanid{O7.mul_left_cancel} & Left cancellation $c\ne 0 \wedge cx = cy \implies x = y$ in $\OO_7^+$ & \texttt{[P,C,Q]} \\
+18 & \leanid{O7.fundamental_units_and_sign_surjectivity} & Units $u_1=\alpha, u_2=\alpha^2-2$; $\varepsilon_k=u_k^2 \in (\OO_7^+)^*$; $\det_{\F_2}(\text{sign matrix}) = -1$ & \texttt{none} \\
+19 & \leanid{O7.tot_pos_unit_zpow_is_square} & $\forall a,b\in\Z$: $\varepsilon_1^a \varepsilon_2^b = (u_1^a u_2^b)^2$ in $\OO_7^+$ & \texttt{[P,C,Q]} \\
+20 & \leanid{O7.pi7_cube_eq_unit_sq_mul_7} & $\pi_7 = 2-\alpha \in \OO_7^+$, $\Norm(\pi_7)=7$, $\pi_7^3 = 7(1-\alpha)^2$ & \texttt{none} \\
+21 & \leanid{O7.voronoi_deep_hole_exact_53_over_28} & Deep hole $w=(-11-6\alpha+4\alpha^2)/14$: $R_3^2 = \Tr(w^2) = 53/28$ (equidistant from $4$ pts) & \texttt{none} \\
+22 & \leanid{O7Gauss.disc_K6_exact} & $\gcd(49,4)=1$ and $\disc(K_6) = 49^2\cdot(-4)^3 = -153664$ & \texttt{none} \\
+23 & \leanid{O7Gauss.relNorm_mul} & Relative norm multiplicativity $(x_1^2+y_1^2)(x_2^2+y_2^2) = \operatorname{relNorm}(zw)$ in $\OO_7^+[i]$ & \texttt{[P,C,Q]} \\
+24 & \leanid{O7Gauss.absNorm_mul} & Absolute norm multiplicativity $\Norm_{K_6/\Q}(zw) = \Norm(z)\Norm(w)$ & \texttt{[P,C,Q]} \\
+25 & \leanid{O7Gauss.cornacchia_zero_unit_obstruction} & $\forall a,b\in\Z$: $\operatorname{relNorm}(z) = \varepsilon_1^a\varepsilon_2^b\pi_0 \implies \operatorname{relNorm}(u_1^{-a}u_2^{-b}z) = \pi_0$ & \texttt{[P,C,Q]} \\
+26 & \leanid{O7Quat.nrd_mul} & Euler $4$-square / quaternion norm multiplicativity $\nrd_p(q_1 q_2) = \nrd_p(q_1)\nrd_p(q_2)$ & \texttt{[P,C,Q]} \\
+27 & \leanid{O7Quat.mul_conj_eq_nrd} & $q\cdot\bar{q} = \nrd_p(q)\cdot 1$ in $B_p = (-1,-p/\OO_7^+)$ & \texttt{[P,C,Q]} \\
+28 & \leanid{O7Quat.conj_mul} & Conjugation anti-homomorphism $\overline{xy} = \bar{y}\bar{x}$ in $B_p$ & \texttt{[P,C,Q]} \\
+29 & \leanid{O7Quat.nrd_scale} & Scalar scaling $\nrd_p(s\cdot q) = s^2 \nrd_p(q)$ & \texttt{[P,C,Q]} \\
+30 & \leanid{O7Quat.strong_approx_norm_exact} & Exact Cubic-KLPT Strong Approximation norm certificate $\nrd_p(\mu) = M_2$ & \texttt{[P,C,Q]} \\
+31 & \leanid{O7Quat.klpt_witness_norm_exact} & Exact Cubic-KLPT witness norm preservation $\nu\beta_J = (\gamma\mu)\alpha \implies \nrd_p(\beta_J)=N_J M_1 M_2$ & \texttt{[P,C,Q]} \\
+32 & \leanid{O7Quat.maximal_order_O0_gram_det} & $\forall k\in\Z$, $p=4k+3 \implies \det(\Trd(e_r\bar{e}_s)) = p^2 \implies \disc(\OO_0)=(p)\OO_7^+$ & \texttt{[P,C,Q]} \\
+33 & \leanid{p88_split_and_inert_certified} & $P_{88}^{\mathrm{split}} \equiv 3\pmod 4, 6\pmod 7$; $P_{88}^{\mathrm{inert}} \equiv 3\pmod 4, 5\pmod 7$ & \texttt{none} \\
+34 & \leanid{p130_split_and_inert_certified} & $P_{130}^{\mathrm{split}} \equiv 3\pmod 4, 6\pmod 7$; $P_{130}^{\mathrm{inert}} \equiv 3\pmod 4, 5\pmod 7$ & \texttt{none} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ============================================================================
+% SECTION 10: HONEST SCOPE, OPEN PROBLEMS, AND CONCLUSION
+% ============================================================================
+\section{Honest Scope Boundaries, Remaining Open Problems, and Conclusion}
+\label{sec:conclusion}
+
+To maintain full transparency between what is proved and implemented today versus what remains open for future research and engineering, we record three concrete open problems:
+\begin{enumerate}[leftmargin=1.6em]
+  \item \textbf{Global Scheme Structure of $V(I_{10}(\HH_7))$:} We proved that $\{F_1, F_2, F_3, F_4\}$ have exact Jacobian rank $4$ at generic points of $\HH_7$, generate the full $72$-dimensional ideal $I_{10}(\HH_7)$ under $G_{\HH_7}$, and separate $9/9$ vs.\ $0/126$ $(2,2,2)$-neighbors. At special degenerate boundary vertices where coordinates $u_a$ vanish (such as step $b=2$ exiting $E_{\sqrt{-7}}^3$), extra sign candidates appear on $\{F_1,\dots,F_4\}$ and are filtered by $ST_b$ conjugates. Proving globally whether $\HH_7$ is the unique non-degenerate $3\mathrm{D}$ irreducible component of $V(I_{10}(\HH_7))$ via exact Gr\"obner/Hilbert-polynomial computations in degree $\ge 10$ remains an appealing open problem in algebraic geometry.
+  \item \textbf{Oblivious Superspecial Seeds and $G_{\HH_7}$-Invariant Digests for $\HH_7$-CGL Hashing:} Because our Cubic $\OO_7^+$-KLPT engine breaks known-$\End$ $\HH_7$-CGL hashing (both $X_{\mathrm{Klein}}$ and $\gamma(t_{\sqrt{-7}})$), any collision-resistant $\HH_7$-CGL hash requires an oblivious/non-CM superspecial seed (extending the $5$ small-prime non-CM $Q_{E,T}$ seeds of~\cite{Genus3H7} to cryptographic primes) together with a $G_{\HH_7}$-invariant canonical digest (removing projective $T_{2d}$ sign ambiguity between equivalent codomain representations).
+  \item \textbf{End-to-End Cryptographic \HumbertSevenSign{} Signer:} Upgrading our left-$\OO_0$-ideal Cubic $\OO_7^+$-KLPT engine to a two-ideal $\OO_7^+$-\texttt{SigningKLPT} over arbitrary public-key orders $\OO_{\mathrm{pk}}$, combined with an $\OO_7^+$-\texttt{IdealToIsogeny} / dimension-$3$ Kani evaluation~\cite{Kani97,DMPR24} in level-$(2,4)$ $\PP^7$ coordinates, will convert our verified quaternion responses directly into $3$-bit/step \HumbertSevenSign{} signatures and compress $e_2$ from $\sim 3.25\log_2 p$ toward the $2\log_2 p$ Kani bound.
+\end{enumerate}
+
+\paragraph{Conclusion.}
+We have solved both open problems of our genus-$3$ cubic-RM program~\cite{Genus3H7}. On the algebraic-geometric side, the level-$(2,4)$ theta locus $\HH_7 \subset \PP^7$ is cut out at minimal degree $d=10$ (lower than Coble's $d=16$ for $\Acal_3$) by a single pure-integer $49$-term generator $P_0(u)$ and its $G_{\HH_7}$-conjugates, enabling $3\times 10^{13}\times$-separated $9$-vs-$126$ discrimination and a $25.7$--$44.1\,\mu\mathrm{s/step}$ WHT-$16$ Rust engine. On the arithmetic and cryptanalytic side, proving $h(\OO_7^+[i])=1$, $(\OO_7^+)^*=(\OO_7^*)^2$, and $R_3^2=53/28$ yields the first cryptographic-scale Cubic $\OO_7^+$-KLPT engine ($70/70$ certified runs across split and inert $88$-bit and $130$-bit primes), breaking known-$\End$ $\HH_7$-CGL hashing while establishing the Genus-Invariance Law $g\cdot e_2 \approx 3\log_2|V|$. Finally, our Strong-Nesting \MLDSA{} $+$ \HumbertSign{} combiner delivers practical H1~2027 cross-family post-quantum agility at $+4.2\%$ to $+9.4\%$ wire overhead, with all $34$ underlying algebraic theorems machine-checked in standalone Lean~4.36.
+
+% ============================================================================
+% BIBLIOGRAPHY
+% ============================================================================
+\begin{thebibliography}{99}\small\setlength{\itemsep}{2.2pt}
+
+\bibitem{Bindel19}
+N.~Bindel, J.~Brendel, M.~Fischlin, B.~Goncalves, and D.~Stebila,
+\emph{Hybrid key encapsulation mechanisms and authenticated key exchange},
+in \emph{PQCrypto 2019}, LNCS 11505, Springer, pp.~206--226, 2019 (see also Bindel--Hale, \emph{A note on hybrid signature schemes}, IACR ePrint 2023/423).
+
+\bibitem{CGL09}
+D.~X.~Charles, E.~Z.~Goren, and K.~E.~Lauter,
+\emph{Cryptographic hash functions from expander graphs},
+J.\ Cryptology \textbf{22} (2009), no.~1, 93--113.
+
+\bibitem{RMKLPT26}
+M.~Chen, T.~Decru, P.~Kutas, M.~Montessinos, S.~A.~Spindler, and N.~Swanson,
+\emph{RM-KLPT: Algebraic pathfinding for superspecial abelian surfaces with maximal real multiplication},
+IACR Cryptology ePrint Archive, Paper 2026/2427, October 2026.
+
+\bibitem{Coble29}
+A.~B.~Coble,
+\emph{Algebraic Geometry and Theta Functions},
+AMS Colloquium Publications, vol.~10, American Mathematical Society, Providence, RI, 1929.
+
+\bibitem{CS20}
+C.~Costello and B.~Smith,
+\emph{The supersingular isogeny problem in genus 2 and beyond},
+in \emph{PQCrypto 2020}, LNCS 12100, Springer, pp.~151--168, 2020.
+
+\bibitem{DMPR24}
+P.~Dartois, L.~Maino, G.~Pope, and D.~Robert,
+\emph{An algorithmic approach to $(2,2)$-isogenies in the theta model and applications to isogeny-based cryptography},
+in \emph{ASIACRYPT 2024}, Springer, 2024 (IACR ePrint 2023/1747).
+
+\bibitem{deWeger87}
+B.~M.~M.~de~Weger,
+\emph{Solving exponential Diophantine equations using lattice basis reduction algorithms},
+J.\ Number Theory \textbf{26} (1987), no.~3, 325--367.
+
+\bibitem{vdG88}
+G.~van der Geer,
+\emph{Hilbert Modular Surfaces},
+Ergebnisse der Mathematik und ihrer Grenzgebiete (3), vol.~16, Springer-Verlag, Berlin, 1988.
+
+\bibitem{Igusa72}
+J.-i.~Igusa,
+\emph{Theta Functions},
+Die Grundlehren der mathematischen Wissenschaften, vol.~194, Springer-Verlag, Berlin--New York, 1972.
+
+\bibitem{Kani97}
+E.~Kani,
+\emph{The number of curves of genus two with elliptic differentials},
+J.\ Reine Angew.\ Math.\ (Crelle's Journal) \textbf{485} (1997), 93--122.
+
+\bibitem{Klein1879}
+F.~Klein,
+\emph{Ueber die Transformation siebenter Ordnung der elliptischen Functionen},
+Math.\ Ann.\ \textbf{14} (1879), no.~4, 428--471.
+
+\bibitem{KLPT14}
+D.~Kohel, K.~Lauter, C.~Petit, and J.-P.~Tignol,
+\emph{On the quaternion $\ell$-isogeny path problem},
+LMS J.\ Comput.\ Math.\ \textbf{17} (2014), Special Issue~A (ANTS~XI), 418--432.
+
+\bibitem{LR07}
+D.~Lehavi and C.~Ritzenthaler,
+\emph{An explicit formula for the arithmetic--geometric mean in genus 3},
+Experiment.\ Math.\ \textbf{16} (2007), no.~4, 421--440.
+
+\bibitem{LR12}
+D.~Lubicz and D.~Robert,
+\emph{Computing isogenies between abelian varieties},
+Compositio Math.\ \textbf{148} (2012), no.~5, 1483--1515.
+
+\bibitem{Mumford83}
+D.~Mumford,
+\emph{Tata Lectures on Theta I},
+Progress in Mathematics, vol.~28, Birkh\"auser, Boston, 1983.
+
+\bibitem{FIPS203}
+National Institute of Standards and Technology (NIST),
+\emph{Module-Lattice-Based Key-Encapsulation Mechanism Standard (ML-KEM)},
+FIPS PUB 203, August 2024.
+
+\bibitem{FIPS204}
+National Institute of Standards and Technology (NIST),
+\emph{Module-Lattice-Based Digital Signature Standard (ML-DSA)},
+FIPS PUB 204, August 2024.
+
+\bibitem{FIPS205}
+National Institute of Standards and Technology (NIST),
+\emph{Stateless Hash-Based Digital Signature Standard (SLH-DSA)},
+FIPS PUB 205, August 2024.
+
+\bibitem{Pizer80}
+A.~Pizer,
+\emph{An algorithm for computing modular forms on $\Gamma_0(N)$},
+J.\ Algebra \textbf{64} (1980), no.~2, 340--390.
+
+\bibitem{SQIsignR2}
+M.~Chavez-Saab, M.~Corte-Real Santos, P.~Dartois, L.~De~Feo, J.~Eriksen, A.~Leroux, P.~Longa, M.~Meyer, L.~Panny, S.~Patranabis, C.~Petit, G.~Pope, D.~Robert, F.~Rodr\'iguez-Henr\'iquez, K.~Ryan, and B.~Wesolowski,
+\emph{SQIsign: Algorithm Specifications and Supporting Documentation (NIST PQC Additional Signatures Round~2)},
+2025.
+
+\bibitem{Tani09}
+S.~Tani,
+\emph{Claw finding algorithms using quantum walk},
+Theoret.\ Comput.\ Sci.\ \textbf{410} (2009), no.~50, 5285--5297.
+
+\bibitem{Humbert254}
+T.~Timoshkin,
+\emph{From elliptic power-residue autocorrelations to verified classical \& post-quantum real-multiplication cryptography, higher-genus moduli, and algebraic DLP barriers},
+IACR Cryptology ePrint Archive submission \texttt{xxxx/114045}, 2026; artifact at \url{https://github.com/ANODs/humbert254}.
+
+\bibitem{HumbertSign}
+T.~Timoshkin,
+\emph{HumbertSign: Post-quantum signatures, closed-form Kummer pushforward, totally-positive split-prime isogenies, and verified $\OO_5$-KLPT arithmetic on the Humbert surface $\HH_5$},
+Standalone Preprint (Paper~2), December 2026; \url{https://github.com/ANODs/humbert254}.
+
+\bibitem{Genus3H7}
+T.~Timoshkin,
+\emph{Nine-regular cubic real-multiplication $(2,2,2)$-isogenies on genus-$3$ smooth plane quartics and the Hilbert modular threefold $\HH_7$},
+Standalone Preprint (Paper~3), December 2026; \url{https://github.com/ANODs/humbert254}.
+
+\bibitem{Vigneras80}
+M.-F.~Vign\'eras,
+\emph{Arithm\'etique des alg\`ebres de quaternions},
+Lecture Notes in Mathematics, vol.~800, Springer-Verlag, Berlin--New York, 1980.
+
+\end{thebibliography}
+
+% ============================================================================
+% APPENDIX A: COMPLETE 49-TERM POLYNOMIAL P_0(u) AND PHASE TABLE
+% ============================================================================
+\appendix
+\section{Complete \texorpdfstring{$49$}{49}-Term Expansion of \texorpdfstring{$P_0(u)$}{P0(u)} and Exact Phase Table \texorpdfstring{$q_b(a) \bmod 4$}{qb(a) mod 4}}
+\label{app:p0-expansion}
+
+For complete self-containedness and immediate reproducibility without external lookup, we print all $49$ terms of the pure-integer degree-$10$ generator $P_0(u) \in \Z[u_0,\dots,u_7]_{10}$ (grouped by its seven $C_7$-orbits under $\mathrm{perm}_\alpha = [0,2,4,6,5,7,1,3]$):
+\begin{align*}
+  P_0(u) =\;
+  &\;+\bigl(u_0^2u_1^4u_5^4 + u_0^2u_2^4u_7^4 + u_0^2u_3^4u_4^4 + u_0^2u_5^4u_6^4 + u_0^2u_1^4u_7^4 + u_0^2u_2^4u_3^4 + u_0^2u_4^4u_6^4\bigr) \\
+  &\;+2\bigl(u_0^3u_1^3u_4u_5u_6^2 + u_0^3u_1^2u_2^3u_5u_7 + u_0^3u_2^2u_3u_4^3u_7 + u_0^3u_3u_4^2u_5^3u_6 \\
+  &\qquad\quad + u_0^3u_1u_5^2u_6u_7^3 + u_0^3u_1u_2u_3^3u_7^2 + u_0^3u_2u_3^2u_4u_6^3\bigr) \\
+  &\;+2\bigl(u_0^2u_1^3u_3u_4^2u_5u_7 + u_0^2u_2^3u_3u_5^2u_6u_7 + u_0^2u_1u_3u_4^3u_6u_7^2 + u_0^2u_1u_2u_3^2u_5^3u_6 \\
+  &\qquad\quad + u_0^2u_1u_2u_4u_6^2u_7^3 + u_0^2u_1^2u_2u_3^3u_4u_5 + u_0^2u_2^2u_4u_5u_6^3u_7\bigr) \\
+  &\;-2\bigl(u_0u_1^5u_4u_5u_7^2 + u_0u_2^5u_3^2u_5u_7 + u_0u_3u_4^5u_6^2u_7 + u_0u_1^2u_3u_5^5u_6 \\
+  &\qquad\quad + u_0u_1u_2^2u_6u_7^5 + u_0u_1u_2u_3^5u_4^2 + u_0u_2u_4u_5^2u_6^5\bigr) \\
+  &\;-2\bigl(u_0u_1^4u_2u_4u_5^2u_6 + u_0u_1u_2^4u_4u_5u_7^2 + u_0u_2u_3^2u_4^4u_5u_7 + u_0u_3u_4u_5^4u_6^2u_7 \\
+  &\qquad\quad + u_0u_1^2u_3u_5u_6u_7^4 + u_0u_1u_2^2u_3^4u_6u_7 + u_0u_1u_2u_3u_4^2u_6^4\bigr) \\
+  &\;+2\bigl(u_0u_1^3u_2^2u_4^3u_5 + u_0u_2^3u_4^2u_5^3u_7 + u_0u_3u_4^3u_5^2u_7^3 + u_0u_3^3u_5^3u_6u_7^2 \\
+  &\qquad\quad + u_0u_1u_3^2u_6^3u_7^3 + u_0u_1^3u_2u_3^3u_6^2 + u_0u_1^2u_2^3u_4u_6^3\bigr) \\
+  &\;+6\bigl(u_1^3u_3u_4u_5^2u_6u_7^2 + u_1u_2^3u_3^2u_5u_6u_7^2 + u_1u_2u_3^2u_4^3u_6^2u_7 + u_1^2u_2u_3u_4u_5^3u_6^2 \\
+  &\qquad\quad + u_1^2u_2^2u_4u_5u_6u_7^3 + u_1u_2^2u_3^3u_4^2u_5u_7 + u_2u_3u_4^2u_5^2u_6^3u_7\bigr).
+\end{align*}
+Applying $\mathrm{perm}_{\mathrm{gal}} = [0,3,4,7,6,5,2,1]$ once and twice yields $P_1(u)$ and $P_2(u)$ directly. Finally, \cref{tab:phase-table} records the exact $8\times 8$ phase exponents $q_b(a) = a^T B_b a \bmod 4$ used in Step~1 of \cref{alg:h7-step} ($\tilde{u}_a = i^{q_b(a)} u_a$).
+
+\begin{table}[h]
+\centering\small
+\caption{Exact Phase Exponent Table $q_b(a) = a^T B_b a \bmod 4$ for All $8$ Non-Backtracking Branches $b \in \{0,\dots,7\} \cong \F_8$.}
+\label{tab:phase-table}
+\begin{tabular}{@{}c|cccccccc@{}}
+\toprule
+Branch $b$ & $a=0$ & $a=1$ & $a=2$ & $a=3$ & $a=4$ & $a=5$ & $a=6$ & $a=7$ \\
+\midrule
+$0\ (0)$ & $0$ & $0$ & $0$ & $0$ & $0$ & $0$ & $0$ & $0$ \\
+$1\ (1)$ & $0$ & $1$ & $2$ & $1$ & $2$ & $3$ & $2$ & $1$ \\
+$2\ (\alpha)$ & $0$ & $3$ & $1$ & $0$ & $2$ & $3$ & $3$ & $0$ \\
+$3\ (1+\alpha)$ & $0$ & $0$ & $3$ & $1$ & $0$ & $2$ & $1$ & $1$ \\
+$4\ (\alpha^2)$ & $0$ & $2$ & $2$ & $2$ & $3$ & $1$ & $1$ & $1$ \\
+$5\ (1+\alpha^2)$ & $0$ & $3$ & $0$ & $3$ & $1$ & $0$ & $3$ & $2$ \\
+$6\ (\alpha+\alpha^2)$ & $0$ & $1$ & $3$ & $2$ & $1$ & $0$ & $0$ & $1$ \\
+$7\ (1+\alpha+\alpha^2)$ & $0$ & $2$ & $1$ & $3$ & $3$ & $3$ & $2$ & $2$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\end{document}

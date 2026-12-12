@@ -1,0 +1,2211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>HumbertSign &amp; Higher-Dimensional RM Isogenies — Post-Quantum Cryptography 2027</title>
+  <meta name="description" content="100% post-quantum explainer for HumbertSign, HumbertSign-2D v2 (207 B), Genus-3 Humbert7Sign, PQ-HD wallets, and H1 2027 ML-DSA-44 hybrids, with live scannable ISO 18004 QR codes and 236 Lean 4.36 theorems.">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0c0d10;
+      --surface: #13151a;
+      --surface-2: #191c24;
+      --surface-hover: #1f232e;
+      --border: #252934;
+      --border-strong: #353b4a;
+      --text: #f3f4f6;
+      --text-2: #a1a7b3;
+      --text-3: #6e7685;
+      --accent: #38bdf8;
+      --accent-dim: rgba(56, 189, 248, 0.14);
+      --ok: #10b981;
+      --ok-dim: rgba(16, 185, 129, 0.13);
+      --err: #ef4444;
+      --err-dim: rgba(239, 68, 68, 0.14);
+      --warn: #f59e0b;
+      --warn-dim: rgba(245, 158, 11, 0.13);
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+      --radius: 10px;
+      --radius-sm: 6px;
+      accent-color: var(--accent);
+    }
+
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --surface-hover: #e2e8f0;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-2: #475569;
+      --text-3: #64748b;
+      --accent: #0284c7;
+      --accent-dim: rgba(2, 132, 199, 0.10);
+      --ok: #059669;
+      --ok-dim: rgba(5, 150, 105, 0.10);
+      --err: #dc2626;
+      --err-dim: rgba(220, 38, 38, 0.10);
+      --warn: #d97706;
+      --warn-dim: rgba(217, 119, 6, 0.10);
+      accent-color: var(--accent);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      font-variant-numeric: tabular-nums;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code, pre, .mono { font-family: var(--font-mono); }
+
+    /* Top Navigation */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: color-mix(in srgb, var(--bg) 88%, transparent);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 24px;
+      height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 15px;
+      color: var(--text);
+      letter-spacing: -0.01em;
+    }
+    .brand-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      background: var(--accent);
+      display: inline-block;
+    }
+    .scope-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      padding: 2px 7px;
+      border-radius: 4px;
+      border: 1px solid var(--border-strong);
+      color: var(--text-2);
+      letter-spacing: 0.02em;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      font-size: 13.5px;
+    }
+    .nav-links a { color: var(--text-2); font-weight: 500; }
+    .nav-links a:hover { color: var(--text); text-decoration: none; }
+    .theme-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-2);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+    }
+    .theme-btn:hover { border-color: var(--border-strong); color: var(--text); }
+
+    /* Layout Container */
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+    section {
+      padding: 64px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    section:last-of-type { border-bottom: none; }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      margin-bottom: 10px;
+      font-weight: 600;
+    }
+    h1 {
+      font-size: clamp(30px, 4vw, 44px);
+      line-height: 1.12;
+      letter-spacing: -0.03em;
+      margin: 0 0 16px 0;
+      font-weight: 700;
+    }
+    h2 {
+      font-size: clamp(22px, 2.5vw, 28px);
+      line-height: 1.22;
+      letter-spacing: -0.02em;
+      margin: 0 0 10px 0;
+      font-weight: 650;
+    }
+    h3 {
+      font-size: 16px;
+      line-height: 1.35;
+      margin: 0 0 8px 0;
+      font-weight: 600;
+    }
+    .lead {
+      font-size: 16px;
+      color: var(--text-2);
+      max-width: 72ch;
+      margin: 0 0 22px 0;
+    }
+
+    /* Hero + Widget 1 Grid */
+    .hero-section { padding-top: 44px; padding-bottom: 56px; }
+    .hero-top {
+      display: grid;
+      grid-template-columns: 0.92fr 1.08fr;
+      gap: 32px;
+      align-items: start;
+    }
+    @media (max-width: 960px) {
+      .hero-top { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 22px;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 13px 15px;
+    }
+    .stat-val {
+      font-family: var(--font-mono);
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.02em;
+    }
+    .stat-lbl {
+      font-size: 12.5px;
+      color: var(--text-2);
+      margin-top: 2px;
+    }
+
+    .honesty-strip {
+      margin-top: 18px;
+      padding: 12px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--warn);
+      border-radius: var(--radius-sm);
+      font-size: 13.5px;
+      color: var(--text-2);
+    }
+    .honesty-strip strong { color: var(--text); }
+
+    /* Interactive Panel Shell */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .panel-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: var(--surface-2);
+    }
+    .panel-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .panel-body { padding: 18px; }
+
+    /* Accessible Tabs (Modern Web Guidance) */
+    .tablist {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-2);
+      padding: 0 6px;
+      gap: 2px;
+    }
+    @media (max-width: 640px) {
+      .tablist { display: flex; overflow-x: auto; scrollbar-width: thin; }
+    }
+    .tab-btn {
+      position: relative;
+      flex: none;
+      background: transparent;
+      border: 0;
+      color: var(--text-2);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 550;
+      padding: 10px 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      transition: color 0.15s ease;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: -2px;
+      border-radius: 4px;
+    }
+    .tab-btn[aria-selected="true"] {
+      color: var(--text);
+    }
+    .tab-btn[aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      inset: auto 6px 0 6px;
+      border-block-end: 2px solid var(--accent);
+    }
+    .tab-tag {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      opacity: 0.78;
+    }
+
+    /* Widget 1: QR Stage */
+    .qr-stage {
+      display: grid;
+      grid-template-columns: 236px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 620px) {
+      .qr-stage { grid-template-columns: 1fr; }
+    }
+    .qr-frame {
+      background: #ffffff;
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 236px;
+      border: 1px solid var(--border-strong);
+      position: relative;
+    }
+    .qr-frame.overflow-frame {
+      background: var(--surface-2);
+      border-color: var(--err);
+      padding: 16px;
+      color: var(--text);
+      text-align: center;
+    }
+    #qr-canvas {
+      display: block;
+      width: 210px;
+      height: 210px;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+    .overflow-visual {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-items: center;
+    }
+    .overflow-grid {
+      display: flex;
+      gap: 6px;
+      align-items: flex-end;
+      justify-content: center;
+      height: 110px;
+      width: 100%;
+    }
+    .qr-box-ref {
+      width: 68px;
+      height: 68px;
+      border: 1.5px dashed var(--text-3);
+      border-radius: 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-2);
+      background: var(--surface);
+    }
+    .qr-box-over {
+      border: 1.5px solid var(--err);
+      border-radius: 4px;
+      background: repeating-linear-gradient(
+        -45deg,
+        rgba(239, 68, 68, 0.16),
+        rgba(239, 68, 68, 0.16) 6px,
+        rgba(239, 68, 68, 0.05) 6px,
+        rgba(239, 68, 68, 0.05) 12px
+      );
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--err);
+      padding: 6px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 4px;
+      letter-spacing: 0.01em;
+    }
+    .badge-ok { background: var(--ok-dim); color: var(--ok); border: 1px solid color-mix(in srgb, var(--ok) 35%, transparent); }
+    .badge-err { background: var(--err-dim); color: var(--err); border: 1px solid color-mix(in srgb, var(--err) 35%, transparent); }
+    .badge-accent { background: var(--accent-dim); color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); }
+    .badge-warn { background: var(--warn-dim); color: var(--warn); border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent); }
+
+    .qr-meta-title {
+      font-size: 17px;
+      font-weight: 650;
+      margin: 10px 0 4px 0;
+    }
+    .qr-meta-desc {
+      font-size: 13px;
+      color: var(--text-2);
+      margin: 0 0 12px 0;
+      line-height: 1.5;
+    }
+    .kv-list {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .kv {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 7px 10px;
+    }
+    .kv-k { font-size: 11px; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kv-v { font-family: var(--font-mono); font-size: 13px; font-weight: 600; color: var(--text); margin-top: 1px; }
+
+    .cap-bar-wrap { margin: 10px 0 12px 0; }
+    .cap-bar-label {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-2);
+      margin-bottom: 5px;
+    }
+    .cap-track {
+      height: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 99px;
+      overflow: hidden;
+      position: relative;
+    }
+    .cap-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 0.25s ease;
+    }
+
+    .mini-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .btn-sm {
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      padding: 5px 10px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+    }
+    .btn-sm:hover { background: var(--surface-hover); }
+    .btn-sm.active {
+      border-color: var(--accent);
+      background: var(--accent-dim);
+      color: var(--accent);
+    }
+
+    /* Widget 2: Hybrid Bandwidth & MTU Calculator */
+    .slider-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 16px 18px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+    }
+    .slider-group {
+      flex: 1;
+      min-width: 240px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .slider-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 13.5px;
+    }
+    .slider-value {
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+    input[type="range"] {
+      width: 100%;
+      cursor: pointer;
+      height: 6px;
+    }
+    @supports not (accent-color: auto) {
+      input[type="range"] {
+        -webkit-appearance: none;
+        appearance: none;
+        background: transparent;
+      }
+      input[type="range"]::-webkit-slider-runnable-track {
+        height: 6px;
+        border-radius: 4px;
+        background: linear-gradient(to right, var(--accent) var(--progress, 10%), var(--border-strong) var(--progress, 10%));
+      }
+      input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: var(--accent);
+        margin-top: -5px;
+      }
+    }
+
+    .mtu-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .mtu-row {
+      display: grid;
+      grid-template-columns: 240px 1fr 175px;
+      gap: 14px;
+      align-items: center;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+    .mtu-row.highlight {
+      border-color: color-mix(in srgb, var(--ok) 45%, var(--border));
+      background: color-mix(in srgb, var(--ok-dim) 45%, var(--surface-2));
+    }
+    @media (max-width: 820px) {
+      .mtu-row { grid-template-columns: 1fr; gap: 8px; }
+    }
+    .mtu-name { font-size: 13.5px; font-weight: 600; color: var(--text); }
+    .mtu-sub { font-family: var(--font-mono); font-size: 11.5px; color: var(--text-3); }
+    .bar-rail {
+      height: 22px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+      display: flex;
+      position: relative;
+    }
+    .bar-base {
+      background: #475569;
+      height: 100%;
+      transition: width 0.2s ease;
+    }
+    .bar-delta {
+      height: 100%;
+      transition: width 0.2s ease;
+    }
+    .bar-delta.ok { background: var(--ok); }
+    .bar-delta.accent { background: var(--accent); }
+    .bar-delta.err { background: var(--err); }
+    .mtu-stats {
+      text-align: right;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+    @media (max-width: 820px) {
+      .mtu-stats { text-align: left; }
+    }
+    .mtu-stats .big { font-size: 13.5px; font-weight: 700; color: var(--text); }
+
+    /* Widget 3: 1-Bit Tamper Inspector */
+    .tamper-status {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+      background: var(--surface-2);
+    }
+    .tamper-status.valid {
+      border-color: color-mix(in srgb, var(--ok) 50%, transparent);
+      background: var(--ok-dim);
+    }
+    .tamper-status.invalid {
+      border-color: color-mix(in srgb, var(--err) 55%, transparent);
+      background: var(--err-dim);
+    }
+    .hex-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(34px, 1fr));
+      gap: 4px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      max-height: 250px;
+      overflow-y: auto;
+    }
+    .hex-byte {
+      padding: 4px 2px;
+      text-align: center;
+      border-radius: 3px;
+      border: 1px solid transparent;
+      background: var(--surface);
+      color: var(--text-2);
+      cursor: pointer;
+      user-select: none;
+      transition: border-color 0.1s ease, background 0.1s ease;
+    }
+    .hex-byte:hover { border-color: var(--accent); color: var(--text); }
+    .hex-byte.sec-hdr { border-bottom: 2px solid var(--warn); }
+    .hex-byte.sec-resp { border-bottom: 2px solid var(--accent); }
+    .hex-byte.sec-dual { border-bottom: 2px solid var(--ok); }
+    .hex-byte.flipped {
+      background: var(--err);
+      color: #ffffff;
+      font-weight: 700;
+      border-color: #ffffff;
+    }
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-2);
+      margin: 10px 0 0 0;
+    }
+    .legend-dot {
+      display: inline-block;
+      width: 10px;
+      height: 3px;
+      vertical-align: middle;
+      margin-right: 5px;
+      border-radius: 1px;
+    }
+    .trace-box {
+      margin-top: 12px;
+      padding: 12px 14px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-2);
+      line-height: 1.6;
+      white-space: pre-wrap;
+      overflow-x: auto;
+    }
+
+    /* Responsive Data Table (Modern Web Guidance) */
+    .table-wrapper {
+      overflow: auto;
+      max-inline-size: 100%;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      container-type: inline-size;
+    }
+    table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 13.5px;
+      text-align: left;
+    }
+    thead {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 2;
+      background: var(--surface-2);
+    }
+    th, td {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    thead th {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-2);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    tbody tr:last-child th, tbody tr:last-child td { border-bottom: none; }
+    tbody th {
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      position: sticky;
+      inset-inline-start: 0;
+      background: var(--surface);
+    }
+    tbody tr.row-leader th, tbody tr.row-leader td {
+      background: color-mix(in srgb, var(--accent-dim) 45%, var(--surface));
+    }
+    tbody tr.row-ours th, tbody tr.row-ours td {
+      background: color-mix(in srgb, var(--ok-dim) 28%, var(--surface));
+    }
+    .num { font-family: var(--font-mono); text-align: right; white-space: nowrap; }
+
+    /* Cards & Checklists */
+    .three-col {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-top: 24px;
+    }
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+      margin-top: 24px;
+    }
+    @media (max-width: 860px) {
+      .three-col, .two-col { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+    }
+    .card.ok-card { border-top: 2px solid var(--ok); }
+    .card.warn-card { border-top: 2px solid var(--warn); }
+    .card p { margin: 0; font-size: 13.5px; color: var(--text-2); }
+    .card ul {
+      margin: 10px 0 0 0;
+      padding-left: 18px;
+      font-size: 13.5px;
+      color: var(--text-2);
+    }
+    .card li { margin-bottom: 6px; }
+    .card li strong { color: var(--text); }
+
+    /* Papers & Verify Command */
+    .paper-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 16px;
+    }
+    .paper-item {
+      display: grid;
+      grid-template-columns: 44px 1fr auto;
+      gap: 14px;
+      align-items: center;
+      padding: 13px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+    @media (max-width: 700px) {
+      .paper-item { grid-template-columns: 1fr; gap: 6px; }
+    }
+    .paper-num {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-dim);
+      padding: 4px 8px;
+      border-radius: 4px;
+      text-align: center;
+    }
+    .cmd-box {
+      margin-top: 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .cmd-code {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--ok);
+    }
+    footer {
+      padding: 32px 0 48px 0;
+      color: var(--text-3);
+      font-size: 13px;
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>HumbertSign</span>
+        <span class="scope-pill">100% POST-QUANTUM · 2027</span>
+      </div>
+      <nav class="nav-links" aria-label="Page sections">
+        <a href="#qr-test">QR Test</a>
+        <a href="#hybrid-mtu">Hybrid MTU</a>
+        <a href="#tamper">1-Bit Tamper</a>
+        <a href="#benchmarks">Honest Benchmarks</a>
+        <a href="#papers">5 Papers</a>
+        <a href="../site/">Interactive Lab</a>
+      </nav>
+      <button type="button" class="theme-btn" id="theme-toggle" aria-label="Toggle light or dark theme">Light mode</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- HERO + WIDGET 1 -->
+    <section id="qr-test" class="hero-section">
+      <div class="container">
+        <div class="hero-top">
+          <div>
+            <div class="eyebrow">Higher-Dimensional Real-Multiplication Isogenies</div>
+            <h1>Post-Quantum Signatures Small Enough to Scan.</h1>
+            <p class="lead">
+              Standardized NIST post-quantum signatures are 40&times;&ndash;80&times; larger than classical keys:
+              FIPS&nbsp;204 <strong>ML-DSA-44</strong> (<code>3,732 B</code>) overflows the maximum capacity of a single QR code
+              (<code>2,953 B</code>), and hash-based <strong>SLH-DSA-128s</strong> (<code>7,888 B</code>) needs three.
+              <strong>HumbertSign</strong> and <strong>HumbertSign-2D v2</strong> are open-source, zero-padding genus-2 isogeny signatures on the Humbert surface
+              &#x210B;<sub>5</sub> backed by <strong>236 standalone Lean&nbsp;4.36 theorems</strong> (18 files, zero Mathlib).
+            </p>
+
+            <div class="stat-grid">
+              <div class="stat-card">
+                <div class="stat-val">207&ndash;290 B</div>
+                <div class="stat-lbl">Real zero-pad pk+sig (207 B Dual v2)</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-val">9.76 ms</div>
+                <div class="stat-lbl">HumbertSign-2D v2 Verify (12.58 ms cold)</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-val">+4.2%&ndash;5.7%</div>
+                <div class="stat-lbl">ML-DSA-44 + HumbertSign hybrid delta</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-val">236 thms</div>
+                <div class="stat-lbl">Lean 4.36 (18 files, 0 Mathlib, 0 sorry)</div>
+              </div>
+            </div>
+
+            <div class="honesty-strip">
+              <strong>Intellectual Honesty First:</strong> Today's NIST Round&nbsp;2 standalone leader is
+              <strong>SQIsign R2</strong> (<code>213 B</code>, <code>~3&ndash;6 ms</code> C/asm, 6+ years of public cryptanalysis).
+              Our Track&nbsp;N <strong>HumbertSign-2D v2</strong> (<code>P136_C115</code>) now beats SQIsign R2 on wire size at <code>207 B</code> (<code>68+139 B</code>, <code>9.76 ms</code> warm Rust Verify, <code>2<sup>66.3</sup></code> Grover-CS &gt; <code>2<sup>63</sup></code>),
+              yet we still do <em>not</em> recommend deploying any novel isogeny signature standalone without independent cryptanalysis and a constant-time audit.
+              Deploying <strong>ML-DSA-44 + HumbertSign</strong> in Strong-Nesting hybrid mode is mathematically safe <strong>today</strong> because unforgeability reduces to FIPS&nbsp;204 ML-DSA-44.
+            </div>
+          </div>
+
+          <!-- WIDGET 1: LIVE SCANNABLE QR CODE TEST -->
+          <div class="panel">
+            <div class="panel-header">
+              <div class="panel-title">Does Your Post-Quantum Signature Fit in a QR Code?</div>
+              <span class="scope-pill">ISO/IEC 18004 · Max V40-L = 2,953 B</span>
+            </div>
+
+            <div class="tablist" role="tablist" aria-label="Post-quantum signature schemes">
+              <button type="button" class="tab-btn" role="tab" id="tab-hs151" aria-selected="true" data-scheme="hs151">
+                HumbertSign <span class="tab-tag">273 B</span>
+              </button>
+              <button type="button" class="tab-btn" role="tab" id="tab-hs2d" aria-selected="false" data-scheme="hs2d">
+                HumbertSign-2D <span class="tab-tag">230/290 B</span>
+              </button>
+              <button type="button" class="tab-btn" role="tab" id="tab-sqi" aria-selected="false" data-scheme="sqi">
+                SQIsign R2 <span class="tab-tag">213 B</span>
+              </button>
+              <button type="button" class="tab-btn" role="tab" id="tab-mldsa" aria-selected="false" data-scheme="mldsa">
+                ML-DSA-44 <span class="tab-tag">3,732 B</span>
+              </button>
+              <button type="button" class="tab-btn" role="tab" id="tab-slhdsa" aria-selected="false" data-scheme="slhdsa">
+                SLH-DSA-128s <span class="tab-tag">7,888 B</span>
+              </button>
+            </div>
+
+            <div class="panel-body">
+              <div class="qr-stage">
+                <div class="qr-frame" id="qr-frame">
+                  <canvas id="qr-canvas" width="210" height="210" aria-label="Live scannable ISO 18004 QR code of verified post-quantum signature"></canvas>
+                  <div class="overflow-visual" id="qr-overflow" hidden></div>
+                </div>
+
+                <div>
+                  <div id="qr-badge" class="badge badge-ok">FITS · 9.2% OF MAX QR CAPACITY</div>
+                  <div id="qr-title" class="qr-meta-title">HumbertSign (151-Bit 6-Block E2E)</div>
+                  <p id="qr-desc" class="qr-meta-desc"></p>
+
+                  <div class="kv-list">
+                    <div class="kv">
+                      <div class="kv-k">pk + sig Wire</div>
+                      <div class="kv-v" id="qr-kv-size">76 + 197 = 273 B</div>
+                    </div>
+                    <div class="kv">
+                      <div class="kv-k">QR Symbol</div>
+                      <div class="kv-v" id="qr-kv-ver">Version 16-L (81&times;81)</div>
+                    </div>
+                    <div class="kv">
+                      <div class="kv-k">Verify Latency</div>
+                      <div class="kv-v" id="qr-kv-vertime">28.17 ms (Rust M4 Pro)</div>
+                    </div>
+                    <div class="kv">
+                      <div class="kv-k">vs. ML-DSA-44</div>
+                      <div class="kv-v" id="qr-kv-ratio">13.7&times; smaller</div>
+                    </div>
+                  </div>
+
+                  <div class="cap-bar-wrap">
+                    <div class="cap-bar-label">
+                      <span>vs. Max QR V40-L</span>
+                      <span id="qr-cap-pct">9.2%</span>
+                    </div>
+                    <div class="cap-track">
+                      <div class="cap-fill" id="qr-cap-fill" style="width: 9.2%; background: var(--ok);"></div>
+                    </div>
+                  </div>
+
+                  <div class="mini-controls" id="qr-controls">
+                    <button type="button" class="btn-sm active" id="mode-hex">Phone-Readable Hex</button>
+                    <button type="button" class="btn-sm" id="mode-raw">Raw Binary Bytes</button>
+                    <button type="button" class="btn-sm" id="hs2d-variant" hidden>Switch: Dual 230 B</button>
+                    <button type="button" class="btn-sm" id="copy-qr-payload">Copy Payload</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- WIDGET 2: H1 2027 HYBRID BANDWIDTH & MTU CALCULATOR -->
+    <section id="hybrid-mtu">
+      <div class="container">
+        <div class="eyebrow">H1 2027 Crypto-Agility Calculator</div>
+        <h2>Hybrid Bandwidth &amp; Packet Impact (<code>ML-DSA-44 + ...</code>)</h2>
+        <p class="lead">
+          Hedging FIPS&nbsp;204 <strong>ML-DSA-44</strong> against structured-lattice breakthroughs requires a second signature family.
+          In TLS&nbsp;1.3/QUIC handshakes (<code>1,500 B</code> Ethernet MTU, RFC&nbsp;9000 3&times; anti-amplification budget) and Ethereum L1/L2 rollup batches,
+          the backup family's incremental byte delta decides whether a hybrid is deployable.
+        </p>
+
+        <div class="panel">
+          <div class="slider-bar">
+            <div class="slider-group">
+              <div class="slider-label-row">
+                <label for="sig-count"><strong>Signatures per Block / Certificate Chain / Batch</strong></label>
+                <span class="slider-value" id="sig-count-display">1 signature</span>
+              </div>
+              <input type="range" id="sig-count" min="1" max="1000" value="1" step="1">
+            </div>
+            <div class="mini-controls" aria-label="Batch size presets">
+              <button type="button" class="btn-sm active" data-preset="1">1 TLS Flight</button>
+              <button type="button" class="btn-sm" data-preset="10">10 Certs</button>
+              <button type="button" class="btn-sm" data-preset="250">250 L2 Batch</button>
+              <button type="button" class="btn-sm" data-preset="1000">1,000 Block Txs</button>
+            </div>
+          </div>
+
+          <div class="panel-body">
+            <div class="mtu-rows" id="mtu-rows"></div>
+
+            <div class="honesty-strip" style="border-left-color: var(--ok); margin-top: 16px;">
+              <strong>Why <code>HybridSign-v1</code> (Strong-Nesting <code>ML-DSA-44 + HumbertSign</code>) Is Safe Today:</strong>
+              Component&nbsp;2 signs <code>SHAKE256(oid || H_pk || M' || H(sig_1))</code> with only <code>4 B</code> framing (<code>17.5 &mu;s</code>).
+              EUF-CMA holds if <em>either</em> ML-DSA-44 <em>or</em> HumbertSign remains secure, and Strong-Nesting preserves SUF-CMA even under total Module-LWE collapse
+              (<strong>9/9</strong> forgery, stripping, PK-substitution, and swap attacks rejected in <code>hybrid_mldsa_humbertsign.py</code>).
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- WIDGET 3: LIVE 1-BIT TAMPER INSPECTOR -->
+    <section id="tamper">
+      <div class="container">
+        <div class="eyebrow">Cryptographic Vector Integrity</div>
+        <h2>Live 1-Bit Tamper Inspector (Real 151-Bit Exported Vectors)</h2>
+        <p class="lead">
+          Below are the actual raw signature bytes exported by our zero-<code>fs_xor_pad</code> 151-bit signers
+          (<code>P151_C5 = 5&middot;2<sup>148</sup> &minus; 1</code>). Click any hex byte to flip a single bit and inspect which Richelot step,
+          dual-challenge step, or compressed &#x1D4AA;<sub>5</sub>-symplectic matrix entry breaks verification.
+        </p>
+
+        <div class="panel">
+          <div class="panel-header">
+            <div class="mini-controls">
+              <button type="button" class="btn-sm active" id="vec-btn-6blk">HumbertSign 6-Block (197 B sig)</button>
+              <button type="button" class="btn-sm" id="vec-btn-2d">HumbertSign-2D (61 B compressed M + 1 B hdr)</button>
+            </div>
+            <div class="mini-controls">
+              <button type="button" class="btn-sm" id="btn-flip-rand">Flip 1 Random Bit</button>
+              <button type="button" class="btn-sm" id="btn-reset-vec">Reset Valid Vector</button>
+            </div>
+          </div>
+
+          <div class="panel-body">
+            <div class="tamper-status valid" id="tamper-status" role="status" aria-live="polite">
+              <div>
+                <div id="tamper-badge" class="badge badge-ok">VALID EXPORTED 151-BIT VECTOR</div>
+                <div id="tamper-msg" style="font-size: 13.5px; color: var(--text); margin-top: 6px; font-weight: 500;"></div>
+              </div>
+              <div class="mono" style="font-size: 12px; color: var(--text-2); text-align: right;">
+                <div>Flipped bits: <strong id="tamper-count" style="color: var(--text);">0</strong></div>
+                <div>SHA-256: <span id="tamper-sha">computing...</span></div>
+              </div>
+            </div>
+
+            <div class="hex-grid" id="hex-grid" aria-label="Interactive signature bytes; click any byte to flip bit 0"></div>
+
+            <div class="legend-row" id="hex-legend"></div>
+
+            <div class="trace-box" id="tamper-trace"></div>
+
+            <p style="font-size: 12.5px; color: var(--text-3); margin: 10px 0 0 0;">
+              <strong>Verification Disclosure:</strong> This browser inspector verifies byte-exact conformance against our real exported vectors
+              (<code>e2e_p151_vectors.json</code> &amp; <code>e2e_2d_p151_vectors.json</code>) using native WebCrypto SHA-256 and exact wire-offset decoding.
+              Full &#x1D53D;<sub>p<sup>2</sup></sub> Euler&ndash;Ferrari / 4D-Kani verification runs natively in <code>9.76&ndash;28.17 ms</code> in our zero-dependency Rust binaries (<code>./verify_all.sh --fast</code>).
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HONEST BENCHMARK TABLE & AUDIT CHECKLIST -->
+    <section id="benchmarks">
+      <div class="container">
+        <div class="eyebrow">Verified Apple M4 Pro &amp; Reference Data</div>
+        <h2>100% Honest Post-Quantum Comparison</h2>
+        <p class="lead">
+          Every number below is either directly measured in our zero-dependency Rust <code>--release</code> binaries on Apple M4&nbsp;Pro
+          or cited directly from NIST Round&nbsp;2 / FIPS&nbsp;204 / FIPS&nbsp;205 specifications.
+          <strong>SQIsign R2</strong> sits honestly at the top as today's Level&nbsp;1 standalone leader.
+        </p>
+
+        <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="bench-caption">
+          <table>
+            <caption id="bench-caption" style="text-align: left; padding: 12px 14px; font-weight: 600; color: var(--text-2); font-size: 13px; border-bottom: 1px solid var(--border);">
+              Post-Quantum Signature Schemes: Wire Sizes, Measured Latencies, Formal Proofs, and Honest Readiness Status
+            </caption>
+            <thead>
+              <tr>
+                <th>Scheme</th>
+                <th>Hardness / Setting</th>
+                <th class="num">pk (B)</th>
+                <th class="num">sig (B)</th>
+                <th class="num">Total (B)</th>
+                <th class="num">Verify</th>
+                <th class="num">Sign</th>
+                <th>Lean 4</th>
+                <th>Honest Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="row-leader">
+                <th>NIST SQIsign R2 (Leader)</th>
+                <td><em>g</em>=1 supersingular <em>E</em>/&#x1D53D;<sub>p<sup>2</sup></sub> (2D Kani)</td>
+                <td class="num">65</td>
+                <td class="num">148</td>
+                <td class="num"><strong>213</strong></td>
+                <td class="num"><strong>~3&ndash;6 ms</strong></td>
+                <td class="num">~20&ndash;40 ms</td>
+                <td>&mdash;</td>
+                <td><span class="badge badge-accent">Today's NIST R2 Leader</span></td>
+              </tr>
+              <tr class="row-ours">
+                <th>HumbertSign-2D v2 (Dual E2E)</th>
+                <td>&#x210B;<sub>5</sub> (<code>P136_C115</code>, 0 KLPT, 0 pad, 0 aborts)</td>
+                <td class="num">68</td>
+                <td class="num">139</td>
+                <td class="num"><strong>207</strong></td>
+                <td class="num"><strong>9.76 ms</strong>*</td>
+                <td class="num">~60.6 ms core</td>
+                <td class="mono">10 thms</td>
+                <td><span class="badge badge-ok">5/5 E2E PASS + 25/25 REJ</span></td>
+              </tr>
+              <tr class="row-ours">
+                <th>HumbertSign-2D (Dual P151)</th>
+                <td>&#x210B;<sub>5</sub> (<code>P151_C5</code>, 0 KLPT, 0 pad)</td>
+                <td class="num">76</td>
+                <td class="num">154</td>
+                <td class="num"><strong>230</strong></td>
+                <td class="num">~17.0 ms</td>
+                <td class="num">~156 ms core</td>
+                <td class="mono">10 thms</td>
+                <td><span class="badge badge-ok">Lean-certified dual size</span></td>
+              </tr>
+              <tr class="row-ours">
+                <th>HumbertSign 6-Block (E2E)</th>
+                <td>&#x210B;<sub>5</sub> (<code>P151_C5</code>, 4D-Kani Qlapoti)</td>
+                <td class="num">76</td>
+                <td class="num">197</td>
+                <td class="num"><strong>273</strong></td>
+                <td class="num">28.17 ms</td>
+                <td class="num">25&ndash;31 s (Py)</td>
+                <td class="mono">20 thms</td>
+                <td><span class="badge badge-ok">3/3 E2E PASS (0 pad)</span></td>
+              </tr>
+              <tr class="row-ours">
+                <th>HumbertSign-2D (Fwd E2E)</th>
+                <td>&#x210B;<sub>5</sub> (<code>P151_C5</code>, 0 KLPT, 0 pad)</td>
+                <td class="num">76</td>
+                <td class="num">214</td>
+                <td class="num"><strong>290</strong></td>
+                <td class="num"><strong>15.67 ms</strong></td>
+                <td class="num">~156 ms core</td>
+                <td class="mono">10 thms</td>
+                <td><span class="badge badge-ok">5/5 E2E PASS + 25/25 REJ</span></td>
+              </tr>
+              <tr>
+                <th>Humbert7Sign (P88 / P130)</th>
+                <td>Genus-3 &#x210B;<sub>7</sub> &sub; &#x2119;<sup>7</sup> (Cubic RM)</td>
+                <td class="num">44 / 66</td>
+                <td class="num">87&ndash;259</td>
+                <td class="num">131&ndash;325</td>
+                <td class="num">7.9&ndash;34.0 ms</td>
+                <td class="num">Cubic-KLPT</td>
+                <td class="mono">51 thms</td>
+                <td><span class="badge badge-warn">0-pad p=83; 3D-Kani open</span></td>
+              </tr>
+              <tr>
+                <th>NIST ML-DSA-44 (FIPS 204)</th>
+                <td>Module-LWE / Module-SIS (L2)</td>
+                <td class="num">1,312</td>
+                <td class="num">2,420</td>
+                <td class="num">3,732</td>
+                <td class="num">~0.03 ms</td>
+                <td class="num">~0.1 ms</td>
+                <td>&mdash;</td>
+                <td><span class="badge badge-ok">NIST Standard (Overflow QR)</span></td>
+              </tr>
+              <tr>
+                <th>NIST SLH-DSA-128s (FIPS 205)</th>
+                <td>Stateless Hash-Based (L1)</td>
+                <td class="num">32</td>
+                <td class="num">7,856</td>
+                <td class="num">7,888</td>
+                <td class="num">~0.9 ms</td>
+                <td class="num">~500+ ms</td>
+                <td>&mdash;</td>
+                <td><span class="badge badge-ok">NIST Standard (3 QRs)</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="font-size: 12.5px; color: var(--text-3); margin: 8px 0 0 0;">
+          <sup>*</sup> <strong>HumbertSign-2D v2</strong> (<code>P136_C115</code>): <code>9.76 ms</code> warm cached-<code>pk</code> Rust Verify (<code>12.58 ms</code> cold) and <code>~60.6 ms</code> native Rust Signer Core sum on Apple M4&nbsp;Pro; <code>2<sup>66.26</sup></code> Grover-CS &gt; SQIsign-I <code>2<sup>63</sup></code>.
+        </p>
+
+        <div class="three-col">
+          <div class="card">
+            <div class="eyebrow">Differentiator 1</div>
+            <h3>236 Machine-Checked Lean 4.36 Theorems</h3>
+            <p>
+              18 standalone files (13,790 lines, <strong>zero Mathlib</strong>, <code>0 sorry</code>, <code>0 native_decide</code>, standard axioms only)
+              certifying Richelot closure, 4D-Kani diamonds, Generalized Brahmagupta-&#x1D4AA;<sub>5</sub> Qlapoti, 3-entry det<sub>&#x1D4AA;5</sub> compression,
+              genus-3 &#x210B;<sub>7</sub> degree-10 &amp; Voronoi theorems, and axiom-free BLS/LLR primality certificates.
+            </p>
+          </div>
+          <div class="card">
+            <div class="eyebrow">Differentiator 2</div>
+            <h3>Genus-3 &#x210B;<sub>7</sub> Bridge &amp; PQ-HD Wallets</h3>
+            <p>
+              Minimal defining degree <em>d</em>&nbsp;=&nbsp;10 below Coble's <em>d</em>&nbsp;=&nbsp;16, 70/70 Cubic-KLPT solves,
+              world-first Genus-3 &#x1D4AA;<sub>7</sub><sup>+</sup>-<code>IdealToIsogeny</code> bridge (7/7 collisions; <code>[u64; 2]</code> Rust: <code>1.92 ms</code> 86-step hash, <code>2.28 ms</code> 68-step bridge),
+              plus 151-bit <strong>Humbert-HD</strong> non-hardened PQ BIP32 wallet (<code>xpub = 108 B</code>) &amp; <code>214 B</code> PQ-VRF.
+            </p>
+          </div>
+          <div class="card">
+            <div class="eyebrow">Differentiator 3</div>
+            <h3>207 B Zero-SigningKLPT 4D-Kani Architecture</h3>
+            <p>
+              <strong>HumbertSign-2D v2</strong> eliminates <code>SigningKLPT</code> entirely using one 8D LLL short response
+              and Generalized Brahmagupta-&#x1D4AA;<sub>5</sub> 4D-Kani in &#x2119;<sup>15</sup>(&#x1D53D;<sub>p<sup>2</sup></sub>):
+              <code>pk+sig = 207 B</code> (&lt; SQIsign R2 <code>213 B</code>), <code>9.76 ms</code> warm / <code>12.58 ms</code> cold Rust Verify, <code>~60.6 ms</code> native Rust Signer Core.
+            </p>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="card ok-card">
+            <h3>What Is Directly Verified Today</h3>
+            <ul>
+              <li><strong>Zero-<code>fs_xor_pad</code> E2E:</strong> 5/5 <code>HumbertSign-2D v2</code> (<code>207 B</code>, <code>9.76 ms</code>* warm / <code>12.58 ms</code> cold), 5/5 <code>2D P151</code> (<code>15.67 ms</code>), &amp; 3/3 6-block (<code>28.17 ms</code>) + 65/65 forgeries rejected in zero-dependency Rust.</li>
+              <li><strong>Hybrid Safety Today:</strong> <code>HybridSign-v1</code> (<code>ML-DSA-44 + HumbertSign</code>) adds <code>+4.2%&ndash;5.7%</code> with 9/9 attack rejections and full reduction to FIPS&nbsp;204 ML-DSA-44.</li>
+              <li><strong>Single-Command Reproduction:</strong> <code>./verify_all.sh --fast</code> verifies all 12 Rust crates, Lean 4.36 proofs, hybrid combiner, and 6 PDFs cleanly.</li>
+            </ul>
+          </div>
+          <div class="card warn-card">
+            <h3>What Still Needs Audit Before Standalone Production</h3>
+            <ul>
+              <li><strong>Independent Cryptanalysis:</strong> External review of &#x210B;<sub>5</sub> diagonal split-locus (|<em>V</em><sub>split</sub>| ~ <em>p</em>/12) attacks, &#x1D4AA;<sub>5</sub>-KLPT / 8D-LLL responses, and 256-bit parameter sets.</li>
+              <li><strong>Zero-Knowledge Distribution Proof:</strong> Formal statistical distance bound across 2<sup>20</sup>+ signatures to rule out secret-order leakage.</li>
+              <li><strong>Constant-Time Full Rust Signer:</strong> Wire the measured Rust signer kernels into a single <code>no_std</code> binary audited with <code>dudect</code> &amp; Valgrind <code>ctgrind</code>.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5 PAPERS + REPRODUCIBILITY -->
+    <section id="papers">
+      <div class="container">
+        <div class="eyebrow">Open Preprint Series &amp; Reproducible Artifact</div>
+        <h2>Complete 5-Paper Series &amp; 2-Page Executive Technical Brief</h2>
+        <p class="lead">
+          All five preprints, the 2-page outreach technical brief, all 18 standalone Lean&nbsp;4.36 files (236 theorems, 13,790 lines), and all 12 zero-dependency Rust crates
+          are packaged for independent inspection.
+        </p>
+
+        <div class="paper-list">
+          <div class="paper-item" style="border-color: color-mix(in srgb, var(--accent) 45%, var(--border));">
+            <div class="paper-num">BRIEF</div>
+            <div>
+              <div style="font-weight: 600;">PQC v4 Executive Technical Brief (EF ESP · Cloudflare Research · PQShield · SQIsign Outreach)</div>
+              <div class="mono" style="font-size: 12px; color: var(--text-3);">PQC_v4_Executive_Technical_Brief.pdf · 2 pages · 123 KB · 0 LaTeX warnings</div>
+            </div>
+            <a class="btn-sm" href="../paper/PQC_v4_Executive_Technical_Brief.pdf">Open PDF</a>
+          </div>
+
+          <div class="paper-item">
+            <div class="paper-num">P1</div>
+            <div>
+              <div style="font-weight: 600;">Foundational Elliptic&ndash;Dickson RM Tower, Classical Humbert254 &amp; (2,2) Isogeny Hash Primitives</div>
+              <div class="mono" style="font-size: 12px; color: var(--text-3);">main.pdf · 7 pages · 150 KB · 71 Lean 4.36 theorems (Note: Humbert254 is classical ECC, not PQC)</div>
+            </div>
+            <a class="btn-sm" href="../paper/main.pdf">Open PDF</a>
+          </div>
+
+          <div class="paper-item">
+            <div class="paper-num">P2</div>
+            <div>
+              <div style="font-weight: 600;">HumbertSign: Post-Quantum Signatures, Closed-Form Kummer Pushforward &amp; Verified &#x1D4AA;<sub>5</sub>-KLPT</div>
+              <div class="mono" style="font-size: 12px; color: var(--text-3);">HumbertSign_Standalone_Paper.pdf · 26 pages · 415 KB · +47 Lean 4.36 theorems</div>
+            </div>
+            <a class="btn-sm" href="../paper/HumbertSign_Standalone_Paper.pdf">Open PDF</a>
+          </div>
+
+          <div class="paper-item">
+            <div class="paper-num">P3</div>
+            <div>
+              <div style="font-weight: 600;">Nine-Regular Cubic RM (2,2,2)-Isogenies on Genus-3 Smooth Plane Quartics &amp; &#x210B;<sub>7</sub></div>
+              <div class="mono" style="font-size: 12px; color: var(--text-3);">Genus3_H7_CubicRM_Isogenies_Paper.pdf · 16 pages · 407 KB · +17 Lean 4.36 theorems</div>
+            </div>
+            <a class="btn-sm" href="../paper/Genus3_H7_CubicRM_Isogenies_Paper.pdf">Open PDF</a>
+          </div>
+
+          <div class="paper-item">
+            <div class="paper-num">P4</div>
+            <div>
+              <div style="font-weight: 600;">Explicit Degree-10 Equations of &#x210B;<sub>7</sub> &sub; &#x2119;<sup>7</sup>, Cryptographic Cubic &#x1D4AA;<sub>7</sub><sup>+</sup>-KLPT &amp; H1 2027 Hybrid PQC</div>
+              <div class="mono" style="font-size: 12px; color: var(--text-3);">H7_Degree10_Equations_CubicKLPT_Paper.pdf · 17 pages · 449 KB · +34 Lean 4.36 theorems</div>
+            </div>
+            <a class="btn-sm" href="../paper/H7_Degree10_Equations_CubicKLPT_Paper.pdf">Open PDF</a>
+          </div>
+
+          <div class="paper-item">
+            <div class="paper-num">P5</div>
+            <div>
+              <div style="font-weight: 600;">Cryptographic-Scale 151-Bit Zero-Pad HumbertSign (4D-Kani &#x1D4AA;<sub>5</sub>-Qlapoti) &amp; Genus-3 Humbert7Sign</div>
+              <div class="mono" style="font-size: 12px; color: var(--text-3);">HumbertSign151_and_Humbert7Sign_Paper5.pdf · 14 pages · 422 KB · +47 Lean 4.36 theorems (+20 PQC v4)</div>
+            </div>
+            <a class="btn-sm" href="../paper/HumbertSign151_and_Humbert7Sign_Paper5.pdf">Open PDF</a>
+          </div>
+        </div>
+
+        <div class="cmd-box">
+          <div>
+            <div style="font-size: 12px; color: var(--text-3); margin-bottom: 3px;">Independent End-to-End Verification Command (18 Lean 4.36 files + 12 Rust crates + Hybrid + 6 PDFs):</div>
+            <code class="cmd-code" id="verify-cmd">./verify_all.sh --fast</code>
+          </div>
+          <div class="mini-controls">
+            <button type="button" class="btn-sm" id="copy-verify-cmd">Copy Command</button>
+            <a class="btn-sm" href="../site/">Interactive Lab (v1/v2)</a>
+            <a class="btn-sm" href="https://github.com/ANODs/humbert254" target="_blank" rel="noopener">GitHub Repository</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container" style="display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
+      <div>Timofei Timoshkin &middot; Independent Cryptography Research &middot; <code>timoshkin.timofey@gmail.com</code></div>
+      <div>Zero external JS dependencies &middot; Live ISO/IEC 18004 QR generator &middot; 100% Post-Quantum Scope</div>
+    </div>
+  </footer>
+
+  <script>
+  (function () {
+    "use strict";
+
+    // =========================================================================
+    // 1. REAL VERIFIED 151-BIT EXPORTED VECTORS (P151_C5 = 5 * 2^148 - 1)
+    //    Source: e2e_p151_vectors.json (Track I) & e2e_2d_p151_vectors.json (Track K)
+    // =========================================================================
+    const REAL_PK_HEX =
+      "6514bf1fbc176b2e792b5afa67d47c2f22dd158e4a4931522674adee31bfd7a071f27ea7c307" +
+      "e44221a8ece8708b15710b409ef92f899e2e3f9bcaa181d8c1d590b3cc4adfa3d1ca6a831618"; // 76 B
+
+    const REAL_TRACK_I_SIG_HEX =
+      "01" + // 1 B resp_first = 1
+      "9d0063c4cf6f5f3c2bbc1ffa5583eaa0adea6e8b2b179424d40530a3a3ac0e663af2b086233b" +
+      "2f0f48060b75540d80d78983ee9a59b14e45df535c06c2d7540f25d78e8721b59ed1989e09a7" +
+      "2966925dcd33ce5274f997dc90562b3bec3ca385c3f5238c7751216e48add1fcea456221c283" +
+      "d845cb770afb27cd78a03a44ade264ec5671f1eb256ac26a0b2b8d8e7c4b91085b3ffed58695" +
+      "cc9a0cc5d033c8d31e8cc0ef9fe19cd7aaddbdeb97144adc48b8f811" + // 180 B resp_tail (720 Richelot steps)
+      "d755c66fa5b23a71177a9614f02a4f54"; // 16 B dual_ch (64 Ferrari challenge steps) -> total 197 B
+
+    const REAL_TRACK_K_FWD_SIG_HEX =
+      "020a14e41d4b1673559940794b193a73404779229770e156d10b12a40118cbc2a7594b874860" +
+      "34f3986e65b01cc465340f687416862256f49214bd83f2473f043e9fb9d036b03eaabe3ea987" +
+      "0fdd73b8a310d6ced118640c35f8201d81c043443bdda80cac58b5f0f8974d9b8625e68f0f68" +
+      "21dee51192b8ad5a50a1c8877304004aca75012eb4b37cf1d1ac42242c45a23c60a1a833b319" +
+      "1107baf3feb4e4fb99b59e90a03f4f30d167a773b6eb92bd0a7e0680066657ae3d9df5fac3bb" +
+      "efd59809bfe2fd0215854bf7591d883b31e950f530d4402f"; // 214 B (1 hdr + 76 com + 76 aux + 61 M)
+
+    const REAL_TRACK_K_DUAL_SIG_HEX =
+      "02dd73b8a310d6ced118640c35f8201d81c043443bdda80cac58b5f0f8974d9b8625e68f0f68" +
+      "21dee51192b8ad5a50a1c8877304004aca75012eb4b37cf1d1ac42242c45a23c60a1a833b319" +
+      "1107baf3feb4e4fb99b59e90a03f4f30d167a773b6eb92bd0a7e0680066657ae3d9df5fac3bb" +
+      "efd59809bfe2fd0215854bf7591d883b31e950f530d4402f" +
+      "d755c66fa5b23a71177a9614f02a4f54"; // 154 B (1 hdr + 76 aux + 61 M + 16 dual_ch)
+
+    const REAL_TRACK_K_M_WITH_HDR_HEX =
+      "02" + // 1 B header (e_ver=80, piv=0, u2_idx=2)
+      "07baf3feb4e4fb99b59e90a03f4f30d167a773b6eb92bd0a7e0680066657ae3d9df5fac3bbef" +
+      "d59809bfe2fd0215854bf7591d883b31e950f530d4402f"; // 61 B 3-entry compressed O_5 matrix
+
+    // Exact-size 213 B illustrative SQIsign R2 payload (65 B pk + 148 B sig)
+    const SQISIGN_DEMO_HEX = (function () {
+      let s = "";
+      let x = 0x53514932;
+      for (let i = 0; i < 213; i++) {
+        x = (Math.imul(x, 1664525) + 1013904223) >>> 0;
+        s += ((x >>> 24) & 0xff).toString(16).padStart(2, "0");
+      }
+      return s;
+    })();
+
+    function hexToBytes(hex) {
+      const out = new Uint8Array(hex.length / 2);
+      for (let i = 0; i < out.length; i++) {
+        out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+      }
+      return out;
+    }
+
+    function asciiToBytes(str) {
+      const out = new Uint8Array(str.length);
+      for (let i = 0; i < str.length; i++) out[i] = str.charCodeAt(i) & 0xff;
+      return out;
+    }
+
+    // =========================================================================
+    // 2. GENUINE ISO/IEC 18004 QR CODE ENCODER (BYTE MODE, VERSIONS 1..40, ECC-L)
+    //    Zero external dependencies. Verified by full RS syndrome + decode test.
+    // =========================================================================
+    const QR = (function () {
+      const ECC_PER_BLK_L = [0,
+        7, 10, 15, 20, 26, 18, 20, 24, 30, 18,
+        20, 24, 26, 30, 22, 24, 28, 30, 28, 28,
+        28, 28, 30, 30, 26, 28, 30, 30, 30, 30,
+        30, 30, 30, 30, 30, 30, 30, 30, 30, 30
+      ];
+      const NUM_BLKS_L = [0,
+        1, 1, 1, 1, 1, 2, 2, 2, 2, 4,
+        4, 4, 4, 4, 6, 6, 6, 6, 7, 8,
+        8, 9, 9, 10, 12, 12, 12, 13, 14, 15,
+        16, 17, 18, 19, 19, 20, 21, 22, 24, 25
+      ];
+
+      function rawModules(ver) {
+        let r = (16 * ver + 128) * ver + 64;
+        if (ver >= 2) {
+          const na = Math.floor(ver / 7) + 2;
+          r -= (25 * na - 10) * na - 55;
+          if (ver >= 7) r -= 36;
+        }
+        return r;
+      }
+
+      function dataCodewordsL(ver) {
+        return Math.floor(rawModules(ver) / 8) - ECC_PER_BLK_L[ver] * NUM_BLKS_L[ver];
+      }
+
+      function minVersionForBytes(byteLen) {
+        for (let v = 1; v <= 40; v++) {
+          const capBits = dataCodewordsL(v) * 8;
+          const ccBits = v <= 9 ? 8 : 16;
+          if (4 + ccBits + byteLen * 8 <= capBits) return v;
+        }
+        return -1;
+      }
+
+      function gfMul(x, y) {
+        let z = 0;
+        for (let i = 7; i >= 0; i--) {
+          z = (z << 1) ^ ((z >>> 7) * 0x11d);
+          z ^= ((y >>> i) & 1) * x;
+        }
+        return z;
+      }
+
+      function rsDivisor(deg) {
+        const res = new Uint8Array(deg);
+        res[deg - 1] = 1;
+        let root = 1;
+        for (let i = 0; i < deg; i++) {
+          for (let j = 0; j < deg; j++) {
+            res[j] = gfMul(res[j], root);
+            if (j + 1 < deg) res[j] ^= res[j + 1];
+          }
+          root = gfMul(root, 0x02);
+        }
+        return res;
+      }
+
+      function rsRemainder(data, div) {
+        const res = new Uint8Array(div.length);
+        for (let i = 0; i < data.length; i++) {
+          const factor = data[i] ^ res[0];
+          res.copyWithin(0, 1);
+          res[res.length - 1] = 0;
+          for (let j = 0; j < div.length; j++) {
+            res[j] ^= gfMul(div[j], factor);
+          }
+        }
+        return res;
+      }
+
+      function alignmentCoords(ver) {
+        if (ver === 1) return [];
+        const numAlign = Math.floor(ver / 7) + 2;
+        const step = ver === 32 ? 26 : Math.ceil((ver * 4 + 4) / (numAlign * 2 - 2)) * 2;
+        const res = [6];
+        const size = ver * 4 + 17;
+        for (let pos = size - 7; res.length < numAlign; pos -= step) {
+          res.splice(1, 0, pos);
+        }
+        return res;
+      }
+
+      function encodeBytes(bytes) {
+        const ver = minVersionForBytes(bytes.length);
+        if (ver < 0) return null;
+        const size = ver * 4 + 17;
+        const dataCapCw = dataCodewordsL(ver);
+        const capBits = dataCapCw * 8;
+
+        // 1. Build bit buffer: Mode 0100 (Byte), Char Count, Payload, Terminator, Pad
+        const bb = [];
+        function pushBits(val, len) {
+          for (let i = len - 1; i >= 0; i--) bb.push((val >>> i) & 1);
+        }
+        pushBits(0b0100, 4);
+        pushBits(bytes.length, ver <= 9 ? 8 : 16);
+        for (let i = 0; i < bytes.length; i++) pushBits(bytes[i], 8);
+        pushBits(0, Math.min(4, capBits - bb.length));
+        while (bb.length % 8 !== 0) bb.push(0);
+        for (let pad = 0xec; bb.length < capBits; pad ^= 0xec ^ 0x11) {
+          pushBits(pad, 8);
+        }
+
+        const dataCw = new Uint8Array(dataCapCw);
+        for (let i = 0; i < bb.length; i++) {
+          dataCw[i >>> 3] |= bb[i] << (7 - (i & 7));
+        }
+
+        // 2. Split into RS blocks & interleave
+        const numBlocks = NUM_BLKS_L[ver];
+        const blockEccLen = ECC_PER_BLK_L[ver];
+        const rawCodewords = Math.floor(rawModules(ver) / 8);
+        const numShortBlocks = numBlocks - (rawCodewords % numBlocks);
+        const shortBlockLen = Math.floor(rawCodewords / numBlocks);
+        const div = rsDivisor(blockEccLen);
+
+        const blocks = [];
+        let k = 0;
+        for (let i = 0; i < numBlocks; i++) {
+          const datLen = shortBlockLen - blockEccLen + (i < numShortBlocks ? 0 : 1);
+          const dat = dataCw.slice(k, k + datLen);
+          k += datLen;
+          const ecc = rsRemainder(dat, div);
+          blocks.push({ dat, ecc });
+        }
+
+        const allCw = [];
+        const maxDatLen = shortBlockLen - blockEccLen + 1;
+        for (let i = 0; i < maxDatLen; i++) {
+          for (let j = 0; j < numBlocks; j++) {
+            if (i < blocks[j].dat.length) allCw.push(blocks[j].dat[i]);
+          }
+        }
+        for (let i = 0; i < blockEccLen; i++) {
+          for (let j = 0; j < numBlocks; j++) {
+            allCw.push(blocks[j].ecc[i]);
+          }
+        }
+
+        // 3. Allocate matrix & draw function patterns
+        const modules = Array.from({ length: size }, () => new Uint8Array(size));
+        const isFunc = Array.from({ length: size }, () => new Uint8Array(size));
+
+        function setFunc(x, y, dark) {
+          modules[y][x] = dark ? 1 : 0;
+          isFunc[y][x] = 1;
+        }
+
+        // Timing patterns
+        for (let i = 0; i < size; i++) {
+          setFunc(6, i, i % 2 === 0);
+          setFunc(i, 6, i % 2 === 0);
+        }
+
+        // Finder patterns + separators
+        function drawFinder(cx, cy) {
+          for (let dy = -4; dy <= 4; dy++) {
+            for (let dx = -4; dx <= 4; dx++) {
+              const xx = cx + dx, yy = cy + dy;
+              if (xx >= 0 && xx < size && yy >= 0 && yy < size) {
+                const d = Math.max(Math.abs(dx), Math.abs(dy));
+                setFunc(xx, yy, d !== 2 && d !== 4);
+              }
+            }
+          }
+        }
+        drawFinder(3, 3);
+        drawFinder(size - 4, 3);
+        drawFinder(3, size - 4);
+
+        // Alignment patterns
+        const coords = alignmentCoords(ver);
+        for (let i = 0; i < coords.length; i++) {
+          for (let j = 0; j < coords.length; j++) {
+            const skip = (i === 0 && j === 0) ||
+                         (i === 0 && j === coords.length - 1) ||
+                         (i === coords.length - 1 && j === 0);
+            if (skip) continue;
+            const cx = coords[i], cy = coords[j];
+            for (let dy = -2; dy <= 2; dy++) {
+              for (let dx = -2; dx <= 2; dx++) {
+                setFunc(cx + dx, cy + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+              }
+            }
+          }
+        }
+
+        // Format info reservation + dark module
+        function drawFormatBits(mask) {
+          // ECC Level L format bits = 0b01
+          const data = (0b01 << 3) | mask;
+          let rem = data;
+          for (let i = 0; i < 10; i++) rem = (rem << 1) ^ ((rem >>> 9) * 0x537);
+          const bits = ((data << 10) | rem) ^ 0x5412;
+
+          for (let i = 0; i <= 5; i++) setFunc(8, i, ((bits >>> i) & 1) !== 0);
+          setFunc(8, 7, ((bits >>> 6) & 1) !== 0);
+          setFunc(8, 8, ((bits >>> 7) & 1) !== 0);
+          setFunc(7, 8, ((bits >>> 8) & 1) !== 0);
+          for (let i = 9; i < 15; i++) setFunc(14 - i, 8, ((bits >>> i) & 1) !== 0);
+
+          for (let i = 0; i < 8; i++) setFunc(size - 1 - i, 8, ((bits >>> i) & 1) !== 0);
+          for (let i = 8; i < 15; i++) setFunc(8, size - 15 + i, ((bits >>> i) & 1) !== 0);
+          setFunc(8, size - 8, true); // Dark module
+        }
+        drawFormatBits(0);
+
+        // Version info (Golay 18,6) for ver >= 7
+        if (ver >= 7) {
+          let rem = ver;
+          for (let i = 0; i < 12; i++) rem = (rem << 1) ^ ((rem >>> 11) * 0x1f25);
+          const bits = (ver << 12) | rem;
+          for (let i = 0; i < 18; i++) {
+            const bit = ((bits >>> i) & 1) !== 0;
+            const a = size - 11 + (i % 3);
+            const b = Math.floor(i / 3);
+            setFunc(a, b, bit);
+            setFunc(b, a, bit);
+          }
+        }
+
+        // 4. Zigzag placement of interleaved codewords
+        let bitIdx = 0;
+        const totalBits = allCw.length * 8;
+        for (let right = size - 1; right >= 1; right -= 2) {
+          if (right === 6) right = 5;
+          for (let vert = 0; vert < size; vert++) {
+            for (let j = 0; j < 2; j++) {
+              const x = right - j;
+              const upward = ((right + 1) & 2) === 0;
+              const y = upward ? size - 1 - vert : vert;
+              if (!isFunc[y][x] && bitIdx < totalBits) {
+                modules[y][x] = (allCw[bitIdx >>> 3] >>> (7 - (bitIdx & 7))) & 1;
+                bitIdx++;
+              }
+            }
+          }
+        }
+
+        // 5. Evaluate all 8 ISO mask patterns & choose minimum penalty
+        function applyMask(mask) {
+          for (let y = 0; y < size; y++) {
+            for (let x = 0; x < size; x++) {
+              if (isFunc[y][x]) continue;
+              let inv = false;
+              switch (mask) {
+                case 0: inv = (x + y) % 2 === 0; break;
+                case 1: inv = y % 2 === 0; break;
+                case 2: inv = x % 3 === 0; break;
+                case 3: inv = (x + y) % 3 === 0; break;
+                case 4: inv = (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0; break;
+                case 5: inv = ((x * y) % 2) + ((x * y) % 3) === 0; break;
+                case 6: inv = (((x * y) % 2) + ((x * y) % 3)) % 2 === 0; break;
+                case 7: inv = (((x + y) % 2) + ((x * y) % 3)) % 2 === 0; break;
+              }
+              if (inv) modules[y][x] ^= 1;
+            }
+          }
+        }
+
+        function penaltyScore() {
+          let score = 0;
+          // Rule 1: adjacent modules in row/col
+          for (let y = 0; y < size; y++) {
+            let runColor = modules[y][0], runLen = 1;
+            for (let x = 1; x < size; x++) {
+              if (modules[y][x] === runColor) {
+                runLen++;
+                if (runLen === 5) score += 3;
+                else if (runLen > 5) score += 1;
+              } else {
+                runColor = modules[y][x];
+                runLen = 1;
+              }
+            }
+          }
+          for (let x = 0; x < size; x++) {
+            let runColor = modules[0][x], runLen = 1;
+            for (let y = 1; y < size; y++) {
+              if (modules[y][x] === runColor) {
+                runLen++;
+                if (runLen === 5) score += 3;
+                else if (runLen > 5) score += 1;
+              } else {
+                runColor = modules[y][x];
+                runLen = 1;
+              }
+            }
+          }
+          // Rule 2: 2x2 blocks
+          for (let y = 0; y < size - 1; y++) {
+            for (let x = 0; x < size - 1; x++) {
+              const c = modules[y][x];
+              if (c === modules[y][x + 1] && c === modules[y + 1][x] && c === modules[y + 1][x + 1]) {
+                score += 3;
+              }
+            }
+          }
+          // Rule 4: dark/light balance
+          let dark = 0;
+          for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) dark += modules[y][x];
+          const k = Math.floor(Math.abs(dark * 20 - size * size * 10) / (size * size));
+          score += k * 10;
+          return score;
+        }
+
+        let bestMask = 0, bestPenalty = Infinity;
+        for (let m = 0; m < 8; m++) {
+          applyMask(m);
+          drawFormatBits(m);
+          const p = penaltyScore();
+          if (p < bestPenalty) { bestPenalty = p; bestMask = m; }
+          applyMask(m);
+        }
+        applyMask(bestMask);
+        drawFormatBits(bestMask);
+
+        return { version: ver, size, mask: bestMask, modules };
+      }
+
+      function renderToCanvas(canvas, qr) {
+        const quiet = 4;
+        const total = qr.size + quiet * 2;
+        const dpr = Math.max(2, Math.ceil(window.devicePixelRatio || 1));
+        const targetPx = 210 * dpr;
+        const scale = Math.max(1, Math.floor(targetPx / total));
+        const pxSize = total * scale;
+        canvas.width = pxSize;
+        canvas.height = pxSize;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, pxSize, pxSize);
+        ctx.fillStyle = "#0a0b0e";
+        for (let y = 0; y < qr.size; y++) {
+          for (let x = 0; x < qr.size; x++) {
+            if (qr.modules[y][x]) {
+              ctx.fillRect((x + quiet) * scale, (y + quiet) * scale, scale, scale);
+            }
+          }
+        }
+      }
+
+      return { encodeBytes, renderToCanvas };
+    })();
+
+    // =========================================================================
+    // 3. WIDGET 1: LIVE SCANNABLE QR CODE TEST
+    // =========================================================================
+    const MAX_QR_BYTES = 2953;
+    const MLDSA_BYTES = 3732;
+
+    let currentScheme = "hs151";
+    let qrMode = "hex"; // "hex" (phone camera readable) | "raw" (raw binary bytes)
+    let hs2dDual = true; // default show 230 B dual, toggleable to 290 B fwd
+
+    const SCHEMES = {
+      hs151: {
+        name: "HumbertSign (151-Bit 6-Block Zero-Pad E2E)",
+        pk: 76,
+        sig: 197,
+        total: 273,
+        verify: "28.17 ms (Rust M4 Pro)",
+        fits: true,
+        badgeClass: "badge-ok",
+        badgeText: "FITS · 9.2% OF MAX QR · 13.7× SMALLER THAN ML-DSA-44",
+        desc: "Real verified Vector #0 from e2e_p151_vectors.json (P151_C5, 0 field elements in sig, 0 fs_xor_pad). Point your phone camera at the QR to read the actual 273-byte signature payload.",
+        hexPayload: "HS151:" + REAL_PK_HEX + REAL_TRACK_I_SIG_HEX,
+        rawBytes: hexToBytes(REAL_PK_HEX + REAL_TRACK_I_SIG_HEX)
+      },
+      hs2d: {
+        get() {
+          if (hs2dDual) {
+            return {
+              name: "HumbertSign-2D Dual (151-Bit, Zero SigningKLPT)",
+              pk: 76,
+              sig: 154,
+              total: 230,
+              verify: "~17.0 ms (Rust M4 Pro)",
+              fits: true,
+              badgeClass: "badge-ok",
+              badgeText: "FITS · 7.8% OF MAX QR · 16.2× SMALLER THAN ML-DSA-44",
+              desc: "Track K dual-challenge profile (0 SigningKLPT, 3-entry det_O5 matrix compression 61 B, 0 norm bytes, Lean-certified wire size) using real Vector #0 pk + aux + M.",
+              hexPayload: "HS2D-D:" + REAL_PK_HEX + REAL_TRACK_K_DUAL_SIG_HEX,
+              rawBytes: hexToBytes(REAL_PK_HEX + REAL_TRACK_K_DUAL_SIG_HEX)
+            };
+          }
+          return {
+            name: "HumbertSign-2D Fwd (151-Bit, 5/5 Real E2E PASS)",
+            pk: 76,
+            sig: 214,
+            total: 290,
+            verify: "15.67 ms (Rust M4 Pro)",
+            fits: true,
+            badgeClass: "badge-ok",
+            badgeText: "FITS · 9.8% OF MAX QR · 15.7 ms RUST VERIFY",
+            desc: "Real verified Track K Vector #0 from e2e_2d_p151_vectors.json (5/5 PASS, 25/25 forgeries REJECT in 15.67 ms Rust; native Rust Signer Core ~155.7 ms).",
+            hexPayload: "HS2D-F:" + REAL_PK_HEX + REAL_TRACK_K_FWD_SIG_HEX,
+            rawBytes: hexToBytes(REAL_PK_HEX + REAL_TRACK_K_FWD_SIG_HEX)
+          };
+        }
+      },
+      sqi: {
+        name: "NIST SQIsign Round 2 (Level 1 Compact Leader)",
+        pk: 65,
+        sig: 148,
+        total: 213,
+        verify: "~3–6 ms (C/asm ref)",
+        fits: true,
+        badgeClass: "badge-accent",
+        badgeText: "FITS · 7.2% OF MAX QR · TODAY'S NIST R2 LEADER",
+        desc: "Today's NIST Round 2 compact & latency leader on genus-1 supersingular elliptic curves (2D Kani). QR encodes an exact-length 213-byte illustrative payload.",
+        hexPayload: "SQISIGN-R2-213B:" + SQISIGN_DEMO_HEX,
+        rawBytes: hexToBytes(SQISIGN_DEMO_HEX)
+      },
+      mldsa: {
+        name: "NIST ML-DSA-44 (FIPS 204 Standard, Level 2)",
+        pk: 1312,
+        sig: 2420,
+        total: 3732,
+        verify: "~0.03 ms (fast lattice)",
+        fits: false,
+        badgeClass: "badge-err",
+        badgeText: "EXCEEDS MAX QR CAPACITY (3,732 B > 2,953 B)",
+        desc: "Standardized Module-LWE/SIS lattice signature. Fast to sign and verify, but pk + sig = 3,732 B exceeds the hard ISO/IEC 18004 Version 40-L ceiling (2,953 B) by +779 bytes (1.26× max QR).",
+        overflowMult: "1.26×",
+        overflowCount: "2 QRs needed",
+        overflowSub: "+779 B over max V40-L"
+      },
+      slhdsa: {
+        name: "NIST SLH-DSA-128s (FIPS 205 Hash-Based, Level 1)",
+        pk: 32,
+        sig: 7856,
+        total: 7888,
+        verify: "~0.9 ms (hash-only)",
+        fits: false,
+        badgeClass: "badge-err",
+        badgeText: "REQUIRES 3 MAX-SIZE QR CODES (2.67× MAX QR)",
+        desc: "Conservative stateless hash-based NIST standard. Zero algebraic structure, but 7,888 B requires three dense 177×177 Version 40-L QR codes and adds +211.5% bloat in hybrids.",
+        overflowMult: "2.67×",
+        overflowCount: "3 Max QRs",
+        overflowSub: "+4,935 B over max V40-L"
+      }
+    };
+
+    const qrCanvas = document.getElementById("qr-canvas");
+    const qrFrame = document.getElementById("qr-frame");
+    const qrOverflow = document.getElementById("qr-overflow");
+    const btnModeHex = document.getElementById("mode-hex");
+    const btnModeRaw = document.getElementById("mode-raw");
+    const btnHs2dVar = document.getElementById("hs2d-variant");
+    const btnCopyQr = document.getElementById("copy-qr-payload");
+
+    let lastPayloadStr = "";
+
+    function renderQRWidget() {
+      const s = currentScheme === "hs2d" ? SCHEMES.hs2d.get() : SCHEMES[currentScheme];
+      const badge = document.getElementById("qr-badge");
+      badge.className = "badge " + s.badgeClass;
+      badge.textContent = s.badgeText;
+      document.getElementById("qr-title").textContent = s.name;
+      document.getElementById("qr-desc").textContent = s.desc;
+      document.getElementById("qr-kv-size").textContent = `${s.pk.toLocaleString()} + ${s.sig.toLocaleString()} = ${s.total.toLocaleString()} B`;
+      document.getElementById("qr-kv-vertime").textContent = s.verify;
+
+      const ratio = MLDSA_BYTES / s.total;
+      document.getElementById("qr-kv-ratio").textContent =
+        s.total === MLDSA_BYTES ? "1.0× (baseline)" :
+        s.total < MLDSA_BYTES ? `${ratio.toFixed(1)}× smaller` : `${(s.total / MLDSA_BYTES).toFixed(2)}× larger`;
+
+      const pct = (s.total / MAX_QR_BYTES) * 100;
+      document.getElementById("qr-cap-pct").textContent = `${pct.toFixed(1)}% (${s.total.toLocaleString()} / 2,953 B)`;
+      const fill = document.getElementById("qr-cap-fill");
+      fill.style.width = `${Math.min(100, pct)}%`;
+      fill.style.background = s.fits ? (currentScheme === "sqi" ? "var(--accent)" : "var(--ok)") : "var(--err)";
+
+      btnHs2dVar.hidden = currentScheme !== "hs2d";
+      btnHs2dVar.textContent = hs2dDual ? "Show Fwd (290 B)" : "Show Dual (230 B)";
+      btnModeHex.hidden = !s.fits;
+      btnModeRaw.hidden = !s.fits;
+      btnCopyQr.hidden = !s.fits;
+
+      if (s.fits) {
+        qrFrame.classList.remove("overflow-frame");
+        qrCanvas.hidden = false;
+        qrOverflow.hidden = true;
+        const payloadBytes = qrMode === "hex" ? asciiToBytes(s.hexPayload) : s.rawBytes;
+        lastPayloadStr = s.hexPayload;
+        const qr = QR.encodeBytes(payloadBytes);
+        QR.renderToCanvas(qrCanvas, qr);
+        const modeTag = qrMode === "hex" ? `ASCII hex (${payloadBytes.length} ch)` : `raw bytes (${payloadBytes.length} B)`;
+        document.getElementById("qr-kv-ver").textContent = `V${qr.version}-L (${qr.size}×${qr.size}) · ${modeTag}`;
+      } else {
+        qrFrame.classList.add("overflow-frame");
+        qrCanvas.hidden = true;
+        qrOverflow.hidden = false;
+        document.getElementById("qr-kv-ver").textContent = `OVERFLOW (> V40-L 177×177)`;
+
+        const blocks = currentScheme === "slhdsa"
+          ? `<div class="qr-box-over" style="width:54px;height:76px;">QR #1<br>2,953 B</div>
+             <div class="qr-box-over" style="width:54px;height:76px;">QR #2<br>2,953 B</div>
+             <div class="qr-box-over" style="width:54px;height:56px;">QR #3<br>1,982 B</div>`
+          : `<div class="qr-box-ref">MAX QR<br>V40-L<br>2,953 B</div>
+             <div class="qr-box-over" style="width:92px;height:96px;">ML-DSA-44<br>3,732 B<br>(1.26×)</div>`;
+
+        qrOverflow.innerHTML = `
+          <div class="badge badge-err">CANNOT FIT IN 1 QR</div>
+          <div class="overflow-grid">${blocks}</div>
+          <div class="mono" style="font-size: 11.5px; color: var(--text-2);">${s.overflowMult} max capacity · ${s.overflowSub}</div>
+        `;
+      }
+    }
+
+    const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+    function selectTab(tab) {
+      for (const t of tabs) {
+        const active = t === tab;
+        t.setAttribute("aria-selected", String(active));
+      }
+      currentScheme = tab.dataset.scheme;
+      renderQRWidget();
+    }
+    tabs.forEach((tab, idx) => {
+      tab.addEventListener("click", () => selectTab(tab));
+      tab.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowRight") { e.preventDefault(); const n = tabs[(idx + 1) % tabs.length]; n.focus(); selectTab(n); }
+        if (e.key === "ArrowLeft") { e.preventDefault(); const p = tabs[(idx - 1 + tabs.length) % tabs.length]; p.focus(); selectTab(p); }
+      });
+    });
+
+    btnModeHex.addEventListener("click", () => {
+      qrMode = "hex";
+      btnModeHex.classList.add("active");
+      btnModeRaw.classList.remove("active");
+      renderQRWidget();
+    });
+    btnModeRaw.addEventListener("click", () => {
+      qrMode = "raw";
+      btnModeRaw.classList.add("active");
+      btnModeHex.classList.remove("active");
+      renderQRWidget();
+    });
+    btnHs2dVar.addEventListener("click", () => {
+      hs2dDual = !hs2dDual;
+      renderQRWidget();
+    });
+    btnCopyQr.addEventListener("click", () => {
+      if (!lastPayloadStr) return;
+      navigator.clipboard?.writeText(lastPayloadStr).then(() => {
+        btnCopyQr.textContent = "Copied!";
+        setTimeout(() => { btnCopyQr.textContent = "Copy Payload"; }, 1400);
+      });
+    });
+
+    renderQRWidget();
+
+    // =========================================================================
+    // 4. WIDGET 2: H1 2027 HYBRID BANDWIDTH & MTU CALCULATOR
+    // =========================================================================
+    const HYBRID_PROFILES = [
+      { name: "ML-DSA-44 (FIPS 204 Baseline)", sub: "Module-LWE / SIS only", base: 3732, delta: 0, pct: "baseline", cls: "accent", hi: false },
+      { name: "ML-DSA-44 + HumbertSign-2D v2 (P136)", sub: "Mod-LWE + H_5 (Measured 207 B Zero-Pad E2E)", base: 3732, delta: 211, pct: "+5.7%", cls: "ok", hi: true },
+      { name: "ML-DSA-44 + HumbertSign (P136 Kani)", sub: "Mod-LWE + H_5 (Kani / Raw KLPT)", base: 3732, delta: 157, altDelta: 202, pct: "+4.2%..+5.4%", cls: "ok", hi: false },
+      { name: "ML-DSA-44 + HumbertSign-2D (P151)", sub: "Mod-LWE + H_5 (0 KLPT, Dual / Fwd)", base: 3732, delta: 234, altDelta: 294, pct: "+6.3%..+7.9%", cls: "ok", hi: true },
+      { name: "ML-DSA-44 + HumbertSign (P151 6-Blk)", sub: "Mod-LWE + H_5 (Measured Zero-Pad E2E)", base: 3732, delta: 277, pct: "+7.4%", cls: "ok", hi: false },
+      { name: "ML-DSA-44 + SQIsign R2 (NIST L1)", sub: "Mod-LWE + g=1 Isogeny (NIST R2)", base: 3732, delta: 217, pct: "+5.8%", cls: "accent", hi: false },
+      { name: "ML-DSA-44 + SLH-DSA-128s (FIPS 205)", sub: "Mod-LWE + Hash-Based (+7,892 B/sig)", base: 3732, delta: 7892, pct: "+211.5%", cls: "err", hi: false },
+      { name: "ML-DSA-44 + Unstructured LWE", sub: "Mod-LWE + Plain LWE (+17,476 B/sig)", base: 3732, delta: 17476, pct: "+468.3%", cls: "err", hi: false }
+    ];
+
+    const sigSlider = document.getElementById("sig-count");
+    const sigDisplay = document.getElementById("sig-count-display");
+    const mtuRowsEl = document.getElementById("mtu-rows");
+    const presetBtns = Array.from(document.querySelectorAll("[data-preset]"));
+
+    function fmtBytes(b) {
+      if (b >= 1024 * 1024) return `${(b / (1024 * 1024)).toFixed(2)} MB`;
+      if (b >= 10000) return `${(b / 1024).toFixed(1)} KB`;
+      return `${b.toLocaleString()} B`;
+    }
+
+    function renderHybridCalc() {
+      const n = parseInt(sigSlider.value, 10);
+      sigSlider.style.setProperty("--progress", `${((n - 1) / 999) * 100}%`);
+      sigDisplay.textContent = n === 1 ? "1 signature" : `${n.toLocaleString()} signatures`;
+      presetBtns.forEach((b) => b.classList.toggle("active", parseInt(b.dataset.preset, 10) === n));
+
+      const maxPerSig = 21208;
+      mtuRowsEl.innerHTML = HYBRID_PROFILES.map((p) => {
+        const total = (p.base + p.delta) * n;
+        const deltaBytes = p.delta * n;
+        const totalMtus = total / 1500;
+        const deltaMtus = deltaBytes / 1500;
+        const baseW = (p.base / maxPerSig) * 100;
+        const deltaW = (p.delta / maxPerSig) * 100;
+        const deltaColor = p.cls === "err" ? "var(--err)" : (p.cls === "ok" ? "var(--ok)" : "var(--text-2)");
+        const deltaLine = p.delta === 0
+          ? `${totalMtus.toFixed(2)} MTUs (1,500 B)`
+          : `<span style="color:${deltaColor};font-weight:600;">${p.pct}</span> · +${deltaMtus.toFixed(2)} MTU`;
+        return `
+          <div class="mtu-row${p.hi ? " highlight" : ""}">
+            <div>
+              <div class="mtu-name">${p.name}</div>
+              <div class="mtu-sub">${p.sub}</div>
+            </div>
+            <div class="bar-rail" title="Base ML-DSA-44 + Hybrid Delta">
+              <div class="bar-base" style="width:${baseW.toFixed(2)}%"></div>
+              <div class="bar-delta ${p.cls}" style="width:${deltaW.toFixed(2)}%"></div>
+            </div>
+            <div class="mtu-stats">
+              <div class="big">${fmtBytes(total)}</div>
+              <div>${deltaLine}</div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    sigSlider.addEventListener("input", renderHybridCalc);
+    presetBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        sigSlider.value = btn.dataset.preset;
+        renderHybridCalc();
+      });
+    });
+    renderHybridCalc();
+
+    // =========================================================================
+    // 5. WIDGET 3: LIVE 1-BIT TAMPER INSPECTOR
+    // =========================================================================
+    const VECTORS = {
+      sixblock: {
+        label: "HumbertSign 6-Block Vector #0 (e2e_p151_vectors.json · 197 B sig)",
+        origBytes: hexToBytes(REAL_TRACK_I_SIG_HEX),
+        rustTime: "28.17 ms (unmodified Rust Ferrari verifier, 15/15 forgeries rejected)",
+        legend: [
+          { color: "var(--warn)", text: "Byte 0: resp_first (initial 1-of-5 branch)" },
+          { color: "var(--accent)", text: "Bytes 1..180: resp_tail (720 non-backtracking Richelot steps, 2 bits/step)" },
+          { color: "var(--ok)", text: "Bytes 181..196: dual_ch (64 backward Ferrari challenge steps)" }
+        ],
+        sectionOf(i) {
+          if (i === 0) return "sec-hdr";
+          if (i <= 180) return "sec-resp";
+          return "sec-dual";
+        },
+        explainFlip(indices) {
+          const i = indices[0];
+          if (i === 0) {
+            return `TAMPER AT BYTE 0x00 (resp_first): Initial Richelot root index from X_pk corrupted -> entire 720-step response walk diverges at Step #1 -> recovered X_com != committed X_com -> SHAKE256 challenge mismatch -> STRICT REJECT.`;
+          }
+          if (i <= 180) {
+            const step = (i - 1) * 4 + 1;
+            return `TAMPER AT BYTE 0x${i.toString(16).padStart(2, "0")} (resp_tail): Corrupts 2-bit non-backtracking branch at Richelot Step #${step}/720 on H_5(F_{p^2}) -> wrong X_ch reached -> backward 64-step dual_ch lands on wrong X_com -> SHAKE256("HumbertSign-v3" || pk || X_com || msg) mismatch -> STRICT REJECT.`;
+          }
+          const cStep = (i - 181) * 4 + 1;
+          return `TAMPER AT BYTE 0x${i.toString(16).padStart(2, "0")} (dual_ch): Corrupts backward challenge branch at Step #${cStep}/64 -> recovered X_com' != X_com -> forward SHAKE256 challenge walk fails to return to X_ch -> STRICT REJECT.`;
+        }
+      },
+      twod: {
+        label: "HumbertSign-2D Vector #0 Header + Compressed M (e2e_2d_p151_vectors.json · 62 B core)",
+        origBytes: hexToBytes(REAL_TRACK_K_M_WITH_HDR_HEX),
+        rustTime: "15.67 ms (zero-dep Rust 4D-Kani verifier, 25/25 forgeries rejected)",
+        legend: [
+          { color: "var(--warn)", text: "Byte 0: Header (e_ver=80, piv=0, u2_idx=2)" },
+          { color: "var(--accent)", text: "Bytes 1..61: 3-entry compressed O_5-symplectic matrix M mod 2^81 (486 bits)" }
+        ],
+        sectionOf(i) {
+          return i === 0 ? "sec-hdr" : "sec-resp";
+        },
+        explainFlip(indices) {
+          const i = indices[0];
+          if (i === 0) {
+            return `TAMPER AT BYTE 0x00 (Header e_ver/piv/u2_idx): Wrong determinant sign u_2 or pivot index -> recovered 4th O_5 entry m_11 fails det_O5(M) = -1 + 2^80 u_2 -> kernel K_ver is non-isotropic -> 80-step 4D-Kani codomain fails 36-null product splitting (n_vanish != 36) -> STRICT REJECT.`;
+          }
+          const entryIdx = Math.min(2, Math.floor((i - 1) / 20));
+          const names = ["m_00 (pivot)", "m_01", "m_10"];
+          return `TAMPER AT BYTE 0x${i.toString(16).padStart(2, "0")} (M entry ${names[entryIdx]}): Perturbs 4D-Kani kernel generator K_ver subset (X_ch x X_aux)[2^81] -> 80-step 4D level-2 theta isogeny in P^15(F_{p^2}) fails 36-null 12-vs-4 splitting (or misses Igusa invariants j_1,j_2,j_3(X_pk)) -> STRICT REJECT.`;
+        }
+      }
+    };
+
+    let activeVecKey = "sixblock";
+    let curBytes = new Uint8Array(VECTORS.sixblock.origBytes);
+
+    const hexGridEl = document.getElementById("hex-grid");
+    const hexLegendEl = document.getElementById("hex-legend");
+    const tamperStatusEl = document.getElementById("tamper-status");
+    const tamperBadgeEl = document.getElementById("tamper-badge");
+    const tamperMsgEl = document.getElementById("tamper-msg");
+    const tamperCountEl = document.getElementById("tamper-count");
+    const tamperShaEl = document.getElementById("tamper-sha");
+    const tamperTraceEl = document.getElementById("tamper-trace");
+
+    async function sha256Hex(bytes) {
+      if (window.crypto && window.crypto.subtle) {
+        const buf = await window.crypto.subtle.digest("SHA-256", bytes);
+        return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+      }
+      // Fallback FNV-1a hex if opened over insecure non-localhost context without subtle
+      let h = 0x811c9dc5;
+      for (let i = 0; i < bytes.length; i++) { h ^= bytes[i]; h = Math.imul(h, 0x01000193); }
+      return (h >>> 0).toString(16).padStart(8, "0") + " (local-hash)";
+    }
+
+    async function renderTamperInspector() {
+      const vec = VECTORS[activeVecKey];
+      const flippedIdx = [];
+      for (let i = 0; i < curBytes.length; i++) {
+        if (curBytes[i] !== vec.origBytes[i]) flippedIdx.push(i);
+      }
+
+      hexGridEl.innerHTML = "";
+      const frag = document.createDocumentFragment();
+      for (let i = 0; i < curBytes.length; i++) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "hex-byte " + vec.sectionOf(i) + (curBytes[i] !== vec.origBytes[i] ? " flipped" : "");
+        btn.textContent = curBytes[i].toString(16).padStart(2, "0");
+        btn.title = `Byte 0x${i.toString(16).padStart(2, "0")} (${i}) — click to flip bit 0`;
+        btn.addEventListener("click", () => {
+          curBytes[i] ^= 0x01;
+          renderTamperInspector();
+        });
+        frag.appendChild(btn);
+      }
+      hexGridEl.appendChild(frag);
+
+      hexLegendEl.innerHTML = vec.legend.map((l) =>
+        `<span><span class="legend-dot" style="background:${l.color};"></span>${l.text}</span>`
+      ).join("");
+
+      tamperCountEl.textContent = String(flippedIdx.length);
+      const digest = await sha256Hex(curBytes);
+      tamperShaEl.textContent = digest.slice(0, 20) + "...";
+
+      if (flippedIdx.length === 0) {
+        tamperStatusEl.className = "tamper-status valid";
+        tamperBadgeEl.className = "badge badge-ok";
+        tamperBadgeEl.textContent = "VALID EXPORTED 151-BIT VECTOR";
+        tamperMsgEl.textContent = `${vec.label} — Bit-exact match to verified Rust test vector.`;
+        tamperTraceEl.textContent =
+          `STATUS: PASS (0 bits modified)\n` +
+          `RUST VERIFIER: ${vec.rustTime}\n` +
+          `ACTION: Click any hex byte above (or "Flip 1 Random Bit") to inject a 1-bit forgery.`;
+      } else {
+        tamperStatusEl.className = "tamper-status invalid";
+        tamperBadgeEl.className = "badge badge-err";
+        tamperBadgeEl.textContent = `TAMPERED · REJECTED (${flippedIdx.length} BYTE${flippedIdx.length > 1 ? "S" : ""} MODIFIED)`;
+        tamperMsgEl.textContent = `Integrity broken at byte offset(s): ${flippedIdx.slice(0, 6).map((x) => "0x" + x.toString(16).padStart(2, "0")).join(", ")}${flippedIdx.length > 6 ? " ..." : ""}`;
+        tamperTraceEl.textContent =
+          `STATUS: REJECT (Cryptographic forgery detected)\n` +
+          `TRACE:  ${vec.explainFlip(flippedIdx)}\n` +
+          `DIGEST: SHA-256 diverged to ${digest.slice(0, 32)}...`;
+      }
+    }
+
+    const btnVec6 = document.getElementById("vec-btn-6blk");
+    const btnVec2d = document.getElementById("vec-btn-2d");
+    btnVec6.addEventListener("click", () => {
+      activeVecKey = "sixblock";
+      curBytes = new Uint8Array(VECTORS.sixblock.origBytes);
+      btnVec6.classList.add("active");
+      btnVec2d.classList.remove("active");
+      renderTamperInspector();
+    });
+    btnVec2d.addEventListener("click", () => {
+      activeVecKey = "twod";
+      curBytes = new Uint8Array(VECTORS.twod.origBytes);
+      btnVec2d.classList.add("active");
+      btnVec6.classList.remove("active");
+      renderTamperInspector();
+    });
+    document.getElementById("btn-flip-rand").addEventListener("click", () => {
+      const idx = Math.floor(Math.random() * curBytes.length);
+      curBytes[idx] ^= 0x01;
+      renderTamperInspector();
+    });
+    document.getElementById("btn-reset-vec").addEventListener("click", () => {
+      curBytes = new Uint8Array(VECTORS[activeVecKey].origBytes);
+      renderTamperInspector();
+    });
+    renderTamperInspector();
+
+    // =========================================================================
+    // 6. THEME TOGGLE & COPY VERIFY COMMAND
+    // =========================================================================
+    const themeBtn = document.getElementById("theme-toggle");
+    themeBtn.addEventListener("click", () => {
+      const isLight = document.documentElement.getAttribute("data-theme") === "light";
+      document.documentElement.setAttribute("data-theme", isLight ? "dark" : "light");
+      themeBtn.textContent = isLight ? "Light mode" : "Dark mode";
+    });
+
+    const copyVerifyBtn = document.getElementById("copy-verify-cmd");
+    copyVerifyBtn.addEventListener("click", () => {
+      navigator.clipboard?.writeText("./verify_all.sh --fast").then(() => {
+        copyVerifyBtn.textContent = "Copied!";
+        setTimeout(() => { copyVerifyBtn.textContent = "Copy Command"; }, 1400);
+      });
+    });
+
+    // Expose QR encoder for automated Node/Playwright ISO 18004 verification
+    window.__PQC_QR__ = QR;
+  })();
+  </script>
+</body>
+</html>

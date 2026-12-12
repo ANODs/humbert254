@@ -1,0 +1,541 @@
+{
+  "p": 83,
+  "vectors": [
+    {
+      "msg": "Humbert7Sign-TrackJ-ZeroPad-E2E-Msg#01",
+      "u_pk": [
+        [
+          1,
+          0
+        ],
+        [
+          8,
+          30
+        ],
+        [
+          21,
+          51
+        ],
+        [
+          34,
+          55
+        ],
+        [
+          38,
+          18
+        ],
+        [
+          56,
+          17
+        ],
+        [
+          80,
+          23
+        ],
+        [
+          59,
+          29
+        ]
+      ],
+      "l_resp": 5,
+      "l_ch": 12,
+      "resp_first": 1,
+      "resp_tail_packed": [
+        236,
+        1
+      ],
+      "dual_ch_packed": [
+        121,
+        220,
+        132,
+        197,
+        7
+      ],
+      "g_frame": 89657,
+      "vid_com_hex": "8a83a7d3eb2a8d48333e7478c9287e1638d59463ceaafa9160ad095536323890",
+      "vid_ch_hex": "964a3ce56103d6616f2dd91987d0b8e300a2a0f5c458bbe64ab921453f3f8b60"
+    },
+    {
+      "msg": "Humbert7Sign-TrackJ-ZeroPad-E2E-Msg#02",
+      "u_pk": [
+        [
+          1,
+          0
+        ],
+        [
+          8,
+          30
+        ],
+        [
+          21,
+          51
+        ],
+        [
+          34,
+          55
+        ],
+        [
+          38,
+          18
+        ],
+        [
+          56,
+          17
+        ],
+        [
+          80,
+          23
+        ],
+        [
+          59,
+          29
+        ]
+      ],
+      "l_resp": 3,
+      "l_ch": 12,
+      "resp_first": 7,
+      "resp_tail_packed": [
+        25
+      ],
+      "dual_ch_packed": [
+        139,
+        32,
+        11,
+        69,
+        0
+      ],
+      "g_frame": 80806,
+      "vid_com_hex": "c3afa18e84c404014a27ca0ac87bcfce80d039a0af4965e2280d7c866e0c7898",
+      "vid_ch_hex": "b39d02f8f7aa77caed55f4bab83ea5480b3d94b3ef69e0864a066238ce5e8b9c"
+    },
+    {
+      "msg": "Humbert7Sign-TrackJ-ZeroPad-E2E-Msg#03",
+      "u_pk": [
+        [
+          1,
+          0
+        ],
+        [
+          8,
+          30
+        ],
+        [
+          21,
+          51
+        ],
+        [
+          34,
+          55
+        ],
+        [
+          38,
+          18
+        ],
+        [
+          56,
+          17
+        ],
+        [
+          80,
+          23
+        ],
+        [
+          59,
+          29
+        ]
+      ],
+      "l_resp": 4,
+      "l_ch": 12,
+      "resp_first": 1,
+      "resp_tail_packed": [
+        69,
+        0
+      ],
+      "dual_ch_packed": [
+        76,
+        245,
+        49,
+        108,
+        9
+      ],
+      "g_frame": 20023,
+      "vid_com_hex": "f1a3d5b5cdcba10f99ceeb5065dc977373d9785a9db0f05d0ca2ba51a49e5de2",
+      "vid_ch_hex": "5e3f1e173e6bdd44018207618b5b78aec85a6ccd9ad0455f04584fd96c676b48"
+    },
+    {
+      "msg": "Humbert7Sign-TrackJ-ZeroPad-E2E-Msg#04",
+      "u_pk": [
+        [
+          1,
+          0
+        ],
+        [
+          8,
+          30
+        ],
+        [
+          21,
+          51
+        ],
+        [
+          34,
+          55
+        ],
+        [
+          38,
+          18
+        ],
+        [
+          56,
+          17
+        ],
+        [
+          80,
+          23
+        ],
+        [
+          59,
+          29
+        ]
+      ],
+      "l_resp": 3,
+      "l_ch": 12,
+      "resp_first": 5,
+      "resp_tail_packed": [
+        8
+      ],
+      "dual_ch_packed": [
+        249,
+        105,
+        154,
+        157,
+        13
+      ],
+      "g_frame": 6134,
+      "vid_com_hex": "8f69b1a5aa3ab777cc27b9f0894035f9b8ac7ae76754cc02601c6519e06dc86c",
+      "vid_ch_hex": "e8caa9105121a2508a934d7556d535f8c5e783d751416deedf042028efedd30c"
+    },
+    {
+      "msg": "Humbert7Sign-TrackJ-ZeroPad-E2E-Msg#05",
+      "u_pk": [
+        [
+          1,
+          0
+        ],
+        [
+          8,
+          30
+        ],
+        [
+          21,
+          51
+        ],
+        [
+          34,
+          55
+        ],
+        [
+          38,
+          18
+        ],
+        [
+          56,
+          17
+        ],
+        [
+          80,
+          23
+        ],
+        [
+          59,
+          29
+        ]
+      ],
+      "l_resp": 3,
+      "l_ch": 12,
+      "resp_first": 5,
+      "resp_tail_packed": [
+        20
+      ],
+      "dual_ch_packed": [
+        34,
+        174,
+        86,
+        13,
+        12
+      ],
+      "g_frame": 38452,
+      "vid_com_hex": "0e66f66d61ca9c7ed49bfcd670d46fc637fb648ade1931b57dfd7e407c788925",
+      "vid_ch_hex": "f70f08bb1e6d35e5cbfe0e07189813ba4f0c00c0df2f74ee788ff35eecbdeffd"
+    },
+    {
+      "msg": "Humbert7Sign-TrackJ-ZeroPad-E2E-Msg#06",
+      "u_pk": [
+        [
+          1,
+          0
+        ],
+        [
+          8,
+          30
+        ],
+        [
+          21,
+          51
+        ],
+        [
+          34,
+          55
+        ],
+        [
+          38,
+          18
+        ],
+        [
+          56,
+          17
+        ],
+        [
+          80,
+          23
+        ],
+        [
+          59,
+          29
+        ]
+      ],
+      "l_resp": 4,
+      "l_ch": 12,
+      "resp_first": 4,
+      "resp_tail_packed": [
+        96,
+        0
+      ],
+      "dual_ch_packed": [
+        148,
+        180,
+        161,
+        244,
+        5
+      ],
+      "g_frame": 69131,
+      "vid_com_hex": "4b4fc45d0329f53decdffb2f154a62f67110f3f0c97da26281064dbb0740556c",
+      "vid_ch_hex": "ba93c49eaf0328e7809d34d88ec4de8c242847218a2f9094346f90afd64e1c73"
+    },
+    {
+      "msg": "Humbert7Sign-TrackJ-ZeroPad-E2E-Msg#07",
+      "u_pk": [
+        [
+          1,
+          0
+        ],
+        [
+          8,
+          30
+        ],
+        [
+          21,
+          51
+        ],
+        [
+          34,
+          55
+        ],
+        [
+          38,
+          18
+        ],
+        [
+          56,
+          17
+        ],
+        [
+          80,
+          23
+        ],
+        [
+          59,
+          29
+        ]
+      ],
+      "l_resp": 2,
+      "l_ch": 12,
+      "resp_first": 5,
+      "resp_tail_packed": [
+        2
+      ],
+      "dual_ch_packed": [
+        105,
+        114,
+        237,
+        123,
+        3
+      ],
+      "g_frame": 92037,
+      "vid_com_hex": "56f0924f5799ba71f23ae3157c6ac1d5446717acca0201e88848b1738ad3786e",
+      "vid_ch_hex": "6c703e0dc0189a1ece40cfb5c987ebe56e418a5f6d8815ebc80bace4da210826"
+    },
+    {
+      "msg": "Humbert7Sign-TrackJ-ZeroPad-E2E-Msg#08",
+      "u_pk": [
+        [
+          1,
+          0
+        ],
+        [
+          8,
+          30
+        ],
+        [
+          21,
+          51
+        ],
+        [
+          34,
+          55
+        ],
+        [
+          38,
+          18
+        ],
+        [
+          56,
+          17
+        ],
+        [
+          80,
+          23
+        ],
+        [
+          59,
+          29
+        ]
+      ],
+      "l_resp": 4,
+      "l_ch": 12,
+      "resp_first": 5,
+      "resp_tail_packed": [
+        196,
+        0
+      ],
+      "dual_ch_packed": [
+        139,
+        228,
+        250,
+        76,
+        11
+      ],
+      "g_frame": 5171,
+      "vid_com_hex": "38f9bf6d48fbecd23f02a6b8589929c560995a041ca20dfa7a84b321efa55c54",
+      "vid_ch_hex": "7544e12f43edccb3ca82c047eacee1ebbd2ddd6aa83d4ece236b9b6161a9b48a"
+    },
+    {
+      "msg": "Humbert7Sign-TrackJ-ZeroPad-E2E-Msg#09",
+      "u_pk": [
+        [
+          1,
+          0
+        ],
+        [
+          8,
+          30
+        ],
+        [
+          21,
+          51
+        ],
+        [
+          34,
+          55
+        ],
+        [
+          38,
+          18
+        ],
+        [
+          56,
+          17
+        ],
+        [
+          80,
+          23
+        ],
+        [
+          59,
+          29
+        ]
+      ],
+      "l_resp": 4,
+      "l_ch": 12,
+      "resp_first": 1,
+      "resp_tail_packed": [
+        46,
+        1
+      ],
+      "dual_ch_packed": [
+        52,
+        83,
+        98,
+        109,
+        9
+      ],
+      "g_frame": 75632,
+      "vid_com_hex": "2f5e5d4decd9ce33b8433035b3ef3640237c281f31fd66a1d05e3676f017867e",
+      "vid_ch_hex": "8e3bc33f4bbb795301b3623744369fbc5f450462ed5489c87439e370f1cf087d"
+    },
+    {
+      "msg": "Humbert7Sign-TrackJ-ZeroPad-E2E-Msg#10",
+      "u_pk": [
+        [
+          1,
+          0
+        ],
+        [
+          8,
+          30
+        ],
+        [
+          21,
+          51
+        ],
+        [
+          34,
+          55
+        ],
+        [
+          38,
+          18
+        ],
+        [
+          56,
+          17
+        ],
+        [
+          80,
+          23
+        ],
+        [
+          59,
+          29
+        ]
+      ],
+      "l_resp": 4,
+      "l_ch": 12,
+      "resp_first": 1,
+      "resp_tail_packed": [
+        219,
+        1
+      ],
+      "dual_ch_packed": [
+        78,
+        116,
+        71,
+        41,
+        3
+      ],
+      "g_frame": 3172,
+      "vid_com_hex": "1b198af55aa335374463e99c38c989d220b1eca71a5460a693457d89f86b27d5",
+      "vid_ch_hex": "4d39badb36e766d0618a05450b5cc29d49465cad69cb13d66c2aeecf4b629fe6"
+    }
+  ]
+}

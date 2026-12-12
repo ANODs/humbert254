@@ -1,0 +1,199 @@
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[a4paper,left=1.35cm,right=1.35cm,top=1.15cm,bottom=1.15cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage[dvipsnames,table]{xcolor}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{tcolorbox}
+\usepackage[colorlinks=true,linkcolor=NavyBlue,citecolor=TealBlue,urlcolor=NavyBlue]{hyperref}
+
+\definecolor{InkDark}{HTML}{0F172A}
+\definecolor{InkMuted}{HTML}{475569}
+\definecolor{AccentTeal}{HTML}{0F766E}
+\definecolor{RuleGray}{HTML}{CBD5E1}
+\definecolor{TintBg}{HTML}{F8FAFC}
+\definecolor{WarnBg}{HTML}{FFFBEB}
+\definecolor{WarnBorder}{HTML}{D97706}
+\definecolor{OkBg}{HTML}{ECFDF5}
+\definecolor{OkBorder}{HTML}{059669}
+
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{2.8pt}
+\emergencystretch=1.8em
+
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+
+\titleformat{\section}{\fontsize{10}{12}\selectfont\bfseries\color{InkDark}}{\thesection.}{0.45em}{}[\vspace{-3.5pt}\textcolor{RuleGray}{\rule{\linewidth}{0.5pt}}]
+\titlespacing*{\section}{0pt}{6pt}{3.5pt}
+\setlist[itemize]{leftmargin=1.15em,itemsep=1.2pt,topsep=1.5pt,parsep=0pt}
+\setlist[enumerate]{leftmargin=1.35em,itemsep=2pt,topsep=1.5pt,parsep=0pt}
+
+\newcommand{\OO}{\mathcal{O}}
+\newcommand{\HH}{\mathcal{H}}
+\newcommand{\PP}{\mathbb{P}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\End}{\operatorname{End}}
+\newcommand{\PGL}{\operatorname{PGL}}
+\newcommand{\HS}{\textsf{HumbertSign}}
+\newcommand{\HSD}{\textsf{HumbertSign-2D}}
+\newcommand{\HSeven}{\textsf{Humbert7Sign}}
+\newcommand{\MLDSA}{\textsf{ML-DSA-44}}
+\newcommand{\SLHDSA}{\textsf{SLH-DSA-128s}}
+\newcommand{\SQI}{\textsf{SQIsign R2}}
+
+\begin{document}
+\fontsize{8.8}{10.8}\selectfont
+
+% ==================== HEADER BANNER ====================
+\begin{tcolorbox}[colback=InkDark,colframe=InkDark,arc=2pt,boxrule=0pt,left=9pt,right=9pt,top=6pt,bottom=6pt]
+  \begin{minipage}[t]{0.72\linewidth}
+    {\fontsize{11.5}{13.5}\selectfont\bfseries\color{white} Higher-Dimensional Real-Multiplication Isogeny Signatures:\\[1pt]
+    \HS{}, \HSD{}, Genus-3 \HSeven{} \& H1 2027 Hybrid PQC}\\[3pt]
+    {\scriptsize\color{RuleGray} Executive Technical Brief for Ethereum Foundation ESP, Cloudflare Research, PQShield \& NIST SQIsign Teams}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.26\linewidth}
+    \raggedleft
+    {\footnotesize\bfseries\color{white} Timofei Timoshkin}\\
+    {\scriptsize\color{RuleGray} \texttt{timoshkin.timofey@gmail.com}}\\
+    {\scriptsize\color{RuleGray} December 2026 $\cdot$ PQC v4}\\
+    {\scriptsize\color{teal!35!white} \textbf{100\% Post-Quantum Scope}}
+  \end{minipage}
+\end{tcolorbox}
+\vspace{1.5pt}
+{\scriptsize\color{InkMuted}
+\textbf{Artifact:} \url{https://github.com/ANODs/humbert254} \quad$\cdot$\quad
+\textbf{Verify:} \texttt{./verify\_pqc\_v3.sh} (\texttt{74.8\,s}, exit \texttt{0}, M4 Pro) \quad$\cdot$\quad
+\textbf{Lean 4.36:} 216 standalone thms (0 Mathlib, 0 \texttt{sorry})}
+
+\vspace{2.5pt}
+\textbf{Executive Context.} Standardized NIST post-quantum signatures carry heavy wire costs: FIPS~204 \MLDSA{} requires $3{,}732\,\mathrm{B}$ ($\mathsf{pk}+\mathsf{sig}$), and hedging structured lattices with hash-based FIPS~205 \SLHDSA{} inflates payloads to $11{,}624\,\mathrm{B}$ ($+211.5\%$), straining TLS~1.3/QUIC anti-amplification budgets ($1{,}500\,\mathrm{B}$ MTU) and Ethereum L1/L2 calldata. We present a self-contained, open-source, machine-checked research program advancing \emph{native higher-dimensional real-multiplication (RM) isogeny signatures} on the genus-2 Humbert surface $\HH_5$ and genus-3 Hilbert modular threefold $\HH_7$. \textbf{Scope \& honesty:} we make zero classical-ECC claims here; \SQI{} ($204\text{--}213\,\mathrm{B}$, $3\text{--}6\,\mathrm{ms}$ C/asm) remains today's NIST Round~2 compact single-signature leader. Our contribution delivers an independent algebraic family with \textbf{216 Lean~4.36 theorems}, a zero-\texttt{SigningKLPT} 4D-Kani response architecture, the first minimal degree-10 equations and Cubic-KLPT solver for genus-3 $\HH_7$, and a drop-in \textbf{$+4.2\%$--$+7.9\%$ Strong-Nesting hybrid} safe to pilot alongside \MLDSA{} today.
+
+\section{Three Directly Verified Mathematical \& Systems Breakthroughs}
+
+\begin{enumerate}
+  \item \textbf{Cryptographic-Scale 151-Bit Zero-\texttt{fs\_xor\_pad} \HS{} \& \HSD{} on $\HH_5$.}
+  Over the certified prime $\texttt{P151\_C5} = 5\cdot 2^{148}-1$ ($v_2(p+1)=148$, $|V|\sim 2^{291}$, $2^{128}$ Fiat--Shamir challenge $L_{\mathrm{ch}}=64$, zero-mul Montgomery mod $2^{128}$), we built two complete black-box \texttt{KeyGen $\to$ Sign $\to$ Verify} pipelines with \textbf{zero \texttt{fs\_xor\_pad}}:
+  (a)~\textbf{6-Block \HS{}} (Paper~5) combines two-ideal $\OO_5$-\texttt{SigningKLPT}, 4D-Kani $\OO_5$-Qlapoti in $\PP^{15}(\F_{p^2})$, and an exact 36-null 12-vs-4 splitting dichotomy: $3/3$ real signatures ($\mathsf{pk}=76\,\mathrm{B}$, $\mathsf{sig}=196\text{--}198\,\mathrm{B}$, $0$ field elements, total $\mathbf{273\,\mathrm{B}}$) pass our byte-for-byte unmodified zero-dependency Rust Ferrari verifier in $\mathbf{28.17\,\mathrm{ms}}$ median ($15/15$ forgeries rejected); our standalone Rust 148-step 4D theta kernel runs in $\mathbf{6.85\,\mathrm{ms}}$.
+  (b)~\textbf{\HSD{}} (Track~K) \emph{eliminates \texttt{SigningKLPT} and 6-block translation entirely}, replacing them with one 8D LLL short response ($q_{\mathrm{resp}}+q_{\mathrm{aux}}=2^{80}$) and one 80-step 4D-Kani verification purely in $\PP^{15}(\F_{p^2})$. Exact 3-entry $\det_{\OO_5}(M)\equiv -1+2^{80}u_2\pmod{2^{81}}$ compression shrinks $M$ to $61\,\mathrm{B}$ ($0$ norm bytes), yielding $\mathbf{290\,\mathrm{B}}$ forward ($\mathsf{sig}=214\,\mathrm{B}$) and $\mathbf{230\,\mathrm{B}}$ dual-challenge ($\mathsf{sig}=154\,\mathrm{B}$). On Apple M4~Pro, $5/5$ real 151-bit signatures verify bit-exact in zero-dep Rust in $\mathbf{15.67\,\mathrm{ms}}$ ($25/25$ forgeries rejected), and our native Rust signer core benchmarks at $\mathbf{\sim 155.7\,\mathrm{ms}}$ total pipeline sum ($8\mathrm{D}$ LLL $93.5\,\mathrm{ms}$, $I_{\mathrm{aux}}$ $11.1\,\mathrm{ms}$, Cornacchia $3.3\,\mathrm{ms}$, $148$-step 4D-Kani $11.9\,\mathrm{ms}$).
+
+  \item \textbf{Genus-3 $\HH_7\subset\PP^7$ Minimal Degree-10 Equations, Cubic $\OO_7^+$-KLPT, \& \HSeven{}.}
+  Resolving both open problems of Paper~3 over $\OO_7^+=\Z[2\cos(2\pi/7)]$, weight-space elimination under $G_{\HH_7}\subset\PGL_8(\C)$ proves $I(\HH_7)$ has zero relations for $d\le 9$ and exact dimension $72$ at \textbf{minimal degree $d=10$} (strictly below Coble's $d=16$ for $\mathcal{A}_3$), generated over $\Z$ by one 49-term $C_7$-invariant polynomial $P_0(u)$ with coefficients in $\{+1,\pm 2,+6\}$. Four integer equations vanish to $3.19\times 10^{-59}$ (Jacobian rank~4) and separate $9/9$ $\phi_7$-neighbors from $126/126$ non-$\phi_7$ neighbors by $3\times 10^{13}\times$; quotienting sign symmetries yields an $O(1)$ WHT-16 3-bit/step Rust engine ($\mathbf{2.21\,\mathrm{ms}}$ Grover-128 / $\mathbf{5.64\,\mathrm{ms}}$ Tani-128). Over $K_6=F_7(i)$ we prove $h(\OO_7^+[i])=1$, Zero-Unit-Obstruction $(\OO_7^+)^*=(\OO_7^*)^2$, and exact Voronoi deep hole $R_3^2=53/28$. Our Cubic $\OO_7^+$-KLPT passes $70/70$ split/inert runs ($e_2=3.24\text{--}3.36\log_2 p$, breaking known-$\End$ $\HH_7$-CGL hashing and proving genus-invariance $g\,e_2\approx 3\log_2|V|$), and two-ideal Cubic \texttt{SigningKLPT} passes $40/40$ runs, enabling our first \HSeven{} Rust verifier ($\mathbf{7.87\text{--}15.43\,\mathrm{ms}}$ at 88-bit Grover-128; $10/10$ zero-pad at $p=83$ in $127\,\mu\mathrm{s}$, $70/70$ forgeries rejected).
+
+  \item \textbf{H1 2027 Strong-Nesting Hybrid (\MLDSA{} $+$ \HS{}) \& 216 Machine-Checked Lean 4.36 Theorems.}
+  Our non-separable \texttt{HybridSign-v1} combiner binds FIPS~204 \MLDSA{} with \HS{} via domain-separated \texttt{SHAKE256} ($4\,\mathrm{B}$ framing, $17.5\,\mu\mathrm{s}$, $9/9$ forgery/stripping/substitution/swap attacks rejected) at only \textbf{$+4.2\%$--$+5.4\%$} overhead at 136-bit (\textbf{$+6.3\%$--$+7.9\%$} at 151-bit). All algebraic cores across the 5-paper series plus Track~K are verified in \textbf{16 standalone zero-Mathlib Lean~4.36 files} ($12{,}935$ lines, \textbf{216 theorems}, $0$ \texttt{sorry}, $0$ \texttt{native\_decide}, strictly standard axioms).
+\end{enumerate}
+
+\vspace{3pt}
+\noindent{\scriptsize\setlength{\tabcolsep}{3.5pt}\renewcommand{\arraystretch}{1.12}%
+\begin{tabularx}{\linewidth}{@{}llrrrL@{}}
+\toprule
+\textbf{Post-Quantum Scheme} & \textbf{Setting / Target} & \textbf{pk} & \textbf{sig} & \textbf{Total} & \textbf{Measured Verify / Sign \& Honest Status} \\
+\midrule
+\rowcolor{TintBg}
+\textbf{\SQI{} (NIST Leader)} & $g=1$ $E/\F_{p^2}$ (2D Kani) & 65\,B & 148\,B & \textbf{213\,B} & \textbf{$\sim$3--6\,ms Ver / $\sim$20--40\,ms Sign} (C/asm, NIST R2 leader) \\
+\HSD{} (Track K, dual) & $\HH_5$ (\texttt{P151\_C5}, 0 KLPT) & 76\,B & 154\,B & \textbf{230\,B} & $\sim$17.0\,ms Rust Ver (dual Ferrari + 80-step 4D-Kani) \\
+\textbf{\HS{} 6-Block (P5)} & $\HH_5$ (\texttt{P151\_C5}, 0 pad) & 76\,B & 197\,B & \textbf{273\,B} & \textbf{28.17\,ms Rust Ver} (3/3 real PASS, 15/15 REJECT) \\
+\textbf{\HSD{} (Track K, fwd)} & $\HH_5$ (\texttt{P151\_C5}, 0 KLPT) & 76\,B & 214\,B & \textbf{290\,B} & \textbf{15.67\,ms Rust Ver} (5/5 PASS) $\cdot$ $\sim$156\,ms Rust Sign core \\
+\HSeven{} (P5, G-128) & $\HH_7$ (\texttt{P88\_H7}, $g=3$) & 44\,B & 87--185 & 131--229 & 7.87--15.43\,ms Rust Ver (3D/KLPT; 0-pad at $p=83$) \\
+\MLDSA{} (FIPS 204) & Module-LWE / SIS & 1,312 & 2,420 & 3,732\,B & $\sim$0.03--0.05\,ms Ver / $\sim$0.1\,ms Sign (NIST standard) \\
+\SLHDSA{} (FIPS 205) & Stateless Hash-Based & 32\,B & 7,856 & 7,888\,B & $\sim$0.9\,ms Ver / $\sim$500+\,ms Sign (NIST standard) \\
+\bottomrule
+\end{tabularx}}
+\vspace{2pt}
+{\scriptsize\color{InkMuted}\textbf{Table 1:} Honest post-quantum comparison (Apple M4 Pro zero-dep Rust \texttt{--release} for our schemes; published C/asm benchmarks for \SQI{} and FIPS 204/205). \SQI{} leads on Level~1 single-sig compactness and latency today; we contribute genus-2/3 RM diversity, zero-\texttt{SigningKLPT} 4D-Kani verification, and 216 Lean~4.36 theorems.}
+
+\newpage
+
+\section{H1 2027 Hybrid Bandwidth Economics (HybridSign-v1)}
+
+Why deploy a novel isogeny signature in 2027? \textbf{Not standalone}, but inside a \textbf{non-separable Strong-Nesting hybrid} with FIPS~204 \MLDSA{}: $\sigma_1 = \MLDSA.\mathrm{Sign}(M')$ and $\sigma_2 = \HS.\mathrm{Sign}(M'\,\|\,H(\sigma_1))$. By standard combiner reduction, EUF-CMA holds if \emph{either} \MLDSA{} \emph{or} \HS{} remains unbroken, and Strong-Nesting preserves SUF-CMA even under total Module-LWE collapse. Because \MLDSA{} already consumes $3{,}732\,\mathrm{B}$, the incremental delta of the second family determines whether TLS~1.3/QUIC handshakes (RFC~9000 $3\times$ anti-amplification budget) or Ethereum rollup batches stay within practical MTU bounds:
+
+\vspace{3pt}
+\noindent{\scriptsize\setlength{\tabcolsep}{3.6pt}\renewcommand{\arraystretch}{1.12}%
+\begin{tabularx}{\linewidth}{@{}Lllrrrr@{}}
+\toprule
+\textbf{Hybrid Profile (\texttt{HybridSign-v1}, $+4\,\mathrm{B}$ framing)} & \textbf{Assumptions} & \textbf{pk / sig (B)} & \textbf{Total (B)} & \textbf{Delta} & \textbf{Overhead} & \textbf{MTU Delta} \\
+\midrule
+\MLDSA{} (FIPS 204 baseline) & Mod-LWE/SIS & 1,312 / 2,420 & 3,732 & baseline & baseline & 2.49 MTUs \\
+\rowcolor{OkBg}
+\textbf{\MLDSA{} $+$ \HS{} (P136 Kani / Raw)} & Mod-LWE $+\,\HH_5$ & 1,380 / 2,509--2,554 & \textbf{3,889--3,934} & +157--202 & \textbf{+4.2--5.4\%} & \textbf{+0.10--0.13} \\
+\rowcolor{OkBg}
+\textbf{\MLDSA{} $+$ \HSD{} (P151 dual / fwd)} & Mod-LWE $+\,\HH_5$ & 1,388 / 2,578--2,638 & \textbf{3,966--4,026} & +234--294 & \textbf{+6.3--7.9\%} & \textbf{+0.16--0.20} \\
+\MLDSA{} $+$ \HS{} (P151 6-Block, E2E) & Mod-LWE $+\,\HH_5$ & 1,388 / 2,621 & 4,009 & +277 & +7.4\% & +0.18 \\
+\MLDSA{} $+$ \SQI{} (NIST R2 L1) & Mod-LWE $+\,g=1$ & 1,377 / 2,572 & 3,949 & +217 & +5.8\% & +0.14 \\
+\MLDSA{} $+$ \SLHDSA{} (FIPS 205) & Mod-LWE $+$ Hash & 1,344 / 10,280 & 11,624 & \textcolor{red!70!black}{\textbf{+7,892}} & \textcolor{red!70!black}{\textbf{+211.5\%}} & \textcolor{red!70!black}{\textbf{+5.26}} \\
+\MLDSA{} $+$ Unstructured-LWE fallback & Mod-LWE $+$ LWE & 16,192 / 5,016 & 21,208 & \textcolor{red!70!black}{\textbf{+17,476}} & \textcolor{red!70!black}{\textbf{+468.3\%}} & \textcolor{red!70!black}{\textbf{+11.65}} \\
+\bottomrule
+\end{tabularx}}
+\vspace{2pt}
+
+\section{Formal Verification Audit: 216 Standalone Lean 4.36 Theorems (Zero Mathlib)}
+
+Every algebraic identity across our stack is machine-checked in standalone Lean~4.36.0 with \textbf{zero Mathlib}, \textbf{0 \texttt{sorry}}, \textbf{0 \texttt{native\_decide}}, \textbf{0 warnings}, and strictly standard axioms (\texttt{[propext, Classical.choice, Quot.sound]}), verified via \texttt{./verify\_pqc\_v3.sh}:
+\begin{itemize}
+  \item \textbf{Foundations \& PQC v2 (10 files, 9,378 lines, 135 theorems):} Degree-3 cubic Kummer RM matrix $M(k)$ and degree-12 quartic preservation, $(2,2)$-Richelot closure on $\HH_5$, 19-term $t_{\mathrm{back}}$, closed-form Kummer pushforward $\Phi_t$, totally-positive $\pi_5$ Hecke operators, $\OO_5[i]$-Cornacchia Zero-Unit-Obstruction, and $\HH_7$ $\F_8$-symplectic isotropy ($|\PP^1(\F_8)|=9$).
+  \item \textbf{PQC v3 + Track K (6 new files, 3,557 lines, 81 new theorems):} \texttt{HumbertSignE2E.lean} (13: two-ideal \texttt{SigningKLPT} \& $\Psi_{\mathrm{glue}}$), \texttt{H7Level2ThetaLocus.lean} (13: $F_{21}$ orbits, degree-10 $P_0(u)$, WHT-16), \texttt{O7CubicKLPT.lean} (21: $h(K_6)=1$, $(\OO_7^+)^*=(\OO_7^*)^2$, Voronoi deep hole $53/28$), \texttt{H5Kani4DMultiBlock.lean} (7: 4D-Kani $\OO_5$-Qlapoti, 36-null 12-vs-4 splitting), \texttt{Humbert7Sign.lean} (17: disjoint Bruhat $|G_{\HH_7}|=96{,}768 < 2^{17}$, $\theta_e^8$ digest), and \texttt{HumbertSign2D.lean} (10: non-commutative Kani diamond, zero-torsion-loss $\mu$ norms, 3-entry $\det_{\OO_5}$ pivot existence \& recovery).
+\end{itemize}
+
+\section{Intellectual Honesty: Verified Today vs. Required Before Production}
+
+\noindent
+\begin{minipage}[t]{0.488\linewidth}\vspace{0pt}
+\begin{tcolorbox}[colback=OkBg,colframe=OkBorder,arc=2pt,boxrule=0.6pt,left=6pt,right=6pt,top=4.5pt,bottom=4.5pt,equal height group=honesty,title={\scriptsize\bfseries Directly Verified on Apple M4 Pro Today}]
+\scriptsize\raggedright
+\begin{itemize}
+  \item Zero-\texttt{fs\_xor\_pad} 151-bit \HS{} ($3/3$ PASS, $15/15$ REJECT, $28.17\,\mathrm{ms}$ Rust) and \HSD{} ($5/5$ PASS, $25/25$ REJECT, $15.67\,\mathrm{ms}$ Rust).
+  \item Native Rust signer core kernels for \HSD{} ($\sim 155.7\,\mathrm{ms}$ total sum, 0 external crates).
+  \item Degree-10 $\HH_7\subset\PP^7$ equations ($3.19\times 10^{-59}$), WHT-16 Rust ($2.21\text{--}5.64\,\mathrm{ms}$), $70/70$ Cubic-KLPT, $40/40$ two-ideal Cubic \texttt{SigningKLPT}.
+  \item \texttt{HybridSign-v1} combiner ($9/9$ attack rejections, $17.5\,\mu\mathrm{s}$); \textbf{safe in hybrid mode today} by reduction to FIPS~204 \MLDSA{}.
+  \item All 16 Lean~4.36 files (216 theorems) verified locally.
+\end{itemize}
+\end{tcolorbox}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.488\linewidth}\vspace{0pt}
+\begin{tcolorbox}[colback=WarnBg,colframe=WarnBorder,arc=2pt,boxrule=0.6pt,left=6pt,right=6pt,top=4.5pt,bottom=4.5pt,equal height group=honesty,title={\scriptsize\bfseries Open Requirements Before Standalone Use}]
+\scriptsize\raggedright
+\begin{itemize}
+  \item \textbf{Independent Cryptanalysis:} External audit of $\HH_5$ diagonal split-locus $|V_{\mathrm{split}}|\sim p/12$ attacks, $\OO_5$-KLPT / 8D-LLL short-response security, and 256-bit parameter sizing.
+  \item \textbf{Zero-Knowledge Distribution Proof:} Formal statistical distance bound across $2^{20}+$ signatures (eliminating secret-order leakage in 8D LLL / \texttt{SigningKLPT}).
+  \item \textbf{Constant-Time Full Rust Signer:} Wire the Rust signer kernels into one end-to-end \texttt{no\_std} binary and verify with \texttt{dudect} / Valgrind \texttt{ctgrind} (no secret-dependent branches).
+  \item \textbf{Genus-3 \HSeven{} 3D-Kani:} Replace the 88b/130b \texttt{fs\_xor\_pad} challenge harness with native 3D-Kani $\OO_7^+$-\texttt{IdealToIsogeny}.
+\end{itemize}
+\end{tcolorbox}
+\end{minipage}
+
+\section{Complete 5-Paper Preprint Series \& Outreach Collaboration Tracks}
+
+\noindent{\scriptsize\setlength{\tabcolsep}{3.5pt}\renewcommand{\arraystretch}{1.08}%
+\begin{tabularx}{\linewidth}{@{}clrrL@{}}
+\toprule
+\textbf{\#} & \textbf{Preprint PDF (\texttt{output/humbert254/})} & \textbf{Pp.} & \textbf{Size} & \textbf{Core Scope} \\
+\midrule
+1 & \texttt{Humbert254\_Unified\_Preprint.pdf} & 7 & 150\,KB & Elliptic--Dickson RM tower, classical \textsf{Humbert254}, $(2,2)$ PQC hash, 71 Lean thms \\
+2 & \texttt{HumbertSign\_Standalone\_Paper.pdf} & 26 & 415\,KB & $\HH_5$ \HS{} architecture, Kummer $\Phi_t$, $\pi_\ell$ Ramanujan graphs, $\OO_5$-KLPT (+56 thms) \\
+3 & \texttt{Genus3\_H7\_CubicRM\_Isogenies\_Paper.pdf} & 16 & 407\,KB & Genus-3 $\HH_7$ 9-regular $(2,2,2)$ foundations, $\F_8$ isotropy, $Q_{E,T}$ (+17 thms) \\
+4 & \texttt{H7\_Degree10\_Equations\_CubicKLPT\_Paper.pdf} & 17 & 449\,KB & Minimal $d=10$ $\HH_7\subset\PP^7$ ideal, WHT-16, Cubic $\OO_7^+$-KLPT, \texttt{HybridSign-v1} (+34 thms) \\
+5 & \texttt{HumbertSign151\_and\_Humbert7Sign\_Paper5.pdf} & 14 & 422\,KB & 151-bit zero-pad \HS{} (4D-Kani $\OO_5$-Qlapoti) \& \HSeven{} (+37 thms; Track K +10) \\
+\bottomrule
+\end{tabularx}}
+\vspace{3pt}
+
+\textbf{Targeted 3--6 Month Modular Grants \& Joint Research Tracks:}
+\begin{itemize}
+  \item \textbf{Ethereum Foundation ESP:} End-to-end constant-time \texttt{no\_std} Rust \HSD{} (target $<65\,\mathrm{ms}$ Sign, $<16\,\mathrm{ms}$ Verify), Lean~4 verification of Montgomery/Ferrari/4D-Kani verifier code, and EVM/WASM precompile benchmarks for ERC-4337/L2 PQ accounts.
+  \item \textbf{Cloudflare Research / NLnet:} Experimental \texttt{rustls}/Sigstore \texttt{HybridSign-v1} (\MLDSA{} $+$ \HSD{}) TLS~1.3/QUIC certificate-chain pilot measuring real handshake MTU impact ($+234\text{--}294\,\mathrm{B}$ vs $+7{,}892\,\mathrm{B}$ for \SLHDSA{}).
+  \item \textbf{PQShield / NIST SQIsign Community:} Joint cryptanalysis of higher-dimensional RM-isogeny signatures ($\HH_5$ and $\HH_7$), 4D-Kani level-2 theta compression techniques, and shared Lean~4 formal verification benchmarks.
+\end{itemize}
+
+\end{document}

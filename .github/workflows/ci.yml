@@ -7,13 +7,13 @@ on:
     branches: [ main ]
 
 jobs:
-  rust-verify:
-    name: Rust Classical, PQC v1 & PQC v2 Suites
+  lean-audit-and-rust-v1-v2:
+    name: Lean Audit (18 Files) + Rust Classical, PQC v1 & v2
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - name: Check zero sorry / native_decide across all 10 Lean 4.36 files
+      - name: Check zero sorry / native_decide across all 18 Lean 4.36 files
         run: |
           python3 - \
             lean/*.lean \
@@ -22,7 +22,15 @@ jobs:
             pqc_v2/track_a_kummer_push/H5KummerPushforward.lean \
             pqc_v2/track_b_genus3_pqc/Genus3CubicRMIsogeny.lean \
             pqc_v2/track_c_humbertsign_splitl/H5TotallyPositiveIsogenies.lean \
-            pqc_v2/track_d_humbertsign_signer/O5GaussianCornacchia.lean <<'PY'
+            pqc_v2/track_d_humbertsign_signer/O5GaussianCornacchia.lean \
+            pqc_v3/track_e_humbertsign_e2e/HumbertSignE2E.lean \
+            pqc_v3/track_f_genus3_theta_eqs/H7Level2ThetaLocus.lean \
+            pqc_v3/track_g_cubic_klpt_and_hybrid/O7CubicKLPT.lean \
+            pqc_v3/track_i_h5_multiblock_sign/H5Kani4DMultiBlock.lean \
+            pqc_v3/track_j_humbert7sign_prototype/Humbert7Sign.lean \
+            pqc_v3/track_k_humbertsign_2d_and_rust_signer/HumbertSign2D.lean \
+            pqc_v4/track_n_humbertsign2d_v2_sqisign_killer/HumbertSign2Dv2.lean \
+            pqc_v4/track_o_genus3_e2e_and_pq_web3/Genus3O7BridgeAndPQWallet.lean <<'PY'
           import re, sys
           for path in sys.argv[1:]:
               txt = open(path).read()
@@ -36,9 +44,36 @@ jobs:
         run: cd rust && cargo test --release && cargo run --release
       - name: Run PQC v1 Ferrari (2,2) & (5,5) verification
         run: |
-          cd pqc_isogenies/rust_pqc_h5 && cargo run --release
-          cd ../rust_ferrari_h5 && cargo run --release
+          (cd pqc_isogenies/rust_pqc_h5 && cargo run --release)
+          (cd pqc_isogenies/rust_ferrari_h5 && cargo run --release)
       - name: Run PQC v2 Kummer Pushforward (Phi_t) & HumbertSign (P136/P256) verification
         run: |
-          cd pqc_v2/track_a_kummer_push/rust_h5_push && cargo run --release
-          cd ../../track_d_humbertsign_signer/rust_humbertsign && cargo run --release
+          (cd pqc_v2/track_a_kummer_push/rust_h5_push && cargo run --release)
+          (cd pqc_v2/track_d_humbertsign_signer/rust_humbertsign && cargo run --release)
+
+  rust-pqc-v3-v4:
+    name: Rust PQC v3 & v4 E2E Suites + Hybrid Combiner
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Check byte-identical Track E == Track I Rust verifier & run HybridSign-v1
+        run: |
+          diff -q \
+            pqc_v3/track_e_humbertsign_e2e/rust_humbertsign_e2e/src/t2_ferrari.rs \
+            pqc_v3/track_i_h5_multiblock_sign/rust_humbertsign_151_e2e/src/t2_ferrari.rs
+          diff -q \
+            pqc_v3/track_e_humbertsign_e2e/rust_humbertsign_e2e/src/humbertsign.rs \
+            pqc_v3/track_i_h5_multiblock_sign/rust_humbertsign_151_e2e/src/humbertsign.rs
+          python3 pqc_v3/track_g_cubic_klpt_and_hybrid/hybrid_mldsa_humbertsign.py
+      - name: Run PQC v3 Rust E2E suites (Tracks E, F, I, J, K)
+        run: |
+          (cd pqc_v3/track_e_humbertsign_e2e/rust_humbertsign_e2e && cargo run --release)
+          (cd pqc_v3/track_f_genus3_theta_eqs/h7_isogeny_rs && cargo run --release)
+          (cd pqc_v3/track_i_h5_multiblock_sign/rust_humbertsign_151_e2e && cargo run --release)
+          (cd pqc_v3/track_j_humbert7sign_prototype/rust_humbert7sign && cargo run --release)
+          (cd pqc_v3/track_k_humbertsign_2d_and_rust_signer/rust_humbertsign_2d_p151 && cargo run --release)
+      - name: Run PQC v4 Rust E2E suites (Track N 207 B HumbertSign-2D v2 & Track O Genus-3 O7+ bridge)
+        run: |
+          (cd pqc_v4/track_n_humbertsign2d_v2_sqisign_killer/rust_humbertsign_2d_v2 && cargo run --release)
+          (cd pqc_v4/track_o_genus3_e2e_and_pq_web3/rust_o7_bridge && cargo run --release)

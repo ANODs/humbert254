@@ -8,10 +8,10 @@ if [[ "${1:-}" == "--fast" ]]; then
 fi
 
 echo "========================================================================="
-echo "  Humbert254 + PQC v2 Reproducible Verification (FAST_MODE=${FAST_MODE})"
+echo "  Humbert254 + PQC v2/v3/v4 Reproducible Verification (FAST_MODE=${FAST_MODE})"
 echo "========================================================================="
 
-echo "[1/7] Checking zero sorry / native_decide across all 10 Lean 4.36 files..."
+echo "[1/10] Checking zero sorry / native_decide across all 18 Lean 4.36 files..."
 LEAN_FILES=(
   "$ROOT/lean/DLPBarriers.lean"
   "$ROOT/higher_genus_rm/Phi7QuarticRM.lean"
@@ -21,33 +21,66 @@ LEAN_FILES=(
   "$ROOT/pqc_v2/track_b_genus3_pqc/Genus3CubicRMIsogeny.lean"
   "$ROOT/pqc_v2/track_c_humbertsign_splitl/H5TotallyPositiveIsogenies.lean"
   "$ROOT/pqc_v2/track_d_humbertsign_signer/O5GaussianCornacchia.lean"
+  "$ROOT/pqc_v3/track_e_humbertsign_e2e/HumbertSignE2E.lean"
+  "$ROOT/pqc_v3/track_f_genus3_theta_eqs/H7Level2ThetaLocus.lean"
+  "$ROOT/pqc_v3/track_g_cubic_klpt_and_hybrid/O7CubicKLPT.lean"
+  "$ROOT/pqc_v3/track_i_h5_multiblock_sign/H5Kani4DMultiBlock.lean"
+  "$ROOT/pqc_v3/track_j_humbert7sign_prototype/Humbert7Sign.lean"
+  "$ROOT/pqc_v3/track_k_humbertsign_2d_and_rust_signer/HumbertSign2D.lean"
+  "$ROOT/pqc_v4/track_n_humbertsign2d_v2_sqisign_killer/HumbertSign2Dv2.lean"
+  "$ROOT/pqc_v4/track_o_genus3_e2e_and_pq_web3/Genus3O7BridgeAndPQWallet.lean"
   "$ROOT/lean/KummerRM5Endomorphism.lean"
   "$ROOT/lean/EllipticDicksonModuli.lean"
 )
 python3 - "${LEAN_FILES[@]}" <<'PY'
 import re, sys
+total_lines = 0
+total_thms = 0
 for path in sys.argv[1:]:
-    txt = open(path).read()
-    txt = re.sub(r'/-.*?-/', '', txt, flags=re.S)
+    raw = open(path).read()
+    total_lines += raw.count('\n') + (0 if raw.endswith('\n') else 1)
+    txt = re.sub(r'/-.*?-/', '', raw, flags=re.S)
     txt = re.sub(r'--.*', '', txt)
     if re.search(r'\b(sorry|native_decide)\b', txt):
         print(f"FAIL: found sorry or native_decide in {path}")
         sys.exit(1)
+    total_thms += len(re.findall(r'^theorem\s+[A-Za-z_]', txt, flags=re.M))
+print(f"  PASS: 0 sorry, 0 native_decide across all {len(sys.argv)-1} Lean 4.36 files ({total_lines:,} lines, {total_thms} public theorems).")
 PY
-echo "  PASS: 0 sorry, 0 native_decide across all 10 Lean files (9,378 lines, 135 theorems)."
 
-echo "[2/7] Running Rust Humbert254 classical constant-time tests & benchmarks..."
-(cd "$ROOT/rust" && RUSTFLAGS="-C target-cpu=native" cargo test --release --quiet && RUSTFLAGS="-C target-cpu=native" cargo run --release --quiet | tail -n 18)
+echo "[2/10] Running Rust Humbert254 classical constant-time tests & benchmarks..."
+(cd "$ROOT/rust" && RUSTFLAGS="-C target-cpu=native" cargo test --release --quiet && RUSTFLAGS="-C target-cpu=native" cargo run --release --quiet | tail -n 14)
 
-echo "[3/7] Running Rust PQC v1 Ferrari (2,2) & (5,5) benchmarks..."
-(cd "$ROOT/pqc_isogenies/rust_pqc_h5" && RUSTFLAGS="-C target-cpu=native" cargo run --release --quiet | tail -n 15)
-(cd "$ROOT/pqc_isogenies/rust_ferrari_h5" && RUSTFLAGS="-C target-cpu=native" cargo run --release --quiet | tail -n 15)
+echo "[3/10] Running Rust PQC v1 Ferrari (2,2) & (5,5) benchmarks..."
+(cd "$ROOT/pqc_isogenies/rust_pqc_h5" && RUSTFLAGS="-C target-cpu=native" cargo run --release --quiet | tail -n 10)
+(cd "$ROOT/pqc_isogenies/rust_ferrari_h5" && RUSTFLAGS="-C target-cpu=native" cargo run --release --quiet | tail -n 10)
 
-echo "[4/7] Running Rust PQC v2 Kummer Pushforward (Phi_t) & HumbertSign (P136/P256)..."
-(cd "$ROOT/pqc_v2/track_a_kummer_push/rust_h5_push" && RUSTFLAGS="-C target-cpu=native" cargo run --release --quiet | tail -n 18)
-(cd "$ROOT/pqc_v2/track_d_humbertsign_signer/rust_humbertsign" && RUSTFLAGS="-C target-cpu=native" cargo run --release --quiet | tail -n 22)
+echo "[4/10] Running Rust PQC v2 Kummer Pushforward (Phi_t) & HumbertSign (P136/P256)..."
+(cd "$ROOT/pqc_v2/track_a_kummer_push/rust_h5_push" && RUSTFLAGS="-C target-cpu=native" cargo run --release --quiet | tail -n 12)
+(cd "$ROOT/pqc_v2/track_d_humbertsign_signer/rust_humbertsign" && RUSTFLAGS="-C target-cpu=native" cargo run --release --quiet | tail -n 14)
 
-echo "[5/7] Running independent Python curve certification (Humbert254)..."
+echo "[5/10] Running Rust PQC v3 suites (Tracks E, F, I, J, K) + byte-identical verifier diff..."
+diff -q \
+  "$ROOT/pqc_v3/track_e_humbertsign_e2e/rust_humbertsign_e2e/src/t2_ferrari.rs" \
+  "$ROOT/pqc_v3/track_i_h5_multiblock_sign/rust_humbertsign_151_e2e/src/t2_ferrari.rs"
+diff -q \
+  "$ROOT/pqc_v3/track_e_humbertsign_e2e/rust_humbertsign_e2e/src/humbertsign.rs" \
+  "$ROOT/pqc_v3/track_i_h5_multiblock_sign/rust_humbertsign_151_e2e/src/humbertsign.rs"
+echo "  PASS: Track E == Track I Rust verifier source files are byte-identical."
+(cd "$ROOT/pqc_v3/track_e_humbertsign_e2e/rust_humbertsign_e2e" && RUSTFLAGS="-C target-cpu=native" cargo run --release --quiet | tail -n 10)
+(cd "$ROOT/pqc_v3/track_f_genus3_theta_eqs/h7_isogeny_rs" && RUSTFLAGS="-C target-cpu=native" cargo run --release --quiet | tail -n 10)
+(cd "$ROOT/pqc_v3/track_i_h5_multiblock_sign/rust_humbertsign_151_e2e" && RUSTFLAGS="-C target-cpu=native" cargo run --release --quiet | tail -n 12)
+(cd "$ROOT/pqc_v3/track_j_humbert7sign_prototype/rust_humbert7sign" && RUSTFLAGS="-C target-cpu=native" cargo run --release --quiet | tail -n 10)
+(cd "$ROOT/pqc_v3/track_k_humbertsign_2d_and_rust_signer/rust_humbertsign_2d_p151" && RUSTFLAGS="-C target-cpu=native" cargo run --release --quiet | tail -n 12)
+
+echo "[6/10] Running Rust PQC v4 suites (Track N 207 B HumbertSign-2D v2 & Track O Genus-3 O7+ bridge)..."
+(cd "$ROOT/pqc_v4/track_n_humbertsign2d_v2_sqisign_killer/rust_humbertsign_2d_v2" && RUSTFLAGS="-C target-cpu=native" cargo run --release --quiet | tail -n 16)
+(cd "$ROOT/pqc_v4/track_o_genus3_e2e_and_pq_web3/rust_o7_bridge" && RUSTFLAGS="-C target-cpu=native" cargo run --release --quiet | tail -n 14)
+
+echo "[7/10] Running H1 2027 Strong-Nesting HybridSign-v1 combiner tests (9/9 attack rejections)..."
+python3 "$ROOT/pqc_v3/track_g_cubic_klpt_and_hybrid/hybrid_mldsa_humbertsign.py" | tail -n 14
+
+echo "[8/10] Running independent Python curve certification (Humbert254)..."
 PY_SYMPY=""
 for py in /Library/Frameworks/Python.framework/Versions/3.13/bin/python3 /usr/local/bin/python3 /opt/homebrew/bin/python3 python3; do
   if command -v "$py" >/dev/null 2>&1 && "$py" -c "import sympy" >/dev/null 2>&1; then
@@ -56,12 +89,12 @@ for py in /Library/Frameworks/Python.framework/Versions/3.13/bin/python3 /usr/lo
   fi
 done
 if [[ -n "$PY_SYMPY" ]]; then
-  (cd "$ROOT/curve_gen" && "$PY_SYMPY" -u verify_final_params.py | tail -n 12)
+  (cd "$ROOT/curve_gen" && "$PY_SYMPY" -u verify_final_params.py | tail -n 10)
 else
   echo "  SKIP: sympy not found in PATH."
 fi
 
-echo "[6/7] Compiling Lean 4.36 standalone formal proofs & auditing kernel axioms..."
+echo "[9/10] Compiling Lean 4.36 standalone formal proofs & auditing kernel axioms..."
 LEAN_BIN="$(command -v lean || echo /opt/homebrew/bin/lean)"
 check_lean() {
   local f="$1"
@@ -75,26 +108,18 @@ check_lean() {
   fi
 }
 if [[ "$FAST_MODE" -eq 1 ]]; then
-  for f in \
-    "$ROOT/lean/DLPBarriers.lean" \
-    "$ROOT/higher_genus_rm/Phi7QuarticRM.lean" \
-    "$ROOT/pqc_isogenies/H5RichelotPQC.lean" \
-    "$ROOT/pqc_isogenies/Humbert5Isogenies.lean" \
-    "$ROOT/pqc_v2/track_a_kummer_push/H5KummerPushforward.lean" \
-    "$ROOT/pqc_v2/track_b_genus3_pqc/Genus3CubicRMIsogeny.lean" \
-    "$ROOT/pqc_v2/track_c_humbertsign_splitl/H5TotallyPositiveIsogenies.lean" \
-    "$ROOT/pqc_v2/track_d_humbertsign_signer/O5GaussianCornacchia.lean"; do
-    check_lean "$f"
+  for ((i=0; i<16; i++)); do
+    check_lean "${LEAN_FILES[$i]}"
   done
-  echo "  PASS: 8/8 fast Lean 4 files compiled with exit 0, 0 sorryAx, 0 warnings (run without --fast for all 10 files)."
+  echo "  PASS: 16/16 fast Lean 4.36 files compiled with exit 0, 0 sorryAx, 0 warnings (run without --fast for all 18 files)."
 else
   for f in "${LEAN_FILES[@]}"; do
     check_lean "$f"
   done
-  echo "  PASS: ALL 10/10 Lean 4 files (135 theorems) compiled with exit 0, 0 sorryAx, 0 warnings!"
+  echo "  PASS: ALL 18/18 Lean 4.36 files (236 theorems) compiled with exit 0, 0 sorryAx, 0 warnings!"
 fi
 
-echo "[7/7] Checking precompiled standalone manuscripts in paper/..."
+echo "[10/10] Checking all 6 precompiled manuscripts in paper/..."
 ls -lh "$ROOT"/paper/*.pdf
 
 echo "========================================================================="

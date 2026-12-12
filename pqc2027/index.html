@@ -738,7 +738,73 @@
     tbody tr.row-ours th, tbody tr.row-ours td {
       background: color-mix(in srgb, var(--ok-dim) 28%, var(--surface));
     }
+    tbody tr.row-selected th, tbody tr.row-selected td {
+      box-shadow: inset 0 2px 0 var(--accent), inset 0 -2px 0 var(--accent);
+      background: color-mix(in srgb, var(--accent-dim) 60%, var(--surface)) !important;
+    }
     .num { font-family: var(--font-mono); text-align: right; white-space: nowrap; }
+
+    /* Interactive Pareto Chart (Best of PQC 2026) */
+    .pareto-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      margin-bottom: 20px;
+    }
+    .pareto-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .pareto-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-2);
+    }
+    .pareto-legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .p-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .pareto-svg-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+    .pareto-svg {
+      width: 100%;
+      min-width: 640px;
+      height: auto;
+      display: block;
+    }
+    .pareto-node { cursor: pointer; }
+    .pareto-node circle.core { transition: r 0.14s ease, stroke-width 0.14s ease; }
+    .pareto-node:hover circle.core, .pareto-node.active circle.core { stroke-width: 2.5; }
+    .pareto-detail {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 13px;
+    }
 
     /* Cards & Checklists */
     .three-col {
@@ -901,14 +967,17 @@
             </div>
 
             <div class="tablist" role="tablist" aria-label="Post-quantum signature schemes">
-              <button type="button" class="tab-btn" role="tab" id="tab-hs151" aria-selected="true" data-scheme="hs151">
-                HumbertSign <span class="tab-tag">273 B</span>
-              </button>
-              <button type="button" class="tab-btn" role="tab" id="tab-hs2d" aria-selected="false" data-scheme="hs2d">
-                HumbertSign-2D <span class="tab-tag">230/290 B</span>
+              <button type="button" class="tab-btn" role="tab" id="tab-hs2dv2" aria-selected="true" data-scheme="hs2dv2">
+                HumbertSign-2D v2 <span class="tab-tag">207 B</span>
               </button>
               <button type="button" class="tab-btn" role="tab" id="tab-sqi" aria-selected="false" data-scheme="sqi">
                 SQIsign R2 <span class="tab-tag">213 B</span>
+              </button>
+              <button type="button" class="tab-btn" role="tab" id="tab-mayo" aria-selected="false" data-scheme="mayo">
+                MAYO-1 <span class="tab-tag">1,489 B</span>
+              </button>
+              <button type="button" class="tab-btn" role="tab" id="tab-falcon" aria-selected="false" data-scheme="falcon">
+                FN-DSA-512 <span class="tab-tag">1,563 B</span>
               </button>
               <button type="button" class="tab-btn" role="tab" id="tab-mldsa" aria-selected="false" data-scheme="mldsa">
                 ML-DSA-44 <span class="tab-tag">3,732 B</span>
@@ -1069,87 +1138,142 @@
     <!-- HONEST BENCHMARK TABLE & AUDIT CHECKLIST -->
     <section id="benchmarks">
       <div class="container">
-        <div class="eyebrow">Verified Apple M4 Pro &amp; Reference Data</div>
+        <div class="eyebrow">Best of Post-Quantum Signatures 2026 &middot; Verified M4 Pro &amp; NIST R2 Data</div>
         <h2>100% Honest Post-Quantum Comparison</h2>
         <p class="lead">
-          Every number below is either directly measured in our zero-dependency Rust <code>--release</code> binaries on Apple M4&nbsp;Pro
-          or cited directly from NIST Round&nbsp;2 / FIPS&nbsp;204 / FIPS&nbsp;205 specifications.
-          <strong>SQIsign R2</strong> sits honestly at the top as today's Level&nbsp;1 standalone leader.
+          Every top post-quantum signature family in 2026 &mdash; Isogenies, Lattices, Multivariate MQ, and Hash-Based &mdash;
+          plotted on the real <strong>Wire Size vs. Verify Speed</strong> frontier. No single scheme wins every axis:
+          lattices &amp; MQ dominate speed (<code>0.03&ndash;0.1 ms</code>), while isogenies dominate bandwidth
+          (<strong>HumbertSign-2D v2</strong> <code>207 B</code> and <strong>NIST SQIsign R2</strong> <code>213 B</code>).
         </p>
+
+        <!-- INTERACTIVE 2D PARETO FRONTIER CHART -->
+        <div class="pareto-panel" id="pareto-card">
+          <div class="pareto-head">
+            <div>
+              <div style="font-weight: 700; font-size: 15px;">2026 PQC Pareto Frontier: Wire Size (<code>pk + sig</code>) vs. Verify Latency</div>
+              <div style="font-size: 12.5px; color: var(--text-3); margin-top: 2px;">Log&ndash;log scale &middot; Bottom-left is ideal (smaller &amp; faster) &middot; Click any scheme to inspect &amp; highlight in table</div>
+            </div>
+            <div class="pareto-legend">
+              <span><i class="p-dot" style="background: var(--ok);"></i>Ours (&#x210B;<sub>5</sub> Isogeny)</span>
+              <span><i class="p-dot" style="background: var(--accent);"></i>NIST R2 Isogeny</span>
+              <span><i class="p-dot" style="background: #a855f7;"></i>Lattice (NIST)</span>
+              <span><i class="p-dot" style="background: var(--warn);"></i>Multivariate MQ</span>
+              <span><i class="p-dot" style="background: var(--err);"></i>Hash-Based</span>
+            </div>
+          </div>
+          <div class="pareto-svg-wrap">
+            <svg id="pareto-svg" class="pareto-svg" viewBox="0 0 880 350" role="img" aria-label="Log-log Pareto comparison of 2026 post-quantum signature schemes: wire size in bytes versus verification latency in milliseconds"></svg>
+          </div>
+          <div class="pareto-detail" id="pareto-detail"></div>
+        </div>
 
         <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="bench-caption">
           <table>
             <caption id="bench-caption" style="text-align: left; padding: 12px 14px; font-weight: 600; color: var(--text-2); font-size: 13px; border-bottom: 1px solid var(--border);">
-              Post-Quantum Signature Schemes: Wire Sizes, Measured Latencies, Formal Proofs, and Honest Readiness Status
+              Best Post-Quantum Signatures (NIST Level 1/2, Dec 2026): Wire Sizes, Latencies, Formal Proofs, and Honest Status
             </caption>
             <thead>
               <tr>
                 <th>Scheme</th>
-                <th>Hardness / Setting</th>
+                <th>Family / Setting</th>
                 <th class="num">pk (B)</th>
                 <th class="num">sig (B)</th>
                 <th class="num">Total (B)</th>
                 <th class="num">Verify</th>
                 <th class="num">Sign</th>
                 <th>Lean 4</th>
-                <th>Honest Status</th>
+                <th>Honest Role in 2026</th>
               </tr>
             </thead>
             <tbody>
-              <tr class="row-leader">
-                <th>NIST SQIsign R2 (Leader)</th>
-                <td><em>g</em>=1 supersingular <em>E</em>/&#x1D53D;<sub>p<sup>2</sup></sub> (2D Kani)</td>
-                <td class="num">65</td>
-                <td class="num">148</td>
-                <td class="num"><strong>213</strong></td>
-                <td class="num"><strong>~3&ndash;6 ms</strong></td>
-                <td class="num">~20&ndash;40 ms</td>
-                <td>&mdash;</td>
-                <td><span class="badge badge-accent">Today's NIST R2 Leader</span></td>
-              </tr>
-              <tr class="row-ours">
-                <th>HumbertSign-2D v2 (Dual E2E)</th>
-                <td>&#x210B;<sub>5</sub> (<code>P136_C115</code>, 0 KLPT, 0 pad, 0 unsafe)</td>
+              <tr class="row-ours" data-row="hs2dv2">
+                <th>HumbertSign-2D v2 (Ours)</th>
+                <td>&#x210B;<sub>5</sub> Isogeny (<code>P136_C115</code>, 0 unsafe Rust)</td>
                 <td class="num">68</td>
                 <td class="num">139</td>
                 <td class="num"><strong>207</strong></td>
                 <td class="num"><strong>4.36 ms</strong>*</td>
                 <td class="num">221&ndash;624 ms*</td>
-                <td class="mono">10 thms</td>
-                <td><span class="badge badge-ok">10/10 Rust E2E + 50/50 REJ</span></td>
+                <td class="mono">236 thms</td>
+                <td><span class="badge badge-ok">#1 Smallest E2E (Needs Audit)</span></td>
               </tr>
-              <tr class="row-ours">
-                <th>HumbertSign-2D (Dual P151)</th>
-                <td>&#x210B;<sub>5</sub> (<code>P151_C5</code>, 0 KLPT, 0 pad)</td>
-                <td class="num">76</td>
-                <td class="num">154</td>
-                <td class="num"><strong>230</strong></td>
-                <td class="num">~17.0 ms</td>
-                <td class="num">~156 ms core</td>
-                <td class="mono">10 thms</td>
-                <td><span class="badge badge-ok">Lean-certified dual size</span></td>
+              <tr class="row-leader" data-row="sqisign">
+                <th>NIST SQIsign R2</th>
+                <td><em>g</em>=1 Isogeny (2D Kani, C/asm)</td>
+                <td class="num">65</td>
+                <td class="num">148</td>
+                <td class="num"><strong>213</strong></td>
+                <td class="num"><strong>~1.5&ndash;3.6 ms</strong></td>
+                <td class="num">~20&ndash;30 ms</td>
+                <td>&mdash;</td>
+                <td><span class="badge badge-accent">NIST R2 Isogeny Leader (6+ yr)</span></td>
               </tr>
-              <tr class="row-ours">
-                <th>HumbertSign 6-Block (E2E)</th>
-                <td>&#x210B;<sub>5</sub> (<code>P151_C5</code>, 4D-Kani Qlapoti)</td>
-                <td class="num">76</td>
-                <td class="num">197</td>
-                <td class="num"><strong>273</strong></td>
-                <td class="num">28.17 ms</td>
-                <td class="num">25&ndash;31 s (Py)</td>
-                <td class="mono">20 thms</td>
-                <td><span class="badge badge-ok">3/3 E2E PASS (0 pad)</span></td>
+              <tr data-row="prism">
+                <th>PRISM (Level I)</th>
+                <td><em>g</em>=1 Prime-Degree Isogeny</td>
+                <td class="num">66</td>
+                <td class="num">189</td>
+                <td class="num">255</td>
+                <td class="num">~2&ndash;6 ms</td>
+                <td class="num">~15&ndash;40 ms</td>
+                <td>&mdash;</td>
+                <td><span class="badge badge-accent">Compact Isogeny Research</span></td>
               </tr>
-              <tr class="row-ours">
-                <th>HumbertSign-2D (Fwd E2E)</th>
-                <td>&#x210B;<sub>5</sub> (<code>P151_C5</code>, 0 KLPT, 0 pad)</td>
-                <td class="num">76</td>
-                <td class="num">214</td>
-                <td class="num"><strong>290</strong></td>
-                <td class="num"><strong>15.67 ms</strong></td>
-                <td class="num">~156 ms core</td>
-                <td class="mono">10 thms</td>
-                <td><span class="badge badge-ok">5/5 E2E PASS + 25/25 REJ</span></td>
+              <tr data-row="mayo">
+                <th>NIST R2 MAYO-1</th>
+                <td>Multivariate MQ (Whipping)</td>
+                <td class="num">1,168</td>
+                <td class="num">321</td>
+                <td class="num"><strong>1,489</strong></td>
+                <td class="num"><strong>~0.10 ms</strong></td>
+                <td class="num">~0.2 ms</td>
+                <td>&mdash;</td>
+                <td><span class="badge badge-warn">Fast Non-Lattice (Fits 1 QR)</span></td>
+              </tr>
+              <tr data-row="falcon">
+                <th>NIST FN-DSA-512 (Falcon)</th>
+                <td>NTRU Lattice (FFT Float)</td>
+                <td class="num">897</td>
+                <td class="num">666</td>
+                <td class="num"><strong>1,563</strong></td>
+                <td class="num"><strong>~0.04 ms</strong></td>
+                <td class="num">~0.2 ms</td>
+                <td>&mdash;</td>
+                <td><span class="badge badge-ok">Compact Lattice Standard</span></td>
+              </tr>
+              <tr data-row="mldsa">
+                <th>NIST ML-DSA-44 (FIPS 204)</th>
+                <td>Module-LWE / Module-SIS (L2)</td>
+                <td class="num">1,312</td>
+                <td class="num">2,420</td>
+                <td class="num">3,732</td>
+                <td class="num"><strong>~0.03 ms</strong></td>
+                <td class="num"><strong>~0.1 ms</strong></td>
+                <td>&mdash;</td>
+                <td><span class="badge badge-ok">#1 Speed &amp; Primary Standard</span></td>
+              </tr>
+              <tr data-row="slhdsa">
+                <th>NIST SLH-DSA-128s (FIPS 205)</th>
+                <td>Stateless Hash-Based (L1)</td>
+                <td class="num">32</td>
+                <td class="num">7,856</td>
+                <td class="num">7,888</td>
+                <td class="num">~0.90 ms</td>
+                <td class="num">~500+ ms</td>
+                <td>&mdash;</td>
+                <td><span class="badge badge-ok">Most Conservative (3 QRs)</span></td>
+              </tr>
+              <tr data-row="uov">
+                <th>NIST R2 UOV-Is (Compact PK)</th>
+                <td>Multivariate MQ (Oil &amp; Vinegar)</td>
+                <td class="num">66,600</td>
+                <td class="num"><strong>96</strong></td>
+                <td class="num">66,696</td>
+                <td class="num"><strong>~0.05 ms</strong></td>
+                <td class="num">~0.1 ms</td>
+                <td>&mdash;</td>
+                <td><span class="badge badge-warn">Tiny 96 B Sig / 66 KB Key</span></td>
               </tr>
               <tr>
                 <th>Humbert7Sign (P88 / P130)</th>
@@ -1159,30 +1283,8 @@
                 <td class="num">131&ndash;325</td>
                 <td class="num">7.9&ndash;34.0 ms</td>
                 <td class="num">Cubic-KLPT</td>
-                <td class="mono">51 thms</td>
-                <td><span class="badge badge-warn">0-pad p=83; 3D-Kani open</span></td>
-              </tr>
-              <tr>
-                <th>NIST ML-DSA-44 (FIPS 204)</th>
-                <td>Module-LWE / Module-SIS (L2)</td>
-                <td class="num">1,312</td>
-                <td class="num">2,420</td>
-                <td class="num">3,732</td>
-                <td class="num">~0.03 ms</td>
-                <td class="num">~0.1 ms</td>
-                <td>&mdash;</td>
-                <td><span class="badge badge-ok">NIST Standard (Overflow QR)</span></td>
-              </tr>
-              <tr>
-                <th>NIST SLH-DSA-128s (FIPS 205)</th>
-                <td>Stateless Hash-Based (L1)</td>
-                <td class="num">32</td>
-                <td class="num">7,856</td>
-                <td class="num">7,888</td>
-                <td class="num">~0.9 ms</td>
-                <td class="num">~500+ ms</td>
-                <td>&mdash;</td>
-                <td><span class="badge badge-ok">NIST Standard (3 QRs)</span></td>
+                <td class="mono">78 thms</td>
+                <td><span class="badge badge-warn">O7+ Bridge 2.28ms; 6D-Kani open</span></td>
               </tr>
             </tbody>
           </table>
@@ -1370,6 +1472,27 @@
       "02" + // 1 B header (e_ver=80, piv=0, u2_idx=2)
       "07baf3feb4e4fb99b59e90a03f4f30d167a773b6eb92bd0a7e0680066657ae3d9df5fac3bbef" +
       "d59809bfe2fd0215854bf7591d883b31e950f530d4402f"; // 61 B 3-entry compressed O_5 matrix
+
+    // REAL VERIFIED 136-BIT TRACK N VECTOR #0 (P136_C115 = 115 * 2^129 - 1, 68 B pk + 139 B sig = 207 B)
+    const REAL_V2_PK_HEX =
+      "ae25e640addd47f3f835d79a565d6b7f416f80f5d90c40593f64f61d82ebc9dd5d43b602408a" +
+      "01cd281eeed679a9f73ce08f03b3223f5f3773e4a51f32b166c5bd69041b"; // 68 B
+
+    const REAL_V2_SIG_HEX =
+      "0a03f535396ccb74969a7e0bda6d9bd4e21dc6127709116f28c5fe26ce2d5f088bcd1cf0ab11" +
+      "a129e0bb639b848d9a85da74c33f398437771847fa83374a7586d7c8aed4809411bb23df019e" +
+      "7acffb6374d04f111cdc24617d17bba8522c0b711d6f94b0da1da858b04983d30d5c8f6af93a" +
+      "75570b73d534f9560c6ec7143051b75b0099e5aa79da189f69"; // 139 B
+
+    function makeDetBytes(seed, len) {
+      const out = new Uint8Array(len);
+      let s = seed >>> 0;
+      for (let i = 0; i < len; i++) {
+        s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+        out[i] = (s >>> 24) & 0xff;
+      }
+      return out;
+    }
 
     // Exact-size 213 B illustrative SQIsign R2 payload (65 B pk + 148 B sig)
     const SQISIGN_DEMO_HEX = (function () {
@@ -1754,79 +1877,75 @@
     const MAX_QR_BYTES = 2953;
     const MLDSA_BYTES = 3732;
 
-    let currentScheme = "hs151";
+    let currentScheme = "hs2dv2";
     let qrMode = "hex"; // "hex" (phone camera readable) | "raw" (raw binary bytes)
-    let hs2dDual = true; // default show 230 B dual, toggleable to 290 B fwd
+    let hs2dDual = true;
 
     const SCHEMES = {
-      hs151: {
-        name: "HumbertSign (151-Bit 6-Block Zero-Pad E2E)",
-        pk: 76,
-        sig: 197,
-        total: 273,
-        verify: "28.17 ms (Rust M4 Pro)",
+      hs2dv2: {
+        name: "HumbertSign-2D v2 (Real 207 B Zero-Pad E2E)",
+        pk: 68,
+        sig: 139,
+        total: 207,
+        verify: "4.36 ms warm / 5.63 ms cold (0 unsafe Rust)",
         fits: true,
         badgeClass: "badge-ok",
-        badgeText: "FITS · 9.2% OF MAX QR · 13.7× SMALLER THAN ML-DSA-44",
-        desc: "Real verified Vector #0 from e2e_p151_vectors.json (P151_C5, 0 field elements in sig, 0 fs_xor_pad). Point your phone camera at the QR to read the actual 273-byte signature payload.",
-        hexPayload: "HS151:" + REAL_PK_HEX + REAL_TRACK_I_SIG_HEX,
-        rawBytes: hexToBytes(REAL_PK_HEX + REAL_TRACK_I_SIG_HEX)
-      },
-      hs2d: {
-        get() {
-          if (hs2dDual) {
-            return {
-              name: "HumbertSign-2D Dual (151-Bit, Zero SigningKLPT)",
-              pk: 76,
-              sig: 154,
-              total: 230,
-              verify: "~17.0 ms (Rust M4 Pro)",
-              fits: true,
-              badgeClass: "badge-ok",
-              badgeText: "FITS · 7.8% OF MAX QR · 16.2× SMALLER THAN ML-DSA-44",
-              desc: "Track K dual-challenge profile (0 SigningKLPT, 3-entry det_O5 matrix compression 61 B, 0 norm bytes, Lean-certified wire size) using real Vector #0 pk + aux + M.",
-              hexPayload: "HS2D-D:" + REAL_PK_HEX + REAL_TRACK_K_DUAL_SIG_HEX,
-              rawBytes: hexToBytes(REAL_PK_HEX + REAL_TRACK_K_DUAL_SIG_HEX)
-            };
-          }
-          return {
-            name: "HumbertSign-2D Fwd (151-Bit, 5/5 Real E2E PASS)",
-            pk: 76,
-            sig: 214,
-            total: 290,
-            verify: "15.67 ms (Rust M4 Pro)",
-            fits: true,
-            badgeClass: "badge-ok",
-            badgeText: "FITS · 9.8% OF MAX QR · 15.7 ms RUST VERIFY",
-            desc: "Real verified Track K Vector #0 from e2e_2d_p151_vectors.json (5/5 PASS, 25/25 forgeries REJECT in 15.67 ms Rust; native Rust Signer Core ~155.7 ms).",
-            hexPayload: "HS2D-F:" + REAL_PK_HEX + REAL_TRACK_K_FWD_SIG_HEX,
-            rawBytes: hexToBytes(REAL_PK_HEX + REAL_TRACK_K_FWD_SIG_HEX)
-          };
-        }
+        badgeText: "FITS · 7.0% OF MAX QR · #1 SMALLEST E2E PQC (18.0× < ML-DSA)",
+        desc: "Real verified Vector #0 from e2e_2d_v2_vectors.json (P136_C115, 0 SigningKLPT, 0 fs_xor_pad, 10/10 standalone Rust E2E PASS). Strictly smaller than SQIsign R2 (213 B) — airy, instant phone scan.",
+        hexPayload: "HS2DV2:" + REAL_V2_PK_HEX + REAL_V2_SIG_HEX,
+        rawBytes: hexToBytes(REAL_V2_PK_HEX + REAL_V2_SIG_HEX)
       },
       sqi: {
-        name: "NIST SQIsign Round 2 (Level 1 Compact Leader)",
+        name: "NIST SQIsign Round 2 (Level 1 Isogeny Leader)",
         pk: 65,
         sig: 148,
         total: 213,
-        verify: "~3–6 ms (C/asm ref)",
+        verify: "~1.5–3.6 ms (C/asm ref)",
         fits: true,
         badgeClass: "badge-accent",
-        badgeText: "FITS · 7.2% OF MAX QR · TODAY'S NIST R2 LEADER",
-        desc: "Today's NIST Round 2 compact & latency leader on genus-1 supersingular elliptic curves (2D Kani). QR encodes an exact-length 213-byte illustrative payload.",
+        badgeText: "FITS · 7.2% OF MAX QR · NIST R2 ISOGENY LEADER (6+ YR)",
+        desc: "Today's NIST Round 2 compact & speed leader on genus-1 supersingular elliptic curves (2D Kani). QR encodes an exact-length 213-byte illustrative payload.",
         hexPayload: "SQISIGN-R2-213B:" + SQISIGN_DEMO_HEX,
         rawBytes: hexToBytes(SQISIGN_DEMO_HEX)
+      },
+      mayo: {
+        name: "NIST R2 MAYO-1 (Fast Multivariate MQ)",
+        pk: 1168,
+        sig: 321,
+        total: 1489,
+        verify: "~0.10 ms (fast MQ)",
+        fits: true,
+        rawOnly: true,
+        badgeClass: "badge-warn",
+        badgeText: "FITS RAW ONLY · 50.4% OF MAX QR · 7.2× LARGER THAN HUMBERTSIGN",
+        desc: "Leading compact multivariate (MQ) NIST Round 2 candidate. Very fast (~0.1 ms), fits in 1 dense V28-L binary QR (1,489 B raw), though ASCII hex (2,978 ch) overflows V40-L.",
+        hexPayload: "",
+        rawBytes: makeDetBytes(0x4d41594f, 1489)
+      },
+      falcon: {
+        name: "NIST FN-DSA-512 / Falcon (Compact Lattice)",
+        pk: 897,
+        sig: 666,
+        total: 1563,
+        verify: "~0.04 ms (fast NTRU lattice)",
+        fits: true,
+        rawOnly: true,
+        badgeClass: "badge-warn",
+        badgeText: "FITS RAW ONLY · 52.9% OF MAX QR · 7.6× LARGER THAN HUMBERTSIGN",
+        desc: "Most compact NIST lattice signature (NTRU + FFT Gaussian sampling). Blazing fast (~0.04 ms), fits in 1 dense V29-L raw binary QR (1,563 B), requires careful floating-point signing.",
+        hexPayload: "",
+        rawBytes: makeDetBytes(0x46414c43, 1563)
       },
       mldsa: {
         name: "NIST ML-DSA-44 (FIPS 204 Standard, Level 2)",
         pk: 1312,
         sig: 2420,
         total: 3732,
-        verify: "~0.03 ms (fast lattice)",
+        verify: "~0.03 ms (#1 fastest lattice)",
         fits: false,
         badgeClass: "badge-err",
         badgeText: "EXCEEDS MAX QR CAPACITY (3,732 B > 2,953 B)",
-        desc: "Standardized Module-LWE/SIS lattice signature. Fast to sign and verify, but pk + sig = 3,732 B exceeds the hard ISO/IEC 18004 Version 40-L ceiling (2,953 B) by +779 bytes (1.26× max QR).",
+        desc: "Primary NIST post-quantum standard (Module-LWE/SIS). Fastest to sign and verify, but pk + sig = 3,732 B exceeds the hard ISO/IEC 18004 Version 40-L ceiling (2,953 B) by +779 bytes (1.26× max QR).",
         overflowMult: "1.26×",
         overflowCount: "2 QRs needed",
         overflowSub: "+779 B over max V40-L"
@@ -1836,11 +1955,11 @@
         pk: 32,
         sig: 7856,
         total: 7888,
-        verify: "~0.9 ms (hash-only)",
+        verify: "~0.90 ms (hash-only)",
         fits: false,
         badgeClass: "badge-err",
         badgeText: "REQUIRES 3 MAX-SIZE QR CODES (2.67× MAX QR)",
-        desc: "Conservative stateless hash-based NIST standard. Zero algebraic structure, but 7,888 B requires three dense 177×177 Version 40-L QR codes and adds +211.5% bloat in hybrids.",
+        desc: "Most conservative stateless hash-based NIST standard. Zero algebraic structure, but 7,888 B requires three dense 177×177 Version 40-L QR codes and adds +211.5% bloat in hybrids.",
         overflowMult: "2.67×",
         overflowCount: "3 Max QRs",
         overflowSub: "+4,935 B over max V40-L"
@@ -1858,7 +1977,7 @@
     let lastPayloadStr = "";
 
     function renderQRWidget() {
-      const s = currentScheme === "hs2d" ? SCHEMES.hs2d.get() : SCHEMES[currentScheme];
+      const s = SCHEMES[currentScheme];
       const badge = document.getElementById("qr-badge");
       badge.className = "badge " + s.badgeClass;
       badge.textContent = s.badgeText;
@@ -1876,23 +1995,23 @@
       document.getElementById("qr-cap-pct").textContent = `${pct.toFixed(1)}% (${s.total.toLocaleString()} / 2,953 B)`;
       const fill = document.getElementById("qr-cap-fill");
       fill.style.width = `${Math.min(100, pct)}%`;
-      fill.style.background = s.fits ? (currentScheme === "sqi" ? "var(--accent)" : "var(--ok)") : "var(--err)";
+      fill.style.background = !s.fits ? "var(--err)" : (s.rawOnly ? "var(--warn)" : (currentScheme === "sqi" ? "var(--accent)" : "var(--ok)"));
 
-      btnHs2dVar.hidden = currentScheme !== "hs2d";
-      btnHs2dVar.textContent = hs2dDual ? "Show Fwd (290 B)" : "Show Dual (230 B)";
-      btnModeHex.hidden = !s.fits;
+      btnHs2dVar.hidden = true;
+      btnModeHex.hidden = !s.fits || Boolean(s.rawOnly);
       btnModeRaw.hidden = !s.fits;
-      btnCopyQr.hidden = !s.fits;
+      btnCopyQr.hidden = !s.fits || Boolean(s.rawOnly);
 
       if (s.fits) {
         qrFrame.classList.remove("overflow-frame");
         qrCanvas.hidden = false;
         qrOverflow.hidden = true;
-        const payloadBytes = qrMode === "hex" ? asciiToBytes(s.hexPayload) : s.rawBytes;
+        const useRaw = Boolean(s.rawOnly) || qrMode === "raw";
+        const payloadBytes = useRaw ? s.rawBytes : asciiToBytes(s.hexPayload);
         lastPayloadStr = s.hexPayload;
         const qr = QR.encodeBytes(payloadBytes);
         QR.renderToCanvas(qrCanvas, qr);
-        const modeTag = qrMode === "hex" ? `ASCII hex (${payloadBytes.length} ch)` : `raw bytes (${payloadBytes.length} B)`;
+        const modeTag = useRaw ? `raw bytes (${payloadBytes.length.toLocaleString()} B)` : `ASCII hex (${payloadBytes.length} ch)`;
         document.getElementById("qr-kv-ver").textContent = `V${qr.version}-L (${qr.size}×${qr.size}) · ${modeTag}`;
       } else {
         qrFrame.classList.add("overflow-frame");
@@ -2186,7 +2305,132 @@
     renderTamperInspector();
 
     // =========================================================================
-    // 6. THEME TOGGLE & COPY VERIFY COMMAND
+    // 6. INTERACTIVE 2026 PQC PARETO FRONTIER CHART (Wire Size vs Verify Speed)
+    // =========================================================================
+    const PARETO_SCHEMES = [
+      { id: "hs2dv2", name: "HumbertSign-2D v2", family: "H_5 Isogeny (Ours)", bytes: 207, verMs: 4.36, signStr: "221–624 ms (Rust)", color: "#10b981", r: 8, dx: 12, dy: -16, anchor: "start",
+        superpower: "#1 smallest real E2E PQC (207 B, 0 unsafe Rust, 236 Lean 4 thms, + PQ-HD wallet)",
+        tradeoff: "New scheme — needs external cryptanalysis & CT signing audit before standalone use." },
+      { id: "sqisign", name: "SQIsign R2", family: "g=1 Isogeny (NIST R2)", bytes: 213, verMs: 2.5, signStr: "~20–30 ms (C/asm)", color: "#3b82f6", r: 7.5, dx: 12, dy: 16, anchor: "start",
+        superpower: "Today's NIST R2 isogeny leader (213 B, 1.5–3.6 ms C/asm, 6+ years public cryptanalysis)",
+        tradeoff: "Slow signing vs lattices; genus-1 lacks commutative RM for non-hardened PQ-HD wallets." },
+      { id: "prism", name: "PRISM", family: "g=1 Prime Isogeny", bytes: 255, verMs: 4.0, signStr: "~15–40 ms (C)", color: "#60a5fa", r: 6, dx: 12, dy: 4, anchor: "start",
+        superpower: "Simpler prime-degree isogeny identification protocol (255 B total)",
+        tradeoff: "Slightly larger than SQIsign R2 / HumbertSign-2D v2; newer cryptanalysis." },
+      { id: "mayo", name: "MAYO-1", family: "Multivariate MQ (NIST R2)", bytes: 1489, verMs: 0.10, signStr: "~0.2 ms", color: "#f59e0b", r: 6.5, dx: -12, dy: -12, anchor: "end",
+        superpower: "Very fast (~0.1 ms) non-lattice NIST R2 candidate that fits in 1 raw QR (1,489 B)",
+        tradeoff: "7.2× larger wire size than HumbertSign-2D v2; ASCII hex overflows 1 QR." },
+      { id: "falcon", name: "FN-DSA-512", family: "NTRU Lattice (NIST)", bytes: 1563, verMs: 0.04, signStr: "~0.2 ms", color: "#a855f7", r: 7, dx: 12, dy: -10, anchor: "start",
+        superpower: "Smallest standardized lattice signature (1,563 B, blazing 0.04 ms Verify)",
+        tradeoff: "Requires delicate IEEE-754 floating-point Gaussian sampling during signing." },
+      { id: "mldsa", name: "ML-DSA-44", family: "Module-LWE (FIPS 204)", bytes: 3732, verMs: 0.03, signStr: "~0.1 ms", color: "#c084fc", r: 7.5, dx: 12, dy: 14, anchor: "start",
+        superpower: "#1 fastest & primary NIST standard (0.03 ms Verify, integer-only)",
+        tradeoff: "3,732 B exceeds 1 QR code (2,953 B) and 2.5 Ethernet MTUs; structured lattice." },
+      { id: "slhdsa", name: "SLH-DSA-128s", family: "Hash-Based (FIPS 205)", bytes: 7888, verMs: 0.90, signStr: "~500+ ms", color: "#ef4444", r: 6.5, dx: 12, dy: 4, anchor: "start",
+        superpower: "Zero algebraic assumptions (pure symmetric hash security, NIST standard)",
+        tradeoff: "7,888 B requires 3 max-size QR codes and adds +211.5% bloat to hybrids." },
+      { id: "uov", name: "UOV-Is", family: "Multivariate MQ (NIST R2)", bytes: 66696, verMs: 0.05, signStr: "~0.1 ms", color: "#fbbf24", r: 6, dx: -12, dy: -10, anchor: "end",
+        superpower: "Smallest standalone signature (96 B sig) with ultra-fast 0.05 ms Verify",
+        tradeoff: "Massive 66.6 KB compact public key (412 KB expanded) breaks bandwidth budgets." }
+    ];
+
+    let activeParetoId = "hs2dv2";
+    const paretoSvg = document.getElementById("pareto-svg");
+    const paretoDetail = document.getElementById("pareto-detail");
+
+    function renderParetoChart() {
+      const W = 880, H = 350;
+      const padL = 74, padR = 30, padT = 26, padB = 50;
+      const minX = Math.log10(120), maxX = Math.log10(120000);
+      const minY = Math.log10(0.015), maxY = Math.log10(15);
+      const xOf = (b) => padL + ((Math.log10(b) - minX) / (maxX - minX)) * (W - padL - padR);
+      const yOf = (ms) => padT + (1 - (Math.log10(ms) - minY) / (maxY - minY)) * (H - padT - padB);
+
+      const xTicks = [[200, "200 B"], [500, "500 B"], [1500, "1.5 KB"], [3000, "3 KB"], [10000, "10 KB"], [66000, "66 KB"]];
+      const yTicks = [[0.03, "0.03 ms"], [0.1, "0.1 ms"], [0.5, "0.5 ms"], [2, "2 ms"], [5, "5 ms"], [10, "10 ms"]];
+
+      let svg = `<rect x="${padL}" y="${padT}" width="${W - padL - padR}" height="${H - padT - padB}" fill="none" stroke="var(--border)" stroke-width="1" rx="4"/>`;
+      // Grid lines
+      for (const [b, lbl] of xTicks) {
+        const x = xOf(b).toFixed(1);
+        svg += `<line x1="${x}" y1="${padT}" x2="${x}" y2="${H - padB}" stroke="var(--border)" stroke-dasharray="2,4" opacity="0.65"/>`;
+        svg += `<text x="${x}" y="${H - padB + 18}" text-anchor="middle" fill="var(--text-3)" font-family="var(--font-mono)" font-size="11">${lbl}</text>`;
+      }
+      for (const [ms, lbl] of yTicks) {
+        const y = yOf(ms).toFixed(1);
+        svg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--border)" stroke-dasharray="2,4" opacity="0.65"/>`;
+        svg += `<text x="${padL - 10}" y="${Number(y) + 4}" text-anchor="end" fill="var(--text-3)" font-family="var(--font-mono)" font-size="11">${lbl}</text>`;
+      }
+      // Threshold guides: 1,500 B Ethernet MTU and 2,953 B Max 1 QR
+      const xMtu = xOf(1500).toFixed(1);
+      const xQr = xOf(2953).toFixed(1);
+      svg += `<line x1="${xMtu}" y1="${padT}" x2="${xMtu}" y2="${H - padB}" stroke="var(--warn)" stroke-dasharray="5,4" opacity="0.55"/>`;
+      svg += `<text x="${Number(xMtu) - 5}" y="${padT + 14}" text-anchor="end" fill="var(--warn)" font-family="var(--font-mono)" font-size="10.5">1 MTU (1,500 B)</text>`;
+      svg += `<line x1="${xQr}" y1="${padT}" x2="${xQr}" y2="${H - padB}" stroke="var(--err)" stroke-dasharray="5,4" opacity="0.6"/>`;
+      svg += `<text x="${Number(xQr) + 5}" y="${padT + 14}" text-anchor="start" fill="var(--err)" font-family="var(--font-mono)" font-size="10.5">Max 1 QR (2,953 B)</text>`;
+
+      // Pareto frontier polyline: hs2dv2 -> sqisign -> mayo -> falcon -> mldsa
+      const frontierIds = ["hs2dv2", "sqisign", "mayo", "falcon", "mldsa"];
+      const pts = frontierIds.map((id) => {
+        const p = PARETO_SCHEMES.find((s) => s.id === id);
+        return `${xOf(p.bytes).toFixed(1)},${yOf(p.verMs).toFixed(1)}`;
+      }).join(" ");
+      svg += `<polyline points="${pts}" fill="none" stroke="var(--ok)" stroke-width="1.6" stroke-dasharray="4,4" opacity="0.55"/>`;
+
+      // Axis titles
+      svg += `<text x="${(padL + W - padR) / 2}" y="${H - 10}" text-anchor="middle" fill="var(--text-2)" font-family="var(--font-mono)" font-size="11.5">Total Wire Size: pk + sig (bytes, log scale — smaller is left)</text>`;
+      svg += `<text x="16" y="${(padT + H - padB) / 2}" text-anchor="middle" transform="rotate(-90 16 ${(padT + H - padB) / 2})" fill="var(--text-2)" font-family="var(--font-mono)" font-size="11.5">Verify Latency (ms, log — faster is down)</text>`;
+
+      // Nodes
+      for (const s of PARETO_SCHEMES) {
+        const cx = xOf(s.bytes).toFixed(1);
+        const cy = yOf(s.verMs).toFixed(1);
+        const isAct = s.id === activeParetoId;
+        svg += `<g class="pareto-node${isAct ? " active" : ""}" data-pid="${s.id}">`;
+        if (isAct) {
+          svg += `<circle cx="${cx}" cy="${cy}" r="${s.r + 6}" fill="${s.color}" opacity="0.18"/>`;
+        }
+        svg += `<circle class="core" cx="${cx}" cy="${cy}" r="${isAct ? s.r + 1.5 : s.r}" fill="${s.color}" stroke="var(--surface)" stroke-width="1.8"/>`;
+        svg += `<text x="${Number(cx) + s.dx}" y="${Number(cy) + s.dy}" text-anchor="${s.anchor}" fill="${isAct ? "var(--text)" : "var(--text-2)"}" font-family="var(--font-mono)" font-size="${isAct ? "12" : "11"}" font-weight="${isAct ? "700" : "500"}">${s.name} (${s.bytes >= 10000 ? (s.bytes / 1000).toFixed(1) + " KB" : s.bytes.toLocaleString() + " B"})</text>`;
+        svg += `</g>`;
+      }
+
+      paretoSvg.innerHTML = svg;
+      paretoSvg.querySelectorAll(".pareto-node").forEach((g) => {
+        g.addEventListener("click", () => selectPareto(g.dataset.pid));
+        g.addEventListener("mouseenter", () => selectPareto(g.dataset.pid));
+      });
+
+      const cur = PARETO_SCHEMES.find((s) => s.id === activeParetoId);
+      paretoDetail.innerHTML = `
+        <div>
+          <strong style="color: var(--text);">${cur.name}</strong>
+          <span class="mono" style="font-size: 12px; color: var(--text-3); margin-left: 8px;">${cur.family} · ${cur.bytes.toLocaleString()} B · Verify ${cur.verMs} ms · Sign ${cur.signStr}</span>
+          <div style="margin-top: 4px; color: var(--text-2); font-size: 12.8px;">
+            <strong style="color: var(--ok);">Strength:</strong> ${cur.superpower}<br>
+            <strong style="color: var(--warn);">Trade-off:</strong> ${cur.tradeoff}
+          </div>
+        </div>
+      `;
+
+      document.querySelectorAll("tbody tr[data-row]").forEach((tr) => {
+        tr.classList.toggle("row-selected", tr.dataset.row === activeParetoId);
+      });
+    }
+
+    function selectPareto(id) {
+      if (activeParetoId === id) return;
+      activeParetoId = id;
+      renderParetoChart();
+    }
+    document.querySelectorAll("tbody tr[data-row]").forEach((tr) => {
+      tr.style.cursor = "pointer";
+      tr.addEventListener("click", () => selectPareto(tr.dataset.row));
+    });
+    renderParetoChart();
+
+    // =========================================================================
+    // 7. THEME TOGGLE & COPY VERIFY COMMAND
     // =========================================================================
     const themeBtn = document.getElementById("theme-toggle");
     themeBtn.addEventListener("click", () => {

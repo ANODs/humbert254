@@ -43,6 +43,10 @@ pub trait FieldExt2: Copy + Clone + Debug + PartialEq + Eq + Default {
     fn frob(self) -> Self;
 
     fn sqrt(self) -> Option<Self>;
+    #[inline]
+    fn sqrt_batch_2(vals: [Self; 2]) -> Option<[Self; 2]> {
+        Some([vals[0].sqrt()?, vals[1].sqrt()?])
+    }
     fn cbrt(self) -> Option<Self>;
 
     fn omega() -> Self;

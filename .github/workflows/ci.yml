@@ -75,5 +75,5 @@ jobs:
           (cd pqc_v3/track_k_humbertsign_2d_and_rust_signer/rust_humbertsign_2d_p151 && cargo run --release)
       - name: Run PQC v4 Rust E2E suites (Track N 207 B HumbertSign-2D v2 & Track O Genus-3 O7+ bridge)
         run: |
-          (cd pqc_v4/track_n_humbertsign2d_v2_sqisign_killer/rust_humbertsign_2d_v2 && cargo run --release)
+          (cd pqc_v4/track_n_humbertsign2d_v2_sqisign_killer/rust_humbertsign_2d_v2 && cargo test --release -- --test-threads=1 && cargo run --release)
           (cd pqc_v4/track_o_genus3_e2e_and_pq_web3/rust_o7_bridge && cargo run --release)

@@ -144,8 +144,7 @@ pub fn solve_quartic_ferrari<F: FieldExt2>(c: [F; 4]) -> Option<[F; 4]> {
         let neg_p = p.neg();
         let z1 = neg_p.add(d).mul(inv2);
         let z2 = neg_p.sub(d).mul(inv2);
-        let u1 = z1.sqrt()?;
-        let u2 = z2.sqrt()?;
+        let [u1, u2] = F::sqrt_batch_2([z1, z2])?;
         [u1.sub(s), u1.neg().sub(s), u2.sub(s), u2.neg().sub(s)]
     } else {
         let p2 = p.sqr();
@@ -178,8 +177,7 @@ pub fn solve_quartic_ferrari<F: FieldExt2>(c: [F; 4]) -> Option<[F; 4]> {
             (u1, u2)
         };
 
-        let w1 = u1.sqrt()?;
-        let w2 = u2.sqrt()?;
+        let [w1, w2] = F::sqrt_batch_2([u1, u2])?;
         let w3 = q.neg().mul(w1.mul(w2).inv());
 
         let y1 = w1.add(w2).add(w3).mul(inv2);

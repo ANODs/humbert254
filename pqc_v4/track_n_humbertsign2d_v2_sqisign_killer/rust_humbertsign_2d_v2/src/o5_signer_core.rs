@@ -10,38 +10,169 @@
 //   5. Exact 148-step 4D-Kani level-2 theta balanced-tree kernel benchmark (Fp136_2)
 
 use std::cmp::Ordering;
+use std::ops::{Index, IndexMut};
 use std::time::Instant;
 use crate::field_trait::FieldExt2;
 use crate::fp136_c115::Fp136_2;
-use crate::kani4d_verifier::{batch_inv_16, hadamard_16, mul_16, sqr_16, Theta4D};
+use crate::kani4d_verifier::{
+    batch_inv_16, batch_inv_32, hadamard_16, hadamard_16_lazy, mul_16_lazy_canon,
+    optimal_tree_split, sqr_16, Theta4D,
+};
 
 // ============================================================================
-// 1. Exact Sign-Magnitude Arbitrary-Precision Integer (BI)
+// 1. Zero-Alloc Stack-Inline Arbitrary-Precision Integer (BI, <= 768b inline!)
 // ============================================================================
+
+const INLINE_LIMBS: usize = 12; // 768 bits inline on stack: ZERO heap allocs for LLL/HNF/Cornacchia!
+
+#[derive(Clone, Debug)]
+pub enum Limbs {
+    Stack([u64; INLINE_LIMBS], usize),
+    Heap(Vec<u64>),
+}
+
+impl Limbs {
+    #[inline(always)]
+    pub fn empty() -> Self {
+        Self::Stack([0u64; INLINE_LIMBS], 0)
+    }
+    #[inline(always)]
+    pub fn one_limb(v: u64) -> Self {
+        let mut a = [0u64; INLINE_LIMBS];
+        a[0] = v;
+        Self::Stack(a, 1)
+    }
+    #[inline(always)]
+    pub fn zeros(n: usize) -> Self {
+        if n <= INLINE_LIMBS {
+            Self::Stack([0u64; INLINE_LIMBS], n)
+        } else {
+            Self::Heap(vec![0u64; n])
+        }
+    }
+    #[inline(always)]
+    pub fn with_capacity(n: usize) -> Self {
+        if n <= INLINE_LIMBS {
+            Self::Stack([0u64; INLINE_LIMBS], 0)
+        } else {
+            Self::Heap(Vec::with_capacity(n))
+        }
+    }
+    #[inline(always)]
+    pub fn as_slice(&self) -> &[u64] {
+        match self {
+            Self::Stack(a, n) => &a[..*n],
+            Self::Heap(v) => v.as_slice(),
+        }
+    }
+    #[inline(always)]
+    pub fn as_mut_slice(&mut self) -> &mut [u64] {
+        match self {
+            Self::Stack(a, n) => &mut a[..*n],
+            Self::Heap(v) => v.as_mut_slice(),
+        }
+    }
+    #[inline(always)]
+    pub fn len(&self) -> usize {
+        match self {
+            Self::Stack(_, n) => *n,
+            Self::Heap(v) => v.len(),
+        }
+    }
+    #[inline(always)]
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+    #[inline(always)]
+    pub fn last(&self) -> Option<&u64> {
+        self.as_slice().last()
+    }
+    #[inline(always)]
+    pub fn push(&mut self, val: u64) {
+        match self {
+            Self::Stack(a, n) => {
+                if *n < INLINE_LIMBS {
+                    a[*n] = val;
+                    *n += 1;
+                } else {
+                    let mut v = Vec::with_capacity(INLINE_LIMBS * 2);
+                    v.extend_from_slice(&a[..]);
+                    v.push(val);
+                    *self = Self::Heap(v);
+                }
+            }
+            Self::Heap(v) => v.push(val),
+        }
+    }
+    #[inline(always)]
+    pub fn pop(&mut self) {
+        match self {
+            Self::Stack(_, n) => {
+                if *n > 0 {
+                    *n -= 1;
+                }
+            }
+            Self::Heap(v) => {
+                v.pop();
+            }
+        }
+    }
+    #[inline(always)]
+    pub fn iter(&self) -> std::slice::Iter<'_, u64> {
+        self.as_slice().iter()
+    }
+}
+
+impl PartialEq for Limbs {
+    #[inline(always)]
+    fn eq(&self, other: &Self) -> bool {
+        self.as_slice() == other.as_slice()
+    }
+}
+impl Eq for Limbs {}
+
+impl Index<usize> for Limbs {
+    type Output = u64;
+    #[inline(always)]
+    fn index(&self, idx: usize) -> &u64 {
+        &self.as_slice()[idx]
+    }
+}
+
+impl IndexMut<usize> for Limbs {
+    #[inline(always)]
+    fn index_mut(&mut self, idx: usize) -> &mut u64 {
+        &mut self.as_mut_slice()[idx]
+    }
+}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct BI {
     pub neg: bool,
-    pub d: Vec<u64>, // little-endian base 2^64, no trailing zeros; zero => neg=false, d=[]
+    pub d: Limbs, // little-endian base 2^64, no trailing zeros; zero => neg=false, len=0
 }
 
 impl BI {
+    #[inline(always)]
     pub fn zero() -> Self {
-        Self { neg: false, d: Vec::new() }
+        Self { neg: false, d: Limbs::empty() }
     }
+    #[inline(always)]
     pub fn one() -> Self {
-        Self { neg: false, d: vec![1] }
+        Self { neg: false, d: Limbs::one_limb(1) }
     }
+    #[inline(always)]
     pub fn from_u64(v: u64) -> Self {
-        if v == 0 { Self::zero() } else { Self { neg: false, d: vec![v] } }
+        if v == 0 { Self::zero() } else { Self { neg: false, d: Limbs::one_limb(v) } }
     }
+    #[inline(always)]
     pub fn from_i64(v: i64) -> Self {
         if v == 0 {
             Self::zero()
         } else if v > 0 {
-            Self { neg: false, d: vec![v as u64] }
+            Self { neg: false, d: Limbs::one_limb(v as u64) }
         } else {
-            Self { neg: true, d: vec![v.unsigned_abs()] }
+            Self { neg: true, d: Limbs::one_limb(v.unsigned_abs()) }
         }
     }
     #[allow(dead_code)]
@@ -51,7 +182,7 @@ impl BI {
         } else {
             let lo = v as u64;
             let hi = (v >> 64) as u64;
-            let mut d = vec![lo];
+            let mut d = Limbs::one_limb(lo);
             if hi != 0 { d.push(hi); }
             Self { neg: false, d }
         }
@@ -78,10 +209,11 @@ impl BI {
     pub fn pow2(k: usize) -> Self {
         let w = k / 64;
         let b = k % 64;
-        let mut d = vec![0u64; w + 1];
+        let mut d = Limbs::zeros(w + 1);
         d[w] = 1u64 << b;
         Self { neg: false, d }
     }
+    #[inline(always)]
     fn norm(&mut self) {
         while self.d.last() == Some(&0) {
             self.d.pop();
@@ -90,12 +222,15 @@ impl BI {
             self.neg = false;
         }
     }
+    #[inline(always)]
     pub fn is_zero(&self) -> bool {
         self.d.is_empty()
     }
+    #[inline(always)]
     pub fn is_odd(&self) -> bool {
         !self.d.is_empty() && (self.d[0] & 1) == 1
     }
+    #[inline(always)]
     pub fn bit_len(&self) -> usize {
         if self.d.is_empty() {
             return 0;
@@ -103,6 +238,7 @@ impl BI {
         let top = *self.d.last().unwrap();
         (self.d.len() - 1) * 64 + (64 - top.leading_zeros() as usize)
     }
+    #[inline(always)]
     pub fn get_bit(&self, idx: usize) -> bool {
         let w = idx / 64;
         if w >= self.d.len() { false } else { ((self.d[w] >> (idx % 64)) & 1) != 0 }
@@ -118,6 +254,7 @@ impl BI {
         }
         0
     }
+    #[inline(always)]
     pub fn neg(&self) -> Self {
         if self.is_zero() {
             Self::zero()
@@ -125,20 +262,25 @@ impl BI {
             Self { neg: !self.neg, d: self.d.clone() }
         }
     }
+    #[inline(always)]
     pub fn abs(&self) -> Self {
         Self { neg: false, d: self.d.clone() }
     }
+    #[inline(always)]
     pub fn cmp_mag(&self, rhs: &Self) -> Ordering {
-        if self.d.len() != rhs.d.len() {
-            return self.d.len().cmp(&rhs.d.len());
+        let a = self.d.as_slice();
+        let b = rhs.d.as_slice();
+        if a.len() != b.len() {
+            return a.len().cmp(&b.len());
         }
-        for i in (0..self.d.len()).rev() {
-            if self.d[i] != rhs.d[i] {
-                return self.d[i].cmp(&rhs.d[i]);
+        for i in (0..a.len()).rev() {
+            if a[i] != b[i] {
+                return a[i].cmp(&b[i]);
             }
         }
         Ordering::Equal
     }
+    #[inline(always)]
     pub fn cmp_signed(&self, rhs: &Self) -> Ordering {
         match (self.neg, rhs.neg) {
             (true, false) => Ordering::Less,
@@ -147,9 +289,10 @@ impl BI {
             (true, true) => rhs.cmp_mag(self),
         }
     }
-    fn add_mag(a: &[u64], b: &[u64]) -> Vec<u64> {
+    #[inline]
+    fn add_mag(a: &[u64], b: &[u64]) -> Limbs {
         let n = a.len().max(b.len());
-        let mut out = Vec::with_capacity(n + 1);
+        let mut out = Limbs::with_capacity(n + 1);
         let mut carry = 0u128;
         for i in 0..n {
             let av = if i < a.len() { a[i] as u128 } else { 0 };
@@ -163,121 +306,153 @@ impl BI {
         }
         out
     }
-    fn sub_mag(a: &[u64], b: &[u64]) -> Vec<u64> {
+    #[inline]
+    fn sub_mag(a: &[u64], b: &[u64]) -> Limbs {
         // assumes |a| >= |b|
-        let mut out = Vec::with_capacity(a.len());
-        let mut borrow = 0i128;
+        let mut out = Limbs::with_capacity(a.len());
+        let mut borrow = 0u64;
         for i in 0..a.len() {
-            let av = a[i] as i128;
-            let bv = if i < b.len() { b[i] as i128 } else { 0 };
-            let mut d = av - bv - borrow;
-            if d < 0 {
-                d += 1i128 << 64;
-                borrow = 1;
-            } else {
-                borrow = 0;
-            }
-            out.push(d as u64);
+            let av = a[i];
+            let bv = if i < b.len() { b[i] } else { 0 };
+            let (d1, b1) = av.overflowing_sub(bv);
+            let (d2, b2) = d1.overflowing_sub(borrow);
+            out.push(d2);
+            borrow = (b1 | b2) as u64;
         }
         while out.last() == Some(&0) {
             out.pop();
         }
         out
     }
+    #[inline]
     pub fn add(&self, rhs: &Self) -> Self {
         if self.neg == rhs.neg {
-            let mut r = Self { neg: self.neg, d: Self::add_mag(&self.d, &rhs.d) };
+            let mut r = Self { neg: self.neg, d: Self::add_mag(self.d.as_slice(), rhs.d.as_slice()) };
             r.norm();
             r
         } else {
             match self.cmp_mag(rhs) {
                 Ordering::Equal => Self::zero(),
                 Ordering::Greater => {
-                    let mut r = Self { neg: self.neg, d: Self::sub_mag(&self.d, &rhs.d) };
+                    let mut r = Self { neg: self.neg, d: Self::sub_mag(self.d.as_slice(), rhs.d.as_slice()) };
                     r.norm();
                     r
                 }
                 Ordering::Less => {
-                    let mut r = Self { neg: rhs.neg, d: Self::sub_mag(&rhs.d, &self.d) };
+                    let mut r = Self { neg: rhs.neg, d: Self::sub_mag(rhs.d.as_slice(), self.d.as_slice()) };
                     r.norm();
                     r
                 }
             }
         }
     }
+    #[inline]
     pub fn sub(&self, rhs: &Self) -> Self {
-        self.add(&rhs.neg())
+        if rhs.is_zero() {
+            return self.clone();
+        }
+        let rhs_neg = !rhs.neg;
+        if self.neg == rhs_neg {
+            let mut r = Self { neg: self.neg, d: Self::add_mag(self.d.as_slice(), rhs.d.as_slice()) };
+            r.norm();
+            r
+        } else {
+            match self.cmp_mag(rhs) {
+                Ordering::Equal => Self::zero(),
+                Ordering::Greater => {
+                    let mut r = Self { neg: self.neg, d: Self::sub_mag(self.d.as_slice(), rhs.d.as_slice()) };
+                    r.norm();
+                    r
+                }
+                Ordering::Less => {
+                    let mut r = Self { neg: rhs_neg, d: Self::sub_mag(rhs.d.as_slice(), self.d.as_slice()) };
+                    r.norm();
+                    r
+                }
+            }
+        }
     }
+    #[inline]
     pub fn mul(&self, rhs: &Self) -> Self {
         if self.is_zero() || rhs.is_zero() {
             return Self::zero();
         }
-        let mut out = vec![0u64; self.d.len() + rhs.d.len()];
-        for i in 0..self.d.len() {
-            let ai = self.d[i] as u128;
+        let a = self.d.as_slice();
+        let b = rhs.d.as_slice();
+        let mut out = Limbs::zeros(a.len() + b.len());
+        let os = out.as_mut_slice();
+        for i in 0..a.len() {
+            let ai = a[i] as u128;
             let mut carry = 0u128;
-            for j in 0..rhs.d.len() {
-                let prod = ai * (rhs.d[j] as u128) + (out[i + j] as u128) + carry;
-                out[i + j] = prod as u64;
+            for j in 0..b.len() {
+                let prod = ai * (b[j] as u128) + (os[i + j] as u128) + carry;
+                os[i + j] = prod as u64;
                 carry = prod >> 64;
             }
-            out[i + rhs.d.len()] = carry as u64;
+            os[i + b.len()] = carry as u64;
         }
         let mut r = Self { neg: self.neg ^ rhs.neg, d: out };
         r.norm();
         r
     }
+    #[inline]
     pub fn sqr(&self) -> Self {
         self.mul(self)
     }
+    #[inline]
     pub fn shl(&self, bits: usize) -> Self {
         if self.is_zero() || bits == 0 {
             return self.clone();
         }
         let w = bits / 64;
         let b = bits % 64;
-        let mut out = vec![0u64; self.d.len() + w + 1];
+        let a = self.d.as_slice();
+        let mut out = Limbs::zeros(a.len() + w + 1);
+        let os = out.as_mut_slice();
         if b == 0 {
-            for i in 0..self.d.len() {
-                out[i + w] = self.d[i];
+            for i in 0..a.len() {
+                os[i + w] = a[i];
             }
         } else {
             let mut carry = 0u64;
-            for i in 0..self.d.len() {
-                out[i + w] = (self.d[i] << b) | carry;
-                carry = self.d[i] >> (64 - b);
+            for i in 0..a.len() {
+                os[i + w] = (a[i] << b) | carry;
+                carry = a[i] >> (64 - b);
             }
-            out[self.d.len() + w] = carry;
+            os[a.len() + w] = carry;
         }
         let mut r = Self { neg: self.neg, d: out };
         r.norm();
         r
     }
+    #[inline]
     pub fn shr_mag(&self, bits: usize) -> Self {
         if self.is_zero() || bits == 0 {
             return self.clone();
         }
         let w = bits / 64;
-        if w >= self.d.len() {
+        let a = self.d.as_slice();
+        if w >= a.len() {
             return Self::zero();
         }
         let b = bits % 64;
-        let mut out = vec![0u64; self.d.len() - w];
+        let mut out = Limbs::zeros(a.len() - w);
+        let os = out.as_mut_slice();
         if b == 0 {
-            for i in w..self.d.len() {
-                out[i - w] = self.d[i];
+            for i in w..a.len() {
+                os[i - w] = a[i];
             }
         } else {
-            for i in w..self.d.len() {
-                let hi = if i + 1 < self.d.len() { self.d[i + 1] << (64 - b) } else { 0 };
-                out[i - w] = (self.d[i] >> b) | hi;
+            for i in w..a.len() {
+                let hi = if i + 1 < a.len() { a[i + 1] << (64 - b) } else { 0 };
+                os[i - w] = (a[i] >> b) | hi;
             }
         }
         let mut r = Self { neg: self.neg, d: out };
         r.norm();
         r
     }
-    /// Knuth Algorithm D (base-2^64 word-at-a-time unsigned division, ~30x faster than bit-by-bit!).
+    /// Knuth Algorithm D (base-2^64 word-at-a-time unsigned division, ZERO heap alloc for <= 768b!).
     fn div_rem_mag(a: &Self, b: &Self) -> (Self, Self) {
         assert!(!b.is_zero(), "BI division by zero");
         match a.cmp_mag(b) {
@@ -285,14 +460,17 @@ impl BI {
             Ordering::Equal => return (Self::one(), Self::zero()),
             Ordering::Greater => {}
         }
-        let n = b.d.len();
+        let ad = a.d.as_slice();
+        let bd = b.d.as_slice();
+        let n = bd.len();
         if n == 1 {
-            let bv = b.d[0] as u128;
-            let mut q = vec![0u64; a.d.len()];
+            let bv = bd[0] as u128;
+            let mut q = Limbs::zeros(ad.len());
+            let qs = q.as_mut_slice();
             let mut rem = 0u128;
-            for i in (0..a.d.len()).rev() {
-                let cur = (rem << 64) | (a.d[i] as u128);
-                q[i] = (cur / bv) as u64;
+            for i in (0..ad.len()).rev() {
+                let cur = (rem << 64) | (ad[i] as u128);
+                qs[i] = (cur / bv) as u64;
                 rem = cur % bv;
             }
             let mut qq = Self { neg: false, d: q };
@@ -301,29 +479,32 @@ impl BI {
         }
 
         // Normalize so top bit of v[n-1] is set (shift s in 0..64)
-        let s = b.d[n - 1].leading_zeros();
-        let mut vn = vec![0u64; n];
-        let mut un = vec![0u64; a.d.len() + 1];
+        let s = bd[n - 1].leading_zeros();
+        let mut vn_l = Limbs::zeros(n);
+        let mut un_l = Limbs::zeros(ad.len() + 1);
+        let vn = vn_l.as_mut_slice();
+        let un = un_l.as_mut_slice();
         if s == 0 {
-            vn.copy_from_slice(&b.d);
-            un[..a.d.len()].copy_from_slice(&a.d);
+            vn.copy_from_slice(bd);
+            un[..ad.len()].copy_from_slice(ad);
         } else {
             let rs = 64 - s;
             let mut carry = 0u64;
             for i in 0..n {
-                vn[i] = (b.d[i] << s) | carry;
-                carry = b.d[i] >> rs;
+                vn[i] = (bd[i] << s) | carry;
+                carry = bd[i] >> rs;
             }
             carry = 0;
-            for i in 0..a.d.len() {
-                un[i] = (a.d[i] << s) | carry;
-                carry = a.d[i] >> rs;
+            for i in 0..ad.len() {
+                un[i] = (ad[i] << s) | carry;
+                carry = ad[i] >> rs;
             }
-            un[a.d.len()] = carry;
+            un[ad.len()] = carry;
         }
 
-        let m = a.d.len() - n;
-        let mut q = vec![0u64; m + 1];
+        let m = ad.len() - n;
+        let mut q_l = Limbs::zeros(m + 1);
+        let q = q_l.as_mut_slice();
         let vn1 = vn[n - 1] as u128;
         let vn2 = vn[n - 2] as u128;
 
@@ -342,7 +523,6 @@ impl BI {
                 rhat += vn1;
             }
 
-            // Multiply and subtract: un[j..=j+n] -= qhat * vn[0..n]
             let mut borrow: i128 = 0;
             for i in 0..n {
                 let p = qhat * (vn[i] as u128);
@@ -356,7 +536,6 @@ impl BI {
             un[j + n] = t as u64;
 
             if t < 0 {
-                // Add back vn once (probability <= 2/2^64)
                 qhat -= 1;
                 let mut carry = 0u128;
                 for i in 0..n {
@@ -369,8 +548,8 @@ impl BI {
             q[j] = qhat as u64;
         }
 
-        // Unnormalize remainder
-        let mut r_d = vec![0u64; n];
+        let mut r_l = Limbs::zeros(n);
+        let r_d = r_l.as_mut_slice();
         if s == 0 {
             r_d.copy_from_slice(&un[..n]);
         } else {
@@ -380,9 +559,9 @@ impl BI {
                 r_d[i] = (un[i] >> s) | hi;
             }
         }
-        let mut qq = Self { neg: false, d: q };
+        let mut qq = Self { neg: false, d: q_l };
         qq.norm();
-        let mut rr = Self { neg: false, d: r_d };
+        let mut rr = Self { neg: false, d: r_l };
         rr.norm();
         (qq, rr)
     }
@@ -435,9 +614,131 @@ impl BI {
         }
         x
     }
+    /// Fast stack-allocated CIOS Montgomery modular exponentiation for odd moduli <= 8 limbs (512 bits).
+    /// ZERO heap allocations and ZERO divisions inside the exponentiation loop (~15-20x faster than Knuth-D!).
     pub fn mod_pow(&self, exp: &Self, m: &Self) -> Self {
+        let base_bi = self.rem_pos(m);
+        if m.is_odd() && m.d.len() <= 8 {
+            let n = m.d.len();
+            let mut mod_arr = [0u64; 8];
+            mod_arr[..n].copy_from_slice(m.d.as_slice());
+
+            // m_prime = -m[0]^{-1} mod 2^64 (6 Newton steps)
+            let m0 = mod_arr[0];
+            let mut inv = 1u64;
+            for _ in 0..6 {
+                inv = inv.wrapping_mul(2u64.wrapping_sub(m0.wrapping_mul(inv)));
+            }
+            let m_prime = inv.wrapping_neg();
+
+            #[inline(always)]
+            fn ge_n(a: &[u64; 10], b: &[u64; 8], n: usize) -> bool {
+                for i in (0..n).rev() {
+                    if a[i] != b[i] {
+                        return a[i] > b[i];
+                    }
+                }
+                true
+            }
+
+            #[inline(always)]
+            fn cios_mul(a: &[u64; 8], b: &[u64; 8], m: &[u64; 8], n: usize, mp: u64) -> [u64; 8] {
+                let mut t = [0u64; 10];
+                for i in 0..n {
+                    let ai = a[i] as u128;
+                    let mut carry = 0u128;
+                    for j in 0..n {
+                        let p = ai * (b[j] as u128) + (t[j] as u128) + carry;
+                        t[j] = p as u64;
+                        carry = p >> 64;
+                    }
+                    let p = (t[n] as u128) + carry;
+                    t[n] = p as u64;
+                    t[n + 1] = (p >> 64) as u64;
+
+                    let u = t[0].wrapping_mul(mp) as u128;
+                    let mut carry = ((t[0] as u128) + u * (m[0] as u128)) >> 64;
+                    for j in 1..n {
+                        let p = (t[j] as u128) + u * (m[j] as u128) + carry;
+                        t[j - 1] = p as u64;
+                        carry = p >> 64;
+                    }
+                    let p = (t[n] as u128) + carry;
+                    t[n - 1] = p as u64;
+                    t[n] = t[n + 1].wrapping_add((p >> 64) as u64);
+                    t[n + 1] = 0;
+                }
+                if t[n] != 0 || ge_n(&t, m, n) {
+                    let mut borrow = 0u64;
+                    for j in 0..n {
+                        let (d1, b1) = t[j].overflowing_sub(m[j]);
+                        let (d2, b2) = d1.overflowing_sub(borrow);
+                        t[j] = d2;
+                        borrow = (b1 | b2) as u64;
+                    }
+                }
+                let mut out = [0u64; 8];
+                out[..n].copy_from_slice(&t[..n]);
+                out
+            }
+
+            let r2_bi = Self::pow2(128 * n).rem_pos(m);
+            let mut r2 = [0u64; 8];
+            r2[..r2_bi.d.len()].copy_from_slice(r2_bi.d.as_slice());
+
+            let mut one_raw = [0u64; 8];
+            one_raw[0] = 1;
+            let mut base_raw = [0u64; 8];
+            base_raw[..base_bi.d.len()].copy_from_slice(base_bi.d.as_slice());
+
+            let one_m = cios_mul(&one_raw, &r2, &mod_arr, n, m_prime);
+            let base_m = cios_mul(&base_raw, &r2, &mod_arr, n, m_prime);
+
+            // 4-bit fixed window exponentiation!
+            let mut tbl = [[0u64; 8]; 16];
+            tbl[0] = one_m;
+            tbl[1] = base_m;
+            for k in 2..16 {
+                tbl[k] = cios_mul(&tbl[k - 1], &base_m, &mod_arr, n, m_prime);
+            }
+
+            let mut acc = one_m;
+            let exp_s = exp.d.as_slice();
+            let mut started = false;
+            for limb_idx in (0..exp_s.len()).rev() {
+                let w = exp_s[limb_idx];
+                let start_nib = if limb_idx + 1 == exp_s.len() {
+                    (63 - w.leading_zeros() as usize) / 4
+                } else {
+                    15
+                };
+                for nib in (0..=start_nib).rev() {
+                    if started {
+                        acc = cios_mul(&acc, &acc, &mod_arr, n, m_prime);
+                        acc = cios_mul(&acc, &acc, &mod_arr, n, m_prime);
+                        acc = cios_mul(&acc, &acc, &mod_arr, n, m_prime);
+                        acc = cios_mul(&acc, &acc, &mod_arr, n, m_prime);
+                    }
+                    let d = ((w >> (nib * 4)) & 0xf) as usize;
+                    if d != 0 {
+                        acc = if started {
+                            cios_mul(&acc, &tbl[d], &mod_arr, n, m_prime)
+                        } else {
+                            tbl[d]
+                        };
+                        started = true;
+                    }
+                }
+            }
+            let out_arr = cios_mul(&acc, &one_raw, &mod_arr, n, m_prime);
+            let mut d = Limbs::zeros(n);
+            d.as_mut_slice().copy_from_slice(&out_arr[..n]);
+            let mut res = Self { neg: false, d };
+            res.norm();
+            return res;
+        }
         let mut res = Self::one();
-        let mut base = self.rem_pos(m);
+        let mut base = base_bi;
         let bits = exp.bit_len();
         for i in 0..bits {
             if exp.get_bit(i) {
@@ -790,7 +1091,7 @@ pub fn exact_integer_lll_8d(mut basis: [Vec8; 8], mut g: [[BI; 8]; 8]) -> [Vec8;
         if x.neg { -acc } else { acc }
     };
 
-    let compute_gs_f64 = |g: &[[BI; 8]; 8]| -> ([[f64; 8]; 8], [f64; 8]) {
+    let build_gf = |g: &[[BI; 8]; 8]| -> ([[f64; 8]; 8], usize) {
         let max_bits = (0..n).map(|i| g[i][i].bit_len()).max().unwrap_or(0);
         let shift = if max_bits > 900 { max_bits - 900 } else { 0 };
         let mut gf = [[0.0f64; 8]; 8];
@@ -801,30 +1102,34 @@ pub fn exact_integer_lll_8d(mut basis: [Vec8; 8], mut g: [[BI; 8]; 8]) -> [Vec8;
                 gf[j][i] = v;
             }
         }
-        let mut mu = [[0.0f64; 8]; 8];
-        let mut b_star = [0.0f64; 8];
-        for i in 0..n {
-            for j in 0..i {
-                let mut s = gf[i][j];
-                for l in 0..j {
-                    s -= mu[i][l] * mu[j][l] * b_star[l];
-                }
-                mu[i][j] = if b_star[j] > 0.0 { s / b_star[j] } else { 0.0 };
-            }
-            let mut d = gf[i][i];
-            for l in 0..i {
-                d -= mu[i][l] * mu[i][l] * b_star[l];
-            }
-            b_star[i] = d.max(1e-300);
-        }
-        (mu, b_star)
+        (gf, shift)
     };
 
-    let (mut mu, mut b_star) = compute_gs_f64(&g);
+    let update_gs_row = |i: usize, gf: &[[f64; 8]; 8], mu: &mut [[f64; 8]; 8], b_star: &mut [f64; 8]| {
+        for j in 0..i {
+            let mut s = gf[i][j];
+            for l in 0..j {
+                s -= mu[i][l] * mu[j][l] * b_star[l];
+            }
+            mu[i][j] = if b_star[j] > 0.0 { s / b_star[j] } else { 0.0 };
+        }
+        let mut d = gf[i][i];
+        for l in 0..i {
+            d -= mu[i][l] * mu[i][l] * b_star[l];
+        }
+        b_star[i] = d.max(1e-300);
+    };
+
+    let (mut gf, mut shift) = build_gf(&g);
+    let mut mu = [[0.0f64; 8]; 8];
+    let mut b_star = [0.0f64; 8];
+    b_star[0] = gf[0][0].max(1e-300);
     let mut k = 1usize;
     let mut iters = 0usize;
     while k < n && iters < 8000 {
         iters += 1;
+        // Recompute ONLY row k of (mu, b_star) (rows 0..k are already up-to-date!)
+        update_gs_row(k, &gf, &mut mu, &mut b_star);
         let mut changed = false;
         for j in (0..k).rev() {
             let m = mu[k][j];
@@ -879,7 +1184,6 @@ pub fn exact_integer_lll_8d(mut basis: [Vec8; 8], mut g: [[BI; 8]; 8]) -> [Vec8;
                         }
                         g[k][k] = g_kk_new;
                     }
-                    // Fast O(k) in-place update of row k of mu[k][0..=j] (avoids full GS recompute inside j-loop!)
                     let qf = q.to_f64();
                     mu[k][j] -= qf;
                     for l in 0..j {
@@ -890,20 +1194,34 @@ pub fn exact_integer_lll_8d(mut basis: [Vec8; 8], mut g: [[BI; 8]; 8]) -> [Vec8;
             }
         }
         if changed {
-            let res = compute_gs_f64(&g);
-            mu = res.0;
-            b_star = res.1;
+            let k_bits = g[k][k].bit_len();
+            if k_bits > shift + 950 || (shift > 0 && k_bits < shift + 200) {
+                let res = build_gf(&g);
+                gf = res.0;
+                shift = res.1;
+                b_star[0] = gf[0][0].max(1e-300);
+                for i in 1..k {
+                    update_gs_row(i, &gf, &mut mu, &mut b_star);
+                }
+            } else {
+                // Re-convert ONLY row/col k (8 entries instead of all 36!)
+                for i in 0..n {
+                    let v = to_f64_shifted(&g[k][i], shift);
+                    gf[k][i] = v;
+                    gf[i][k] = v;
+                }
+            }
             continue;
         }
         if b_star[k] < (0.75 - mu[k][k - 1] * mu[k][k - 1]) * b_star[k - 1] {
             basis.swap(k, k - 1);
             g.swap(k, k - 1);
+            gf.swap(k, k - 1);
             for r in 0..n {
                 g[r].swap(k, k - 1);
+                gf[r].swap(k, k - 1);
             }
-            let res = compute_gs_f64(&g);
-            mu = res.0;
-            b_star = res.1;
+            update_gs_row(k - 1, &gf, &mut mu, &mut b_star);
             k = if k > 1 { k - 1 } else { 1 };
         } else {
             k += 1;
@@ -1071,56 +1389,91 @@ pub fn find_short_resp_and_aux_prime_rs(
     Some(ShortRespResult { gamma_2x, q_resp, q_aux, q_aux_rat, n_cands })
 }
 
-/// Exact row-HNF of an m x 8 integer matrix (full rank 8) -> upper triangular 8 x 8 HNF!
+/// Incremental exact row-HNF of an m x 8 integer matrix (full rank 8) -> upper triangular 8 x 8 HNF!
+/// Reduces the first 8 rows first, then folds each extra row one-by-one to prevent intermediate swell.
 pub fn hnf_z8(rows_in: &[Vec8]) -> [Vec8; 8] {
-    let mut rows: Vec<Vec8> = rows_in.to_vec();
-    let mut piv_row = 0usize;
-    for col in 0..8 {
-        loop {
-            let mut best_idx: Option<usize> = None;
-            for r in piv_row..rows.len() {
-                if !rows[r][col].is_zero() {
-                    let take = match best_idx {
-                        None => true,
-                        Some(bi) => rows[r][col].cmp_mag(&rows[bi][col]) == Ordering::Less,
-                    };
-                    if take { best_idx = Some(r); }
+    fn hnf_core(rows: &mut [Vec8]) {
+        let m = rows.len();
+        let mut piv_row = 0usize;
+        for col in 0..8 {
+            loop {
+                let mut best_idx: Option<usize> = None;
+                for r in piv_row..m {
+                    if !rows[r][col].is_zero() {
+                        let take = match best_idx {
+                            None => true,
+                            Some(bi) => rows[r][col].cmp_mag(&rows[bi][col]) == Ordering::Less,
+                        };
+                        if take { best_idx = Some(r); }
+                    }
+                }
+                let bi = best_idx.expect("rank < 8 in hnf_z8");
+                rows.swap(piv_row, bi);
+                if rows[piv_row][col].neg {
+                    for c in col..8 { rows[piv_row][c] = rows[piv_row][c].neg(); }
+                }
+                let piv = rows[piv_row][col].clone();
+                let mut reduced_any = false;
+                for r in (piv_row + 1)..m {
+                    if !rows[r][col].is_zero() {
+                        let (q, _) = rows[r][col].div_rem_euclid(&piv);
+                        for c in col..8 {
+                            rows[r][c] = rows[r][c].sub(&q.mul(&rows[piv_row][c]));
+                        }
+                        if !rows[r][col].is_zero() {
+                            reduced_any = true;
+                        }
+                    }
+                }
+                if !reduced_any {
+                    break;
                 }
             }
-            let bi = best_idx.expect("rank < 8 in hnf_z8");
-            rows.swap(piv_row, bi);
-            if rows[piv_row][col].neg {
-                for c in col..8 { rows[piv_row][c] = rows[piv_row][c].neg(); }
-            }
             let piv = rows[piv_row][col].clone();
-            let mut reduced_any = false;
-            for r in (piv_row + 1)..rows.len() {
-                if !rows[r][col].is_zero() {
-                    let (q, _) = rows[r][col].div_rem_euclid(&piv);
+            for r in 0..piv_row {
+                let (q, _) = rows[r][col].div_rem_euclid(&piv);
+                if !q.is_zero() {
                     for c in col..8 {
                         rows[r][c] = rows[r][c].sub(&q.mul(&rows[piv_row][c]));
                     }
-                    if !rows[r][col].is_zero() {
-                        reduced_any = true;
+                }
+            }
+            piv_row += 1;
+        }
+    }
+
+    if rows_in.len() <= 9 {
+        let mut rows = rows_in.to_vec();
+        hnf_core(&mut rows);
+        return std::array::from_fn(|i| rows[i].clone());
+    }
+    // Fold rows incrementally into a 9-row working buffer (keeps entry bit-lengths bounded!)
+    let mut work: Vec<Vec8> = rows_in[..8].to_vec();
+    hnf_core(&mut work);
+    work.push(rows_in[8].clone());
+    for extra in &rows_in[8..] {
+        work[8] = extra.clone();
+        // Fast pre-reduction of work[8] against current upper-triangular HNF rows 0..8
+        let mut nonzero = false;
+        for col in 0..8 {
+            if !work[8][col].is_zero() {
+                let (q, rem) = work[8][col].div_rem_euclid(&work[col][col]);
+                if !q.is_zero() {
+                    for c in col..8 {
+                        work[8][c] = work[8][c].sub(&q.mul(&work[col][c]));
                     }
                 }
-            }
-            if !reduced_any {
-                break;
-            }
-        }
-        let piv = rows[piv_row][col].clone();
-        for r in 0..piv_row {
-            let (q, _) = rows[r][col].div_rem_euclid(&piv);
-            if !q.is_zero() {
-                for c in col..8 {
-                    rows[r][c] = rows[r][c].sub(&q.mul(&rows[piv_row][c]));
+                if !rem.is_zero() {
+                    nonzero = true;
+                    break;
                 }
             }
         }
-        piv_row += 1;
+        if nonzero {
+            hnf_core(&mut work);
+        }
     }
-    std::array::from_fn(|i| rows[i].clone())
+    std::array::from_fn(|i| work[i].clone())
 }
 
 /// Construct left O-ideal I_aux of odd prime O_5-norm q_o5 (rational norm q_rat) natively in Rust!
@@ -1137,16 +1490,16 @@ pub fn make_left_ideal_of_prime_norm_rs(
 
     let o_2x: [Vec8; 8] = std::array::from_fn(|i| o0_to_2x(&h_o[i]));
     let mut seed: u64 = 0x1234_5678_9ABC_DEF1;
-    let mut next_bi = || -> BI {
+    let mut next_small = || -> BI {
         seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
-        BI::from_u64(seed)
+        BI::from_u64((seed >> 32) & 0xff)
     };
 
     let mut delta_2x: Option<Vec8> = None;
     let four = BI::from_u64(4);
     for _ in 0..100 {
-        let c1: [BI; 8] = std::array::from_fn(|_| next_bi());
-        let c2: [BI; 8] = std::array::from_fn(|_| next_bi());
+        let c1: [BI; 8] = std::array::from_fn(|_| next_small());
+        let c2: [BI; 8] = std::array::from_fn(|_| next_small());
         let mut x: Vec8 = std::array::from_fn(|_| BI::zero());
         let mut y: Vec8 = std::array::from_fn(|_| BI::zero());
         for i in 0..8 {
@@ -1167,7 +1520,15 @@ pub fn make_left_ideal_of_prime_norm_rs(
         let Some(sd) = tonelli_shanks(&disc, q_rat) else { continue };
         let inv_2nx = nx.shl(1).mod_inv(q_rat)?;
         let u = nxy.neg().add(&sd).mul(&inv_2nx).rem_pos(q_rat);
-        let cand: Vec8 = std::array::from_fn(|k| u.mul(&x[k]).add(&y[k]));
+        // Reduce weights w_i = (u*c1[i] + c2[i]) mod q_rat (exact mod q_rat*O subset O*q_o5!):
+        // keeps delta compact (~280b instead of ~350b) so HNF stays 100% inline on stack!
+        let mut cand: Vec8 = std::array::from_fn(|_| BI::zero());
+        for i in 0..8 {
+            let wi = u.mul(&c1[i]).add(&c2[i]).rem_pos(q_rat);
+            for k in 0..8 {
+                cand[k] = cand[k].add(&wi.mul(&o_2x[i][k]));
+            }
+        }
         if o5_mod_q(&q_nrd_2x(&cand, p)).is_zero() {
             delta_2x = Some(cand);
             break;
@@ -1175,13 +1536,13 @@ pub fn make_left_ideal_of_prime_norm_rs(
     }
     let delta = delta_2x?;
     let mut rows = Vec::with_capacity(16);
-    for row in h_o {
-        let vq = q_scale_o5_2x(q_o5, &o0_to_2x(row));
+    for v_2x in &o_2x {
+        let vq = q_scale_o5_2x(q_o5, v_2x);
         let r_o0 = x2_to_o0(&vq)?;
         rows.push(std::array::from_fn(|k| r_o0[k].mul(den_o)));
     }
-    for row in h_o {
-        let prod = q_mul_2x(&o0_to_2x(row), &delta, p);
+    for v_2x in &o_2x {
+        let prod = q_mul_2x(v_2x, &delta, p);
         rows.push(x2_to_o0(&prod)?);
     }
     Some(hnf_z8(&rows))
@@ -1336,46 +1697,47 @@ fn bench_kani4d_148_push7(seed_null: Theta4D, seed_pts: &[Theta4D; 11], n_steps:
         let target_lvl = n_steps - 1 - step;
         let null_sq = sqr_16(null_k);
         let dual_null_sq = hadamard_16(null_sq);
-        let inv_null_sq = batch_inv_16(null_sq).unwrap();
-        let inv_dual_null_sq = batch_inv_16(dual_null_sq).unwrap();
 
-        loop {
-            let cur_lvl = stack.last().unwrap().0;
-            if cur_lvl == target_lvl {
-                break;
-            }
-            let rem = target_lvl - cur_lvl;
-            let k_dbl = if rem <= 1 { 1 } else { rem / 2 };
-            let mut next_g = stack.last().unwrap().1;
-            for _ in 0..k_dbl {
-                for j in 0..4 {
-                    let h = hadamard_16(sqr_16(next_g[j]));
-                    let u = mul_16(h, inv_dual_null_sq);
-                    let d = hadamard_16(sqr_16(u));
-                    next_g[j] = mul_16(d, inv_null_sq);
+        if stack.last().unwrap().0 < target_lvl {
+            let (inv_null_sq, inv_dual_null_sq) = batch_inv_32(null_sq, dual_null_sq).unwrap();
+            loop {
+                let cur_lvl = stack.last().unwrap().0;
+                if cur_lvl == target_lvl {
+                    break;
                 }
+                let rem = target_lvl - cur_lvl;
+                let k_dbl = optimal_tree_split(rem);
+                let mut next_g = stack.last().unwrap().1;
+                for _ in 0..k_dbl {
+                    for j in 0..4 {
+                        let h_lazy = hadamard_16_lazy(sqr_16(next_g[j]));
+                        let u = mul_16_lazy_canon(h_lazy, inv_dual_null_sq);
+                        let d_lazy = hadamard_16_lazy(sqr_16(u));
+                        next_g[j] = mul_16_lazy_canon(d_lazy, inv_null_sq);
+                    }
+                }
+                stack.push((cur_lvl + k_dbl, next_g));
             }
-            stack.push((cur_lvl + k_dbl, next_g));
         }
 
         let (_lvl, r_k) = stack.pop().unwrap();
         let mut acc = dual_null_sq;
         for j in 0..4 {
-            let uj = hadamard_16(sqr_16(r_k[j]));
-            acc = mul_16(acc, uj);
+            let uj_lazy = hadamard_16_lazy(sqr_16(r_k[j]));
+            acc = mul_16_lazy_canon(uj_lazy, acc);
         }
         let inv_tilde = batch_inv_16(acc).unwrap();
         null_k = hadamard_16(acc);
 
         for node in stack.iter_mut() {
             for j in 0..4 {
-                let h = hadamard_16(sqr_16(node.1[j]));
-                node.1[j] = hadamard_16(mul_16(h, inv_tilde));
+                let h_lazy = hadamard_16_lazy(sqr_16(node.1[j]));
+                node.1[j] = hadamard_16(mul_16_lazy_canon(h_lazy, inv_tilde));
             }
         }
         for p in eval_pts.iter_mut() {
-            let h = hadamard_16(sqr_16(*p));
-            *p = hadamard_16(mul_16(h, inv_tilde));
+            let h_lazy = hadamard_16_lazy(sqr_16(*p));
+            *p = hadamard_16(mul_16_lazy_canon(h_lazy, inv_tilde));
         }
     }
     let mut out = null_k;

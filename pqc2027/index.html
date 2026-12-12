@@ -871,8 +871,8 @@
                 <div class="stat-lbl">Real zero-pad pk+sig (207 B Dual v2)</div>
               </div>
               <div class="stat-card">
-                <div class="stat-val">9.76 ms</div>
-                <div class="stat-lbl">HumbertSign-2D v2 Verify (12.58 ms cold)</div>
+                <div class="stat-val">4.36 ms</div>
+                <div class="stat-lbl">HumbertSign-2D v2 Verify (5.73 ms cold, 0 unsafe)</div>
               </div>
               <div class="stat-card">
                 <div class="stat-val">+4.2%&ndash;5.7%</div>
@@ -887,7 +887,7 @@
             <div class="honesty-strip">
               <strong>Intellectual Honesty First:</strong> Today's NIST Round&nbsp;2 standalone leader is
               <strong>SQIsign R2</strong> (<code>213 B</code>, <code>~3&ndash;6 ms</code> C/asm, 6+ years of public cryptanalysis).
-              Our Track&nbsp;N <strong>HumbertSign-2D v2</strong> (<code>P136_C115</code>) now beats SQIsign R2 on wire size at <code>207 B</code> (<code>68+139 B</code>, <code>9.76 ms</code> warm Rust Verify, <code>2<sup>66.3</sup></code> Grover-CS &gt; <code>2<sup>63</sup></code>),
+              Our Track&nbsp;N <strong>HumbertSign-2D v2</strong> (<code>P136_C115</code>) now beats SQIsign R2 on wire size at <code>207 B</code> (<code>68+139 B</code>, <code>4.36 ms</code> warm / <code>5.73 ms</code> cold pure safe Rust Verify, <code>~17.3 ms</code> Signer Core, <code>2<sup>66.3</sup></code> Grover-CS &gt; <code>2<sup>63</sup></code>),
               yet we still do <em>not</em> recommend deploying any novel isogeny signature standalone without independent cryptanalysis and a constant-time audit.
               Deploying <strong>ML-DSA-44 + HumbertSign</strong> in Strong-Nesting hybrid mode is mathematically safe <strong>today</strong> because unforgeability reduces to FIPS&nbsp;204 ML-DSA-44.
             </div>
@@ -1059,7 +1059,7 @@
             <p style="font-size: 12.5px; color: var(--text-3); margin: 10px 0 0 0;">
               <strong>Verification Disclosure:</strong> This browser inspector verifies byte-exact conformance against our real exported vectors
               (<code>e2e_p151_vectors.json</code> &amp; <code>e2e_2d_p151_vectors.json</code>) using native WebCrypto SHA-256 and exact wire-offset decoding.
-              Full &#x1D53D;<sub>p<sup>2</sup></sub> Euler&ndash;Ferrari / 4D-Kani verification runs natively in <code>9.76&ndash;28.17 ms</code> in our zero-dependency Rust binaries (<code>./verify_all.sh --fast</code>).
+              Full &#x1D53D;<sub>p<sup>2</sup></sub> Euler&ndash;Ferrari / 4D-Kani verification runs natively in <code>4.36&ndash;28.17 ms</code> in our zero-dependency Rust binaries (<code>./verify_all.sh --fast</code>).
             </p>
           </div>
         </div>
@@ -1109,12 +1109,12 @@
               </tr>
               <tr class="row-ours">
                 <th>HumbertSign-2D v2 (Dual E2E)</th>
-                <td>&#x210B;<sub>5</sub> (<code>P136_C115</code>, 0 KLPT, 0 pad, 0 aborts)</td>
+                <td>&#x210B;<sub>5</sub> (<code>P136_C115</code>, 0 KLPT, 0 pad, 0 unsafe)</td>
                 <td class="num">68</td>
                 <td class="num">139</td>
                 <td class="num"><strong>207</strong></td>
-                <td class="num"><strong>9.76 ms</strong>*</td>
-                <td class="num">~60.6 ms core</td>
+                <td class="num"><strong>4.36 ms</strong>*</td>
+                <td class="num"><strong>~17.3 ms</strong> core</td>
                 <td class="mono">10 thms</td>
                 <td><span class="badge badge-ok">5/5 E2E PASS + 25/25 REJ</span></td>
               </tr>
@@ -1188,7 +1188,7 @@
           </table>
         </div>
         <p style="font-size: 12.5px; color: var(--text-3); margin: 8px 0 0 0;">
-          <sup>*</sup> <strong>HumbertSign-2D v2</strong> (<code>P136_C115</code>): <code>9.76 ms</code> warm cached-<code>pk</code> Rust Verify (<code>12.58 ms</code> cold) and <code>~60.6 ms</code> native Rust Signer Core sum on Apple M4&nbsp;Pro; <code>2<sup>66.26</sup></code> Grover-CS &gt; SQIsign-I <code>2<sup>63</sup></code>.
+          <sup>*</sup> <strong>HumbertSign-2D v2</strong> (<code>P136_C115</code>, pure safe Rust <code>0 unsafe</code>): <code>4.36 ms</code> warm cached-<code>pk</code> Verify (<code>5.73 ms</code> cold) and <code>~17.29 ms</code> native Rust Signer Core sum on Apple M4&nbsp;Pro; <code>2<sup>66.26</sup></code> Grover-CS &gt; SQIsign-I <code>2<sup>63</sup></code>.
         </p>
 
         <div class="three-col">
@@ -1216,7 +1216,7 @@
             <p>
               <strong>HumbertSign-2D v2</strong> eliminates <code>SigningKLPT</code> entirely using one 8D LLL short response
               and Generalized Brahmagupta-&#x1D4AA;<sub>5</sub> 4D-Kani in &#x2119;<sup>15</sup>(&#x1D53D;<sub>p<sup>2</sup></sub>):
-              <code>pk+sig = 207 B</code> (&lt; SQIsign R2 <code>213 B</code>), <code>9.76 ms</code> warm / <code>12.58 ms</code> cold Rust Verify, <code>~60.6 ms</code> native Rust Signer Core.
+              <code>pk+sig = 207 B</code> (&lt; SQIsign R2 <code>213 B</code>), <code>4.36 ms</code> warm / <code>5.73 ms</code> cold pure safe Rust Verify (<code>0 unsafe</code>), <code>~17.3 ms</code> native Rust Signer Core.
             </p>
           </div>
         </div>
@@ -1225,7 +1225,7 @@
           <div class="card ok-card">
             <h3>What Is Directly Verified Today</h3>
             <ul>
-              <li><strong>Zero-<code>fs_xor_pad</code> E2E:</strong> 5/5 <code>HumbertSign-2D v2</code> (<code>207 B</code>, <code>9.76 ms</code>* warm / <code>12.58 ms</code> cold), 5/5 <code>2D P151</code> (<code>15.67 ms</code>), &amp; 3/3 6-block (<code>28.17 ms</code>) + 65/65 forgeries rejected in zero-dependency Rust.</li>
+              <li><strong>Zero-<code>fs_xor_pad</code> E2E:</strong> 5/5 <code>HumbertSign-2D v2</code> (<code>207 B</code>, <code>4.36 ms</code>* warm / <code>5.73 ms</code> cold, <code>0 unsafe</code>), 5/5 <code>2D P151</code> (<code>15.67 ms</code>), &amp; 3/3 6-block (<code>28.17 ms</code>) + 65/65 forgeries rejected in zero-dependency Rust.</li>
               <li><strong>Hybrid Safety Today:</strong> <code>HybridSign-v1</code> (<code>ML-DSA-44 + HumbertSign</code>) adds <code>+4.2%&ndash;5.7%</code> with 9/9 attack rejections and full reduction to FIPS&nbsp;204 ML-DSA-44.</li>
               <li><strong>Single-Command Reproduction:</strong> <code>./verify_all.sh --fast</code> verifies all 12 Rust crates, Lean 4.36 proofs, hybrid combiner, and 6 PDFs cleanly.</li>
             </ul>

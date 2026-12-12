@@ -138,3 +138,51 @@ Compiled via `/opt/homebrew/bin/lean` — **exit code `0`, zero Mathlib, 0 `sorr
 - [`rust_humbertsign_2d_v2/`](file:///Users/tim/Documents/GitHub/BTC/research/humbert254_pqc_v4/track_n_humbertsign2d_v2_sqisign_killer/rust_humbertsign_2d_v2/Cargo.toml) — Zero-dependency, zero-warning native Rust `--release` crate (`fp136_c115.rs` with branchless zero-mul Montgomery + 4-way ILP `sqrt_batch_4` + 0-loop `148S+14M` norm-reduced `cbrt`, `h5_jac_weil.rs` with $\Phi$-shortcut basis + Clebsch inversion, `kani4d_verifier.rs` with 1-inv-per-step 4D-Kani + 1-pass Dual-Challenge verifier + cached-`pk` support, `o5_signer_core.rs` with Knuth Algorithm D base-$2^{64}$ division + in-place $\mu$ 8D LLL + 53-prime trial division + 129-step 4D-Kani benchmark, `vectors_2d_v2.rs`, `main.rs`).
 - [`HumbertSign2Dv2.lean`](file:///Users/tim/Documents/GitHub/BTC/research/humbert254_pqc_v4/track_n_humbertsign2d_v2_sqisign_killer/HumbertSign2Dv2.lean) — Standalone zero-Mathlib Lean 4.36 formalization (10 theorems, exit code `0`, 0 `sorry`, 0 `native_decide`, 0 warnings).
 - [`TRACK_N_REPORT.md`](file:///Users/tim/Documents/GitHub/BTC/research/humbert254_pqc_v4/track_n_humbertsign2d_v2_sqisign_killer/TRACK_N_REPORT.md) — This report.
+
+---
+
+## 7. Optimization Pass (2026-12-12) — Pure-Rust `P136_C115` Montgomery + Lazy WHT-16 + Algorithmic Tuning
+
+**Environment:** Apple M4 Pro (`aarch64-apple-darwin`), `rustc 1.99.1`, zero external crates, **0 `unsafe` blocks** (100% portable across `aarch64` and `x86_64` CI), **0 compiler warnings** under both `RUSTFLAGS="-C target-cpu=native" cargo run --release` and plain `cargo run --release`.  
+**Correctness:** `5/5` bit-exact PASS (`ch_ab`, `com_ab`, `n_vanish = 36`) + `25/25` 1-bit forgery REJECT + `3/3` release unit tests PASS (including `self_check_p136_mont_and_lazy_wht16_vs_reference_bigint` verifying all `Fp136`/`Fp136_2` ops and lazy WHT-16 on edge cases `0, 1, 2, P-1, P-2, 2^64-1, 2^128-1, 2^128` and random vectors against schoolbook `BI` BigInt arithmetic).
+
+### 7.1 Before vs After Benchmarks (Apple M4 Pro, Unmodified Crate Baseline vs Optimized)
+
+*(Control: unmodified `rust_humbertsign_2d_v2` crate measured on the same Apple M4 Pro immediately prior to edits with `RUSTFLAGS="-C target-cpu=native" cargo run --release` and `cargo test --release -- --test-threads=1`.)*
+
+| Metric (Apple M4 Pro, single-threaded) | Before (Baseline) | **After (Optimized)** | Speedup |
+|---|---:|---:|---:|
+| **Cold Verify (5-sig mean median)** | `13.39 ms` | **`6.02 ms`** (`5.55–5.77 ms` 1-factor) | **`2.22×`** |
+| **Warm (cached-`pk`) Verify (mean median)** | `10.60 ms` | **`4.76 ms`** (`4.40–4.56 ms` 1-factor) | **`2.23×`** |
+| — `basis` (Cold / Warm) | `5.74 / 2.97 ms` | **`2.84 / 1.54 ms`** | **`2.02× / 1.93×`** |
+| — `71-step 4D-Kani` | `5.67 ms` | **`2.11 ms`** | **`2.69×`** |
+| — `clebsch` | `0.071 ms` | **`0.041 ms`** | **`1.73×`** |
+| — `dual+fwd` (1-pass 64 Ferrari) | `1.28 ms` | **`0.65 ms`** | **`1.97×`** |
+| **Signer (a) Knuth-D 8D LLL + short $q_{\mathrm{resp}}$ + prime $q_{\mathrm{aux}}$** | `5.74 ms` | **`2.42 ms`** | **`2.37×`** |
+| **Signer (b) Left $\mathcal{O}_{\mathrm{ch}}$-ideal $I'_{\mathrm{aux}}$ (TS + HNF)** | `6.51 ms` | **`0.31 ms`** | **`21.00×`** |
+| **Signer (c) $\mathcal{O}_5[i]$-Cornacchia (136-bit prime-norm)** | `0.52 ms` | **`0.25 ms`** | **`2.08×`** |
+| **Signer (d) 129-Step 4D-Kani (push 7 pts)** | `11.66 ms` | **`2.74 ms`** (`2× = 5.48 ms`) | **`4.26×`** |
+| **Native Rust Sign Pipeline Core Sum** *(2×LLL + $I'_{\mathrm{aux}}$ + 2×Corn + 3×Kani129 + WarmVer)* | `~64.62 ms` | **`~18.63 ms`** | **`3.47×`** |
+| **`Fp136::mul`** | `7.19 ns` | **`6.94 ns`** | `1.04×` |
+| **`Fp136_2::mul`** (lazy Karatsuba, 2 `mont_reduce_5`) | `24.75 ns` | **`14.31 ns`** | **`1.73×`** |
+| **`Fp136_2::sqr`** (unreduced intermediates) | `18.80 ns` | **`10.52 ns`** | **`1.79×`** |
+| **`Fp136_2::inv`** (zero-`sub_p` `sqr_raw`/`mul_raw` chain) | `599.53 ns` | **`570.66 ns`** | `1.05×` |
+| **`Fp136_2::sqrt_4`** (4-way ILP, 10-mul `pow_2m1_127`) | `2,376.29 ns` | **`1,953.39 ns`** (`488.35 ns/ea`) | **`1.22×`** |
+| **`Fp136_2::cbrt`** (single 4-bit windowed $N(a)^{p-1-E}$ exp) | `2,846.37 ns` | **`1,927.89 ns`** | **`1.48×`** |
+| **`hadamard_16`** (4-stage lazy WHT + 1 final reduce) | `296.12 ns` | **`84.28 ns`** | **`3.51×`** |
+
+### 7.2 Key Engineering Wins (Ranked by Impact)
+
+1. **Specialized `P136_C115 = 230*2^128 - 1` Field Arithmetic (`fp136_c115.rs`):**
+   - Tight 3-step `mont_reduce_5` (only 3 multiplies by `0xe6 = 230` and 3 `u128` adds; 5th limb is identically 0 for all inputs `< 284*P`), zero-borrow `neg` (`[!x0, !x1, 0xe5 - x2]`), branchless `r + 1 - 0xe6*2^128` for `add`/`double`, direct `(x*R)*k` `mul_u64`/`mul_i64` with `230*2^128 ≡ 1 (mod P)` reduction (no Montgomery multiply), and zero-`sub_p` `[0, 2*P)` closed-invariant `sqr_raw`/`mul_raw` inside all exponentiation chains.
+   - **Lazy Karatsuba `Fp136_2::mul`** (3 wide products + only **2** `mont_reduce_5` calls using branchless pad `M_PAD = 256*2^128*P`) and **unreduced `Fp136_2::sqr`** (`24.75 -> 14.31 ns`, `18.80 -> 10.52 ns`).
+   - **Single-exp `Fp136_2::cbrt`**: replaced `na.inv()` + bit-loop `pow_limbs` (`262S + 81M`) with ONE 4-bit windowed `na^{(p-1) - EXP_FP_CBRT}` exponentiation (`2.85 -> 1.93 µs`), plus 2-way ILP `sqrt_batch_2` in `solve_quartic_ferrari`.
+   - **Pure Rust vs `aarch64` `asm!` benchmark finding:** Head-to-head benchmarking on Apple M4 Pro showed 100% pure portable Rust specialized `0xe6` Montgomery outperformed hand-written 11-register `aarch64` inline `asm!` by **11–16% end-to-end** (Warm Verify `4.45–4.76 ms` vs `5.25 ms`, 129-step 4D-Kani `2.57–2.74 ms` vs `3.06 ms`, `sqrt_4` `1.95 µs` vs `2.17 µs`) because LLVM freely interleaves all 4 ILP lanes and hoists `#230` without `asm!` scheduling barriers. Pure safe Rust was kept for both maximum Apple M4 Pro speed and 100% `x86_64` CI portability.
+2. **Zero-Reduction Lazy WHT-16 + 4D-Kani Tuning (`kani4d_verifier.rs`, `o5_signer_core.rs`):**
+   - All 4 butterfly stages of `hadamard_16_lazy` run with zero `mod P` reductions (biased by `P, 2P, 4P, 8P`, outputs `< 16*P` feeding directly into `sqr_lazy` and `mul_lazy_canon`), cutting `hadamard_16` `3.51×` (`296 -> 84 ns`), 71-step 4D-Kani `2.69×` (`5.67 -> 2.11 ms`), and 129-step 4D-Kani `4.26×` (`11.66 -> 2.74 ms`), further aided by `batch_inv_32` fusion, optimal `c_dbl/c_push` tree splitting, precomputed `U(B)` phases, Step-1 `s_root` batch inversion (~240 invs saved), and stack-allocated `F_2` Gaussian elimination.
+3. **Basis & Jacobian Arithmetic (`h5_jac_weil.rs`):**
+   - Frobenius `X_p = x^p mod M` shortcut (computes `x^{p+1}` once, cuts CZ trial exponentiations from `299S` to `134S`), stack `[F2; 7]` monic `poly_sqr_mod_monic` (zero 584B `Poly` clones), and closed-form Cardano cubic solver for degree-3 factors (`H5Jac::new`: `0.931 -> 0.319 ms`, **`2.92×`**).
+   - Homogenized inversion-free projective doubling `dbl_proj_step` in `mul_pow2`, 3-way lockstep Miller loop in `weil_p_with_q_and_phiq` (`0.495 -> 0.255 ms`, 144 invs/curve saved), 2-way lockstep `multi_mul_4_lut_pair` for `(K0, K2)`, and `O(k log k)` divide-and-conquer `dlog_2pow_fp2` (`0.044 -> 0.007 ms`).
+4. **Zero-Alloc Signer Core (`o5_signer_core.rs`):**
+   - Replaced heap `Vec<u64>` in `BI` with 12-limb (`768`-bit) stack-inline `Limbs`, added 4-bit windowed stack CIOS Montgomery `mod_pow` for odd moduli up to 512 bits, single-row incremental Gram-Schmidt updates in Stage-1 8D LLL (`5.74 -> 2.42 ms`), and mod-$q_{\mathrm{rat}}$ weight reduction + incremental row-folding HNF in `make_left_ideal_of_prime_norm_rs` (`6.51 -> 0.31 ms`, **`21×` faster**!).
+

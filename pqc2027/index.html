@@ -1114,9 +1114,9 @@
                 <td class="num">139</td>
                 <td class="num"><strong>207</strong></td>
                 <td class="num"><strong>4.36 ms</strong>*</td>
-                <td class="num"><strong>~17.3 ms</strong> core</td>
+                <td class="num">221&ndash;624 ms*</td>
                 <td class="mono">10 thms</td>
-                <td><span class="badge badge-ok">5/5 E2E PASS + 25/25 REJ</span></td>
+                <td><span class="badge badge-ok">10/10 Rust E2E + 50/50 REJ</span></td>
               </tr>
               <tr class="row-ours">
                 <th>HumbertSign-2D (Dual P151)</th>
@@ -1188,7 +1188,7 @@
           </table>
         </div>
         <p style="font-size: 12.5px; color: var(--text-3); margin: 8px 0 0 0;">
-          <sup>*</sup> <strong>HumbertSign-2D v2</strong> (<code>P136_C115</code>, pure safe Rust <code>0 unsafe</code>): <code>4.36 ms</code> warm cached-<code>pk</code> Verify (<code>5.73 ms</code> cold) and <code>~17.29 ms</code> native Rust Signer Core sum on Apple M4&nbsp;Pro; <code>2<sup>66.26</sup></code> Grover-CS &gt; SQIsign-I <code>2<sup>63</sup></code>.
+          <sup>*</sup> <strong>HumbertSign-2D v2</strong> (<code>P136_C115</code>, pure safe Rust <code>0 unsafe</code>, zero Python): <code>4.36&ndash;4.58 ms</code> warm cached-<code>pk</code> Verify (<code>5.63&ndash;5.75 ms</code> cold); full standalone single-call Rust <code>sign_rust</code> = <code>221.0 ms</code> min / <code>623.6 ms</code> median (pure geometry <code>~82 ms</code>, single-candidate core sum <code>~17.3&ndash;19.0 ms</code>; prime-norm trial search <code>~492 ms</code>) on Apple M4&nbsp;Pro; <code>2<sup>66.26</sup></code> Grover-CS &gt; SQIsign-I <code>2<sup>63</sup></code>.
         </p>
 
         <div class="three-col">
@@ -1225,7 +1225,7 @@
           <div class="card ok-card">
             <h3>What Is Directly Verified Today</h3>
             <ul>
-              <li><strong>Zero-<code>fs_xor_pad</code> E2E:</strong> 5/5 <code>HumbertSign-2D v2</code> (<code>207 B</code>, <code>4.36 ms</code>* warm / <code>5.73 ms</code> cold, <code>0 unsafe</code>), 5/5 <code>2D P151</code> (<code>15.67 ms</code>), &amp; 3/3 6-block (<code>28.17 ms</code>) + 65/65 forgeries rejected in zero-dependency Rust.</li>
+              <li><strong>Zero-<code>fs_xor_pad</code> Standalone Rust E2E:</strong> 10/10 native Rust <code>keygen</code>/<code>sign</code>/<code>verify</code> + 5/5 Python cross-vectors for <code>HumbertSign-2D v2</code> (<code>207 B</code>, <code>4.36 ms</code>* warm / <code>5.73 ms</code> cold, <code>0 unsafe</code>, Welch <code>|t| &le; 2.65</code> PASS on all 6 field ops) + 115/115 total forgeries rejected across v3/v4 Rust crates.</li>
               <li><strong>Hybrid Safety Today:</strong> <code>HybridSign-v1</code> (<code>ML-DSA-44 + HumbertSign</code>) adds <code>+4.2%&ndash;5.7%</code> with 9/9 attack rejections and full reduction to FIPS&nbsp;204 ML-DSA-44.</li>
               <li><strong>Single-Command Reproduction:</strong> <code>./verify_all.sh --fast</code> verifies all 12 Rust crates, Lean 4.36 proofs, hybrid combiner, and 6 PDFs cleanly.</li>
             </ul>

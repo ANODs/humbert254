@@ -1,3 +1,4 @@
+mod e2e_rust_signer;
 mod field_trait;
 mod fp136_c115;
 mod h5_jac_weil;
@@ -8,6 +9,9 @@ mod t2_ferrari;
 mod vectors_2d_v2;
 
 use std::time::Instant;
+use crate::e2e_rust_signer::{
+    deserialize_pk_wire, deserialize_sig_wire, keygen_rust, sign_rust, ShakeRng, SignerCtx,
+};
 use crate::field_trait::FieldExt2;
 use crate::fp136_c115::Fp136_2;
 use crate::h5_jac_weil::{build_canonical_o5_basis, CanonicalParams};
@@ -17,6 +21,17 @@ use crate::vectors_2d_v2::{
     load_p136_2d_v2_vectors, BENCH_DEN_J, BENCH_DEN_OCH, BENCH_H_J, BENCH_H_OCH, BENCH_NORM_J,
     P136_DEC,
 };
+
+fn stats_f64(vals: &[f64]) -> (f64, f64, f64, f64) {
+    let mut s = vals.to_vec();
+    s.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    let n = s.len();
+    let min = s[0];
+    let max = s[n - 1];
+    let med = if n % 2 == 1 { s[n / 2] } else { 0.5 * (s[n / 2 - 1] + s[n / 2]) };
+    let mean = s.iter().sum::<f64>() / (n as f64);
+    (min, med, mean, max)
+}
 
 fn main() {
     println!("==============================================================================================");
@@ -214,6 +229,136 @@ fn main() {
         "  >>> MEASURED NATIVE RUST SIGN PIPELINE CORE SUM (2*LLL + I'_aux + 2*Corn + 3*Kani129 + WarmVer): ~{:.2} ms <<<",
         full_sign_sum_ms
     );
+
+    // ------------------------------------------------------------------------
+    // 3. COMPLETE STANDALONE NATIVE RUST E2E: keygen_rust + sign_rust + verify_humbertsign_2d_v2
+    //    10 FRESH INDEPENDENT SIGNATURES (ZERO PYTHON!) + 50/50 1-BIT FORGERY REJECTIONS
+    // ------------------------------------------------------------------------
+    println!("\n==============================================================================================");
+    println!("[3] COMPLETE STANDALONE NATIVE RUST E2E (`keygen_rust` -> `sign_rust` -> `verify_sig_v2`)");
+    println!("    10 Fresh Independent Native Rust Keys/Signatures | ZERO Python | 50/50 1-Bit Forgeries");
+    println!("==============================================================================================");
+
+    let t_ctx0 = Instant::now();
+    let ctx = SignerCtx::new();
+    let ctx_ms = t_ctx0.elapsed().as_secs_f64() * 1e3;
+    println!("  [Setup] SignerCtx (E0Surface + Kani4D Fp4 + O_0 mats mod 2^64 + S2S cache): {:.2} ms", ctx_ms);
+
+    const N_E2E: usize = 10;
+    let mut kg_times = Vec::with_capacity(N_E2E);
+    let mut sign_totals = Vec::with_capacity(N_E2E);
+    let mut sign_com = Vec::with_capacity(N_E2E);
+    let mut sign_ch = Vec::with_capacity(N_E2E);
+    let mut sign_lll = Vec::with_capacity(N_E2E);
+    let mut sign_qlap = Vec::with_capacity(N_E2E);
+    let mut sign_k2 = Vec::with_capacity(N_E2E);
+    let mut sign_mat = Vec::with_capacity(N_E2E);
+    let mut ver_cold_e2e = Vec::with_capacity(N_E2E);
+    let mut ver_warm_e2e = Vec::with_capacity(N_E2E);
+
+    let mut e2e_pass = 0usize;
+    let mut e2e_forg_rej = 0usize;
+    let mut e2e_forg_tot = 0usize;
+    let mut flip_rng = ShakeRng::new(b"HumbertSign-2D-v2-ForgAudit|", b"50-bitflips");
+
+    for idx in 0..N_E2E {
+        let mut kg_seed = [0u8; 32];
+        kg_seed[0] = (idx as u8).wrapping_add(0x11);
+        kg_seed[1] = 0xA5;
+        kg_seed[31] = (idx as u8).wrapping_mul(37);
+
+        let t_kg0 = Instant::now();
+        let (sk, pk) = keygen_rust(&ctx, &kg_seed);
+        let kg_ms = t_kg0.elapsed().as_secs_f64() * 1e3;
+        assert_eq!(pk.wire.len(), 68, "pk wire size MUST be exact 68 B!");
+        kg_times.push(kg_ms);
+
+        let msg = format!("NativeRust-E2E-ZeroPython-ZeroPad-P136_C115-Message#{:02}", idx).into_bytes();
+        let mut nonce = [0u8; 32];
+        nonce[0] = (idx as u8).wrapping_add(0x73);
+        nonce[15] = 0x5A;
+        nonce[31] = (idx as u8).wrapping_mul(19);
+
+        let (sig, sig_wire, st) = sign_rust(&ctx, &sk, &msg, &nonce);
+        assert_eq!(sig_wire.len(), 139, "sig wire size MUST be exact 139 B at e_ver=71 (got {})!", sig_wire.len());
+        assert_eq!(pk.wire.len() + sig_wire.len(), 207, "total pk+sig MUST be exact 207 B!");
+        assert_eq!(st.e_ver, 71, "expected e_ver=71 for exact 139 B wire size");
+
+        // Roundtrip through raw wire bytes (68 B pk + 139 B sig) -> exact unchanged verify_humbertsign_2d_v2!
+        let (rt_pk_a, rt_pk_b) = deserialize_pk_wire(&pk.wire).expect("pk wire roundtrip failed");
+        let rt_sig = deserialize_sig_wire(&sig_wire, 64).expect("sig wire roundtrip failed");
+        assert_eq!(rt_pk_a, pk.pk_a);
+        assert_eq!(rt_pk_b, pk.pk_b);
+        assert_eq!(rt_sig.hdr, sig.hdr);
+
+        let vt_cold = verify_humbertsign_2d_v2(rt_pk_a, rt_pk_b, &msg, &rt_sig, 64, &ctx.params, None)
+            .expect("NATIVE RUST E2E SIGNATURE FAILED COLD VERIFY!");
+        assert_eq!(vt_cold.n_vanish, 36);
+        let vt_warm = verify_humbertsign_2d_v2(
+            rt_pk_a, rt_pk_b, &msg, &rt_sig, 64, &ctx.params, Some(&sk.cached_pk_basis_71),
+        ).expect("NATIVE RUST E2E SIGNATURE FAILED WARM VERIFY!");
+        assert_eq!(vt_warm.ch_ab, vt_cold.ch_ab);
+        assert_eq!(vt_warm.com_ab, vt_cold.com_ab);
+        e2e_pass += 1;
+
+        sign_totals.push(st.total_ms);
+        sign_com.push(st.commit_ms);
+        sign_ch.push(st.ch_i2i_ms);
+        sign_lll.push(st.lll_8d_ms);
+        sign_qlap.push(st.brahma_qlap_ms);
+        sign_k2.push(st.kani4d_2x_ms);
+        sign_mat.push(st.basis_m_fver_ms);
+        ver_cold_e2e.push(vt_cold.total_us / 1000.0);
+        ver_warm_e2e.push(vt_warm.total_us / 1000.0);
+
+        // 5 random 1-bit wire forgeries per signature (50/50 total!)
+        let mut local_rej = 0usize;
+        for _ in 0..5 {
+            e2e_forg_tot += 1;
+            let bit_idx = (flip_rng.next_u64() as usize) % (sig_wire.len() * 8);
+            let mut bad_wire = sig_wire.clone();
+            bad_wire[bit_idx >> 3] ^= 1u8 << (bit_idx & 7);
+            let accepted = match deserialize_sig_wire(&bad_wire, 64) {
+                None => false,
+                Some(bad_sig) => verify_humbertsign_2d_v2(
+                    rt_pk_a, rt_pk_b, &msg, &bad_sig, 64, &ctx.params, Some(&sk.cached_pk_basis_71),
+                ).is_ok(),
+            };
+            assert!(!accepted, "1-BIT FORGERY (bit {}) ACCEPTED on Native Rust Sig #{}!", bit_idx, idx);
+            local_rej += 1;
+            e2e_forg_rej += 1;
+        }
+
+        println!(
+            "  E2E #{:02}: PASS | pk={}B sig={}B tot={}B (e_ver={}, M_com={}, M_aux={}) | KG={:6.2} ms | SIGN={:6.2} ms (com={:5.2}[{}t] ch+i2i={:5.2} lll={:5.2} qlap={:5.2}[{}t] 2xKani={:5.2} M+Fver={:5.2}) | Ver C/W={:.2}/{:.2} ms | Forg {}/5 REJ",
+            idx, pk.wire.len(), sig_wire.len(), pk.wire.len() + sig_wire.len(),
+            st.e_ver, st.m_com, st.m_aux, kg_ms, st.total_ms,
+            st.commit_ms, st.com_tries, st.ch_i2i_ms, st.lll_8d_ms,
+            st.brahma_qlap_ms, st.aux_tries, st.kani4d_2x_ms, st.basis_m_fver_ms,
+            vt_cold.total_us / 1000.0, vt_warm.total_us / 1000.0, local_rej
+        );
+    }
+
+    let (kg_min, kg_med, kg_mean, kg_max) = stats_f64(&kg_times);
+    let (sg_min, sg_med, sg_mean, sg_max) = stats_f64(&sign_totals);
+    let (vc_min, vc_med, vc_mean, vc_max) = stats_f64(&ver_cold_e2e);
+    let (vw_min, vw_med, vw_mean, vw_max) = stats_f64(&ver_warm_e2e);
+    let (_, com_med, com_mean, _) = stats_f64(&sign_com);
+    let (_, ch_med, ch_mean, _) = stats_f64(&sign_ch);
+    let (_, lll_med, lll_mean, _) = stats_f64(&sign_lll);
+    let (_, ql_med, ql_mean, _) = stats_f64(&sign_qlap);
+    let (_, k2_med, k2_mean, _) = stats_f64(&sign_k2);
+    let (_, mt_med, mt_mean, _) = stats_f64(&sign_mat);
+
+    println!("\n  >>> STANDALONE NATIVE RUST E2E SUMMARY (ZERO PYTHON, 0 UNSAFE, 0 EXTERNAL CRATES): <<<");
+    println!("  >>>   Verification: {}/{} PASS | Forgeries: {}/{} 1-BIT REJECT | Wire: pk=68B, sig=139B, total=207B <<<",
+        e2e_pass, N_E2E, e2e_forg_rej, e2e_forg_tot);
+    println!("  >>>   keygen_rust (10 keys):        min={:6.2} | median={:6.2} | mean={:6.2} | max={:6.2} ms", kg_min, kg_med, kg_mean, kg_max);
+    println!("  >>>   sign_rust   (10 sigs, FULL):  min={:6.2} | median={:6.2} | mean={:6.2} | max={:6.2} ms", sg_min, sg_med, sg_mean, sg_max);
+    println!("  >>>     stage med / mean (ms):      com={:.2}/{:.2} | ch+i2i={:.2}/{:.2} | lll={:.2}/{:.2} | qlap={:.2}/{:.2} | 2xKani={:.2}/{:.2} | M+Fver={:.2}/{:.2}",
+        com_med, com_mean, ch_med, ch_mean, lll_med, lll_mean, ql_med, ql_mean, k2_med, k2_mean, mt_med, mt_mean);
+    println!("  >>>   verify Cold (10 native sigs): min={:6.2} | median={:6.2} | mean={:6.2} | max={:6.2} ms", vc_min, vc_med, vc_mean, vc_max);
+    println!("  >>>   verify Warm (10 native sigs): min={:6.2} | median={:6.2} | mean={:6.2} | max={:6.2} ms", vw_min, vw_med, vw_mean, vw_max);
 }
 
 #[cfg(test)]
@@ -569,5 +714,193 @@ mod tests {
                 assert_eq!(lazy[i].mul_lazy_canon(rhs), canon_ref[i].mul(rhs), "mul_lazy_canon mismatch");
             }
         }
+    }
+
+    /// Honest `dudect`-style Welch's t-test timing leakage audit over interleaved fixed-vs-random samples!
+    #[test]
+    fn timing_leakage_welch_t_audit() {
+        use crate::fp136_c115::Fp136;
+
+        fn welch_t(mut a: Vec<f64>, mut b: Vec<f64>) -> (f64, f64, f64, f64) {
+            let calc = |x: &[f64], y: &[f64]| -> (f64, f64, f64) {
+                let n0 = x.len() as f64;
+                let n1 = y.len() as f64;
+                let m0 = x.iter().sum::<f64>() / n0;
+                let m1 = y.iter().sum::<f64>() / n1;
+                let v0 = x.iter().map(|v| (v - m0) * (v - m0)).sum::<f64>() / (n0 - 1.0);
+                let v1 = y.iter().map(|v| (v - m1) * (v - m1)).sum::<f64>() / (n1 - 1.0);
+                let se = (v0 / n0 + v1 / n1).sqrt();
+                let t = if se > 0.0 { (m0 - m1) / se } else { 0.0 };
+                (t, m0, m1)
+            };
+            let (t_raw, m0_raw, m1_raw) = calc(&a, &b);
+            // Standard dudect 95th-percentile cropping to remove OS scheduler preemptions
+            a.sort_by(|x, y| x.partial_cmp(y).unwrap());
+            b.sort_by(|x, y| x.partial_cmp(y).unwrap());
+            let cut_a = (a.len() * 95) / 100;
+            let cut_b = (b.len() * 95) / 100;
+            let (t_crop, _, _) = calc(&a[..cut_a], &b[..cut_b]);
+            (t_raw, t_crop, m0_raw, m1_raw)
+        }
+
+        const N_SAMPLES: usize = 25_000;
+        const BATCH: usize = 64;
+        const BATCH_INV: usize = 8;
+
+        let mut rng = ShakeRng::new(b"HumbertSign-2D-v2-Dudect|", b"welch-t-audit");
+        // Pre-generate random inputs & randomized class schedule (zero RNG work inside timed region!)
+        let mut sched = vec![false; 2 * N_SAMPLES];
+        for i in 0..N_SAMPLES {
+            sched[2 * i] = true;
+        }
+        // Fisher-Yates shuffle
+        for i in (1..sched.len()).rev() {
+            let j = (rng.next_u64() as usize) % (i + 1);
+            sched.swap(i, j);
+        }
+
+        let p_m1 = Fp136::from_raw([u64::MAX - 1, u64::MAX, 0xe5]);
+        let p_m2 = Fp136::from_raw([u64::MAX - 2, u64::MAX, 0xe5]);
+        let fp_rand_a: Vec<Fp136> = (0..N_SAMPLES).map(|_| rng.next_fp()).collect();
+        let fp_rand_b: Vec<Fp136> = (0..N_SAMPLES).map(|_| rng.next_fp()).collect();
+        let fp2_rand_a: Vec<Fp136_2> = (0..N_SAMPLES).map(|_| rng.next_fp2()).collect();
+        let fp2_rand_b: Vec<Fp136_2> = (0..N_SAMPLES).map(|_| rng.next_fp2()).collect();
+        let fp2_fixed_a = Fp136_2 { c0: p_m1, c1: p_m2 };
+        let fp2_fixed_b = Fp136_2 { c0: p_m1, c1: Fp136::ONE };
+
+        // Warmup CPU frequency
+        let mut warm = fp2_fixed_a;
+        for i in 0..50_000 {
+            warm = black_box(warm).mul(black_box(fp2_rand_a[i % N_SAMPLES]));
+        }
+        black_box(warm);
+
+        println!("\n=== DUDECT-STYLE WELCH'S T-TEST TIMING AUDIT (Apple M4 Pro, N = {} / class) ===", N_SAMPLES);
+
+        // Uniform single-buffer dudect harness: BOTH fixed and random classes are loaded sequentially
+        // from the exact same contiguous Vec<(T, T)> so cache/prefetch behavior is identical across classes!
+        let run_bench_fp = |name: &str, f: fn(Fp136, Fp136) -> Fp136, fa: Fp136, fb: Fp136| -> f64 {
+            let mut inputs: Vec<(Fp136, Fp136)> = Vec::with_capacity(2 * N_SAMPLES);
+            let mut r_idx = 0usize;
+            for &is_fixed in &sched {
+                if is_fixed {
+                    inputs.push((fa, fb));
+                } else {
+                    inputs.push((fp_rand_a[r_idx], fp_rand_b[r_idx]));
+                    r_idx += 1;
+                }
+            }
+            let mut s0 = Vec::with_capacity(N_SAMPLES);
+            let mut s1 = Vec::with_capacity(N_SAMPLES);
+            for (step, &is_fixed) in sched.iter().enumerate() {
+                let (mut acc, b0) = inputs[step];
+                let t0 = Instant::now();
+                for _ in 0..BATCH {
+                    acc = f(black_box(acc), black_box(b0));
+                }
+                let dt = t0.elapsed().as_nanos() as f64;
+                black_box(acc);
+                if is_fixed { s0.push(dt); } else { s1.push(dt); }
+            }
+            let (t_raw, t_crop, m0, m1) = welch_t(s0, s1);
+            println!(
+                "  {:<18} | N={:>5}/cls (batch={:>2}) | mean_fix={:7.1} ns | mean_rnd={:7.1} ns | t_raw={:+6.2} | t_crop95={:+6.2} | {}",
+                name, N_SAMPLES, BATCH, m0, m1, t_raw, t_crop,
+                if t_crop.abs() < 4.5 { "PASS (|t|<4.5)" } else { "WARN (|t|>=4.5)" }
+            );
+            t_crop.abs()
+        };
+
+        let t_fp_mul = run_bench_fp("Fp136::mul", Fp136::mul, p_m1, p_m1);
+        let t_fp_add = run_bench_fp("Fp136::add", Fp136::add, p_m1, p_m1);
+        let t_fp_sub = run_bench_fp("Fp136::sub", Fp136::sub, Fp136::ZERO, p_m1);
+
+        let run_bench_fp2 = |name: &str, batch: usize, f: fn(Fp136_2, Fp136_2) -> Fp136_2| -> f64 {
+            let mut inputs: Vec<(Fp136_2, Fp136_2)> = Vec::with_capacity(2 * N_SAMPLES);
+            let mut r_idx = 0usize;
+            for &is_fixed in &sched {
+                if is_fixed {
+                    inputs.push((fp2_fixed_a, fp2_fixed_b));
+                } else {
+                    inputs.push((fp2_rand_a[r_idx], fp2_rand_b[r_idx]));
+                    r_idx += 1;
+                }
+            }
+            let mut s0 = Vec::with_capacity(N_SAMPLES);
+            let mut s1 = Vec::with_capacity(N_SAMPLES);
+            for (step, &is_fixed) in sched.iter().enumerate() {
+                let (mut acc, b0) = inputs[step];
+                let t0 = Instant::now();
+                for _ in 0..batch {
+                    acc = f(black_box(acc), black_box(b0));
+                }
+                let dt = t0.elapsed().as_nanos() as f64;
+                black_box(acc);
+                if is_fixed { s0.push(dt); } else { s1.push(dt); }
+            }
+            let (t_raw, t_crop, m0, m1) = welch_t(s0, s1);
+            println!(
+                "  {:<18} | N={:>5}/cls (batch={:>2}) | mean_fix={:7.1} ns | mean_rnd={:7.1} ns | t_raw={:+6.2} | t_crop95={:+6.2} | {}",
+                name, N_SAMPLES, batch, m0, m1, t_raw, t_crop,
+                if t_crop.abs() < 4.5 { "PASS (|t|<4.5)" } else { "WARN (|t|>=4.5)" }
+            );
+            t_crop.abs()
+        };
+
+        let t_fp2_mul = run_bench_fp2("Fp136_2::mul", BATCH, |a, b| a.mul(b));
+        let t_fp2_sqr = run_bench_fp2("Fp136_2::sqr", BATCH, |a, _| a.sqr());
+        let t_fp2_inv = run_bench_fp2("Fp136_2::inv", BATCH_INV, |a, _| a.inv());
+
+        assert!(t_fp_mul < 4.5, "Fp136::mul failed Welch |t|<4.5: {:.2}", t_fp_mul);
+        assert!(t_fp_add < 4.5, "Fp136::add failed Welch |t|<4.5: {:.2}", t_fp_add);
+        assert!(t_fp_sub < 4.5, "Fp136::sub failed Welch |t|<4.5: {:.2}", t_fp_sub);
+        assert!(t_fp2_mul < 4.5, "Fp136_2::mul failed Welch |t|<4.5: {:.2}", t_fp2_mul);
+        assert!(t_fp2_sqr < 4.5, "Fp136_2::sqr failed Welch |t|<4.5: {:.2}", t_fp2_sqr);
+        assert!(t_fp2_inv < 4.5, "Fp136_2::inv failed Welch |t|<4.5: {:.2}", t_fp2_inv);
+
+        // Public verification (`verify_humbertsign_2d_v2`, operates strictly on public inputs)
+        // Generate 2 independent native Rust signatures and run interleaved Welch's t-test (N=100/cls):
+        let ctx = SignerCtx::new();
+        let (sk, pk) = keygen_rust(&ctx, &[0x42u8; 32]);
+        let msg_fix = b"PublicVerifyAudit-FixedMessage";
+        let (sig_fix, _, _) = sign_rust(&ctx, &sk, msg_fix, &[0x11u8; 32]);
+        let mut pub_sigs = Vec::with_capacity(4);
+        for k in 0..4usize {
+            let m = format!("PublicVerifyAudit-RndMsg-{}", k).into_bytes();
+            let (sg, _, _) = sign_rust(&ctx, &sk, &m, &[0x20u8 + (k as u8); 32]);
+            pub_sigs.push((m, sg));
+        }
+        const N_VER: usize = 100;
+        let mut v_sched = vec![false; 2 * N_VER];
+        for i in 0..N_VER { v_sched[2 * i] = true; }
+        for i in (1..v_sched.len()).rev() {
+            let j = (rng.next_u64() as usize) % (i + 1);
+            v_sched.swap(i, j);
+        }
+        let mut vs0 = Vec::with_capacity(N_VER);
+        let mut vs1 = Vec::with_capacity(N_VER);
+        let mut v_idx = 0usize;
+        for &is_fix in &v_sched {
+            let t0 = Instant::now();
+            let res = if is_fix {
+                verify_humbertsign_2d_v2(
+                    pk.pk_a, pk.pk_b, msg_fix, &sig_fix, 64, &ctx.params, Some(&sk.cached_pk_basis_71),
+                )
+            } else {
+                let (ref m, ref sg) = pub_sigs[v_idx % pub_sigs.len()];
+                v_idx += 1;
+                verify_humbertsign_2d_v2(
+                    pk.pk_a, pk.pk_b, m, sg, 64, &ctx.params, Some(&sk.cached_pk_basis_71),
+                )
+            };
+            let dt = t0.elapsed().as_secs_f64() * 1e6;
+            assert!(res.is_ok());
+            if is_fix { vs0.push(dt); } else { vs1.push(dt); }
+        }
+        let (vt_raw, vt_crop, vm0, vm1) = welch_t(vs0, vs1);
+        println!(
+            "  {:<18} | N={:>5}/cls (public)  | mean_fix={:6.1} us | mean_rnd={:6.1} us | t_raw={:+6.2} | t_crop95={:+6.2} | (PUBLIC INPUTS)",
+            "verify_sig_v2", N_VER, vm0, vm1, vt_raw, vt_crop
+        );
     }
 }

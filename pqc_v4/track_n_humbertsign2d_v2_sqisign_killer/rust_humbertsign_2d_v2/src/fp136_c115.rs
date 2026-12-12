@@ -222,7 +222,7 @@ impl Fp136 {
         (self.0[0] | self.0[1] | self.0[2]) == 0
     }
 
-    /// Branchless reduction for `0 <= r < 2*P`:
+    /// Truly constant-time branchless reduction for `0 <= r < 2*P`:
     /// Since `P = 0xe6 * 2^128 - 1`, `r >= P <=> r + 1 >= 0xe6 * 2^128`
     /// and `r - P = (r + 1) - 0xe6 * 2^128`!
     #[inline(always)]
@@ -230,22 +230,18 @@ impl Fp136 {
         let (d0, c0) = r[0].overflowing_add(1);
         let (d1, c1) = r[1].overflowing_add(c0 as u64);
         let d2 = r[2].wrapping_add(c1 as u64);
-        if d2 >= 0xe6 {
-            Self([d0, d1, d2 - 0xe6])
-        } else {
-            Self(r)
-        }
+        let (d2_sub, borrow) = d2.overflowing_sub(0xe6);
+        let mask = (borrow as u64).wrapping_sub(1);
+        Self([
+            (d0 & mask) | (r[0] & !mask),
+            (d1 & mask) | (r[1] & !mask),
+            (d2_sub & mask) | (r[2] & !mask),
+        ])
     }
 
     #[inline(always)]
     fn sub_p_if_ge_unlikely(r: [u64; 3]) -> Self {
-        if r[2] >= 0xe5 && (r[2] > 0xe5 || (r[0] & r[1]) == u64::MAX) {
-            let (d0, c0) = r[0].overflowing_add(1);
-            let (d1, c1) = r[1].overflowing_add(c0 as u64);
-            Self([d0, d1, r[2].wrapping_add(c1 as u64) - 0xe6])
-        } else {
-            Self(r)
-        }
+        Self::sub_p_if_ge_branchless(r)
     }
 
     /// Unreduced 3-step `0xe6` Montgomery reduction on `[0, 2^320)` -> `[0, 2*P)` (ZERO final sub_p!).
@@ -333,25 +329,28 @@ impl Fp136 {
         let (d1, b1a) = self.0[1].overflowing_sub(rhs.0[1]);
         let (d1, b1b) = d1.overflowing_sub(b0 as u64);
         let (d2, b2) = self.0[2].overflowing_sub(rhs.0[2].wrapping_add((b1a | b1b) as u64));
-        if b2 {
-            // [d0, d1, d2] + P = ([d0, d1, d2] - 1) + 0xe6 * 2^128
-            let (r0, bb0) = d0.overflowing_sub(1);
-            let (r1, bb1) = d1.overflowing_sub(bb0 as u64);
-            let r2 = d2.wrapping_add(0xe6).wrapping_sub(bb1 as u64);
-            Self([r0, r1, r2])
-        } else {
-            Self([d0, d1, d2])
-        }
+        let mask = (b2 as u64).wrapping_neg();
+        // [d0, d1, d2] + P = ([d0, d1, d2] - 1) + 0xe6 * 2^128
+        let (r0, bb0) = d0.overflowing_sub(1);
+        let (r1, bb1) = d1.overflowing_sub(bb0 as u64);
+        let r2 = d2.wrapping_add(0xe6).wrapping_sub(bb1 as u64);
+        Self([
+            (r0 & mask) | (d0 & !mask),
+            (r1 & mask) | (d1 & !mask),
+            (r2 & mask) | (d2 & !mask),
+        ])
     }
 
-    /// Ultra-fast negation exploiting `P = [u64::MAX, u64::MAX, 0xe5]`: ZERO borrows!
+    /// Ultra-fast branchless negation exploiting `P = [u64::MAX, u64::MAX, 0xe5]`: ZERO borrows!
     #[inline(always)]
     pub fn neg(self) -> Self {
-        if self.is_zero() {
-            Self::ZERO
-        } else {
-            Self([!self.0[0], !self.0[1], 0xe5 - self.0[2]])
-        }
+        let nz = self.0[0] | self.0[1] | self.0[2];
+        let mask = ((nz != 0) as u64).wrapping_neg();
+        Self([
+            (!self.0[0]) & mask,
+            (!self.0[1]) & mask,
+            0xe5u64.wrapping_sub(self.0[2]) & mask,
+        ])
     }
 
     #[inline(always)]

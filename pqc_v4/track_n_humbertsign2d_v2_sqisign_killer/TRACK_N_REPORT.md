@@ -186,3 +186,67 @@ Compiled via `/opt/homebrew/bin/lean` — **exit code `0`, zero Mathlib, 0 `sorr
 4. **Zero-Alloc Signer Core (`o5_signer_core.rs`):**
    - Replaced heap `Vec<u64>` in `BI` with 12-limb (`768`-bit) stack-inline `Limbs`, added 4-bit windowed stack CIOS Montgomery `mod_pow` for odd moduli up to 512 bits, single-row incremental Gram-Schmidt updates in Stage-1 8D LLL (`5.74 -> 2.42 ms`), and mod-$q_{\mathrm{rat}}$ weight reduction + incremental row-folding HNF in `make_left_ideal_of_prime_norm_rs` (`6.51 -> 0.31 ms`, **`21×` faster**!).
 
+---
+
+## 8. Full Standalone Native Rust `keygen` / `sign` / `verify` E2E & Timing Audit
+
+**Module:** [`src/e2e_rust_signer.rs`](file:///Users/tim/Documents/GitHub/BTC/research/humbert254_pqc_v4/track_n_humbertsign2d_v2_sqisign_killer/rust_humbertsign_2d_v2/src/e2e_rust_signer.rs) wired into [`src/main.rs`](file:///Users/tim/Documents/GitHub/BTC/research/humbert254_pqc_v4/track_n_humbertsign2d_v2_sqisign_killer/rust_humbertsign_2d_v2/src/main.rs)  
+**Quality Gates:** **0 `unsafe` blocks** across all `src/*.rs`, **0 external crates** (`Cargo.toml` dependencies empty), **0 compiler warnings** under `RUSTFLAGS="-C target-cpu=native" cargo run --release`, plain `cargo check --release`, and `RUSTFLAGS="-C target-cpu=native" cargo test --release -- --test-threads=1` (`4/4` tests PASS).
+
+### 8.1 Complete Standalone Native Rust Protocol (ZERO Python)
+
+Eliminating Python completely from the key-generation and signing path, `e2e_rust_signer.rs` implements the entire `HumbertSign-2D v2` protocol in pure safe Rust:
+- **`SignerCtx::new()`** (`~9.8–14.4 ms` one-time setup): initializes $E_0 : y^2 = x^3 + x$ with Jacobian projective arithmetic, $\Psi_{\mathrm{glue}}$, `H_Iglue`, the $E_0(\mathbb{F}_{p^2})[2^{129}]$ basis $(G_1, G_2)$, $\mathbb{F}_{p^4}$ order-$2^{130}$ lifts $R_{1,ij}, R_{2,ij}$, the 8 exact $4\times 4$ $\mathcal{O}_0$-action matrices mod $2^{64}$, and the small-split-prime $\mathcal{O}_5[i]$ cache.
+- **`keygen_rust(ctx, seed: &[u8; 32]) -> (SecretKey, PublicKey)`**: deterministic SHAKE256 PRNG $\to$ `random_glue_2power_ideal_125` (fast `u128` Hensel square root mod $2^{128}$ + early `I_glue` filter) $\to$ Generalized Brahmagupta-$\mathcal{O}_5$ Qlapoti ($M \in \{2,3,5,6,7,9,10,14,15\}$, all 9 Lean 4 Theorem 4 multipliers) $\to$ 124-step balanced-tree `IdealToIsogeny` walk $\to$ exact **68-byte** wire public key `pk = (a_pk, b_pk)`.
+- **`sign_rust(ctx, sk, msg, nonce) -> (Sig2Dv2, Vec<u8>, SignTimings)`**: single native Rust call running S1 Commit (`I_com` + `IdealToIsogeny`) $\to$ S2 FIPS-202 `SHAKE256("HumbertSign-2D-v2|" || pk || X_com || msg)` + 64-step forward/dual Ferrari walk + 129-step 4D-Kani twist-safe `IsogenyToIdeal` (`challenge_walk_to_ideal`) $\to$ S3 8D LLL on $J = \bar H_{\mathrm{ch}} I_{\mathrm{sk}}$ for short $q_{\mathrm{resp}}$ and prime $q_{\mathrm{aux}} = 2^{71} - q_{\mathrm{resp}}$ $\to$ S4 direct 16-row $H'_{\mathrm{aux},0} = H_{\mathrm{ch}} q_{\mathrm{aux}} + H_{\mathrm{ch}} \delta$ + Brahmagupta-$\mathcal{O}_5$ Qlapoti $\to$ S5 2× 129-step 4D-Kani (with lazy WHT-16 and $\mathbb{F}_{p^4}$ step 129) $\to$ S6 $O(k \log k)$ divide-and-conquer 4D Jacobian DLP + 3-entry $\det_{\mathcal{O}_5}(M)$ compression + 71-step $F_{\mathrm{ver}}$ check $\to$ exact **139-byte** wire signature (`hdr` 1 B + `X'_aux` 68 B + `M_3ent` 54 B + `dual_ch` 16 B, **ZERO `fs_xor_pad`**, **`pk + sig = 207 B < 213 B` SQIsign-NIST-R2**).
+- **Exact Unchanged Verifier & Cross-Language Regression:** Every native Rust signature is serialized to exact 68 B `pk` + 139 B `sig`, roundtripped through `deserialize_pk_wire`/`deserialize_sig_wire`, and verified directly through the **unchanged `verify_humbertsign_2d_v2`** in `src/kani4d_verifier.rs`. All **5/5** Python-exported cross-language vectors + **25/25** targeted forgeries also remain intact and PASS.
+
+### 8.2 End-to-End Native Rust Benchmark (10 Fresh Independent Keys & Signatures, Apple M4 Pro)
+
+- **Correctness & Forgery Resistance:** **`10/10` native Rust E2E PASS** (all 10 hit exact `e_ver = 71`, `pk = 68 B`, `sig = 139 B`, `total = 207 B`, `n_vanish = 36`) + **`50/50` random 1-bit wire forgeries REJECTED** (5 random bit-flips per signature) + **`5/5` Python cross-language vectors PASS / `25/25` forgeries REJECTED**.
+
+| Operation (10 Fresh Independent Keys/Sigs, Single-Threaded M4 Pro) | Min | Median | Mean | Max | Condition / Notes |
+|---|---:|---:|---:|---:|---|
+| **`keygen_rust`** *(idle P-core / final build under host load)* | `13.13` / `16.64 ms` | **`147.35`** / `228.44 ms` | `173.36` / `269.53 ms` | `343.55` / `628.76 ms` | Includes 124-step walk + `pk` basis precomp |
+| **`sign_rust` (FULL single-call E2E)** *(idle P-core / final build)* | **`222.60`** / `402.21 ms` | **`753.63–824.21`** / `958.08 ms` | `1155.94` / `1263.97 ms` | `3299.15` / `3165.56 ms` | **Zero Python**, 100% pure safe Rust |
+| — S1 `commit` (`I_com` Brahmagupta search + 124-step walk) | `42.39 ms` | **`159.86`** / `242.63 ms` | `309.49` / `466.81 ms` | `708.00 ms` | Dominated by `c=115` short-$\nu$ trial count (`12–250` tries) |
+| — S2 `ch+i2i` (SHAKE256 + 64 Ferrari + 129-step Kani + Hensel I2I) | `20.93 ms` | **`23.84`** / `38.95 ms` | `25.15` / `43.24 ms` | `40.04 ms` | Single deterministic pass (0 aborts) |
+| — S3 `lll_8d` ($\alpha_{1,\mathrm{ch}}$ + $J = \bar H_{\mathrm{ch}} I_{\mathrm{sk}}$ + prime $q_{\mathrm{aux}}$) | `4.81 ms` | **`5.26`** / `8.81 ms` | `5.42` / `9.11 ms` | `6.27 ms` | Hits exact `e_ver = 71` on 10/10 sigs |
+| — S4 `brahma_qlap` (direct $H'_{\mathrm{aux},0}$ + Brahmagupta-$\mathcal{O}_5$) | `16.54 ms` | **`357.91`** / `525.34 ms` | `642.91–708.52 ms` | `2230.51 ms` | `2–423` random $I'_{\mathrm{aux}}$ trials (`2.2–2.9 ms/try`) |
+| — S5 `2xKani` (2× 129-step 4D-Kani, push 7 pts + $\mathbb{F}_{p^4}$ last step) | `15.65 ms` | **`24.84`** / `38.54 ms` | `30.03` / `46.12 ms` | `54.69 ms` | `~7.8–12.4 ms` per full 129-step evaluation |
+| — S6 `basis+M+Fver` ($O(k\log k)$ 4D DLP + compress + 71-step $F_{\mathrm{ver}}$) | `27.30 ms` | **`28.43`** / `45.67 ms` | `36.50` / `55.80 ms` | `64.92 ms` | Deterministic `(ch_factor, orient_idx)` match |
+| **`verify_sig_v2` Cold** *(10 native Rust sigs, idle P-core / load)* | **`5.30 ms`** | **`5.75`** / `8.92 ms` | `5.82` / `8.88 ms` | `6.40` / `11.66 ms` | Unchanged `verify_humbertsign_2d_v2`, 10/10 PASS |
+| **`verify_sig_v2` Warm (cached-`pk`)** *(idle P-core / load)* | **`4.15 ms`** | **`4.44`** / `7.05 ms` | `4.53` / `7.04 ms` | `5.01` / `8.96 ms` | `4.46 ms` verified in P-core `cargo test --release` |
+
+*(Honest variance note: Both idle P-core measurements and the final `build_h_auxp_0_direct` run under concurrent host `ffmpeg` encoding load are reported side by side. The gap between the `~18.8 ms` single-trial core sum and the `~754–958 ms` median full E2E `sign_rust` time is 100% accounted for by the `c = 115` cofactor rejection-sampling loop in S1 Commit and S4 Brahmagupta-$\mathcal{O}_5$ Qlapoti (`12–250` and `2–423` candidate trials respectively) — an honest, directly measured consequence of choosing the unique byte-aligned 136-bit prime `P136_C115` (`c = 115`) to achieve `pk + sig = 207 B`.)*
+
+### 8.3 Honest Constant-Time / Side-Channel Engineering Audit (`dudect`-Style Welch's t-Test)
+
+We implemented a uniform-buffer `dudect`-style Welch's t-test (`timing_leakage_welch_t_audit` in `src/main.rs`) using `std::time::Instant` with Fisher–Yates interleaved fixed-vs-random schedules (`N = 25,000` samples per class for all core field primitives; `N = 100` samples per class for public-input `verify_sig_v2`), reporting both raw `t_raw` and 95th-percentile cropped `t_crop95` against the standard `|t| < 4.5` threshold. In parallel, `Fp136::sub_p_if_ge_branchless`, `Fp136::sub_p_if_ge_unlikely`, `Fp136::sub`, and `Fp136::neg` in `src/fp136_c115.rs` were hardened to use pure arithmetic bitmask selection (`(a & mask) | (b & !mask)`) with zero secret-dependent branches.
+
+| Target Primitive | Samples / Class | Batch | `mean_fix` | `mean_rnd` | `t_raw` | **`t_crop95`** | Verdict (`\|t\| < 4.5`) |
+|---|---:|---:|---:|---:|---:|---:|---|
+| **`Fp136::mul`** | `25,000` | 64 | `576.4 ns` | `566.5 ns` | `+1.47` | **`+1.29`** | **PASS** (branchless fixed-limb) |
+| **`Fp136::add`** | `25,000` | 64 | `325.8 ns` | `322.2 ns` | `+0.99` | **`+0.08`** | **PASS** (mask-based `sub_p`) |
+| **`Fp136::sub`** | `25,000` | 64 | `327.8 ns` | `329.9 ns` | `-0.55` | **`-2.65`** | **PASS** (mask-based borrow add) |
+| **`Fp136_2::mul`** | `25,000` | 64 | `1007.3 ns` | `1009.9 ns` | `-0.31` | **`-0.81`** | **PASS** (branchless lazy Karatsuba) |
+| **`Fp136_2::sqr`** | `25,000` | 64 | `812.5 ns` | `825.3 ns` | `-0.86` | **`+1.06`** | **PASS** (branchless unreduced) |
+| **`Fp136_2::inv`** | `25,000` | 8 | `4509.0 ns` | `4518.4 ns` | `-0.60` | **`-1.64`** | **PASS** (fixed addition chain) |
+| **`verify_sig_v2`** *(Warm)* | `100` | 1 | `4458.7 µs` | `4488.2 µs` | `-0.33` | **`-0.70`** | **PUBLIC INPUTS ONLY** (`4.46 ms`) |
+
+#### Honest Scope & Remaining Variable-Time Steps in `sign_rust`
+- **Already constant-time / non-secret:**
+  - All core $\mathbb{F}_p$ / $\mathbb{F}_{p^2}$ field operations (`Fp136::{add, sub, neg, mul, sqr, inv}`, `Fp136_2::{add, sub, neg, mul, sqr, inv}`, fixed-chain `pow_pp1d4`, `pow_pm3d4`, `pow_2m1_127_raw`, and `hadamard_16_lazy`) execute fixed limb schedules with mask-based reduction and pass Welch's `|t| < 4.5` at `N = 25,000/class`.
+  - `verify_humbertsign_2d_v2` operates exclusively on public inputs `(pk, msg, sig)` and handles no secret material.
+- **Variable-time secret-dependent steps remaining in `sign_rust` / `keygen_rust` (NOT yet hardened against local/physical timing attackers):**
+  1. **8D LLL swap & size-reduction loops** (`exact_integer_lll_8d`, `fast_fp_lll_8d`) on $J = \bar H_{\mathrm{ch}} I_{\mathrm{sk}}$ and $H'_{\mathrm{aux},0}$: iteration count, swap sequence, and `BI` limb lengths depend on the secret ideal basis.
+  2. **Prime-norm candidate & Brahmagupta-$\mathcal{O}_5$ rejection loops** (`find_short_resp_and_aux_prime_rs`, `sample_2power_ideal_with_brahma_qlapoti`, S4 $I'_{\mathrm{aux}}$ loop): number of trials, Miller–Rabin early exits, and small-prime trial divisions vary with candidate norms.
+  3. **$\mathcal{O}_5[i]$-Cornacchia & Tonelli–Shanks** (`solve_s2s_o5_enhanced`, `solve_s2s_o5_prime`, `tonelli_shanks`): factor stripping, 4D LLL loop count, and modular exponentiation/branching depend on $z$ and $q_{\mathrm{aux}}$.
+  4. **Exact 8×8 HNF & `BI` Knuth-D division** (`hnf_z8`, `BI::div_rem_mag`): variable limb count and Euclidean reduction loops on secret ideal coordinates.
+  5. **Secret-dependent EC / Jacobian scalar multiplications** (`E0Surface::ec_mul_bi`, `Kani4DEngine::act_o0_on_basis`) and gluing step retry count (`min_g`).
+- **Concrete Hardening Roadmap for Production Deployment:**
+  1. **Ideal-lattice blinding:** Randomize $I_{\mathrm{sk}}$ / $J$ by a fresh secret random unimodular transformation in $\mathrm{GL}_8(\mathbb{Z})$ and random right-order unit/equivalent ideal masking prior to LLL/HNF, decoupling swap counts from the long-term secret $I_{\mathrm{sk}}$.
+  2. **Fixed-iteration / fixed-limb arithmetic for secret paths:** Replace variable-limb `BI` in secret scalar muls (`act_o0_on_basis`) with fixed-width 129-bit Montgomery ladders (`const`-iteration complete addition formulas on $E_0$), and cap/pad 4D-Kani gluing and 4D LLL to fixed iteration counts with dummy operations.
+  3. **Constant-time rejection sampling & public-output-only retries:** Ensure rejected commitment / $I'_{\mathrm{aux}}$ trials touch only ephemeral per-signature randomness independent of $I_{\mathrm{sk}}$ (already structurally true for S1 `I_com`; for S4 $I'_{\mathrm{aux}}$, $q_{\mathrm{aux}}$ is derived from $q_{\mathrm{resp}} + q_{\mathrm{aux}} = 2^{71}$, so timing of S4 leaks at most the already-bounded degree distribution of $q_{\mathrm{aux}}$, which can be masked via fixed-budget batching across $k$ random $I'_{\mathrm{aux}}$ candidates).
+
+

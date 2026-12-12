@@ -2123,7 +2123,7 @@ pub fn mat4_vec(m: &[[F2; 4]; 4], v: [F2; 4]) -> [F2; 4] {
     out
 }
 
-fn mat4_mul(a: &[[F2; 4]; 4], b: &[[F2; 4]; 4]) -> [[F2; 4]; 4] {
+pub(crate) fn mat4_mul(a: &[[F2; 4]; 4], b: &[[F2; 4]; 4]) -> [[F2; 4]; 4] {
     let mut out = [[F2::ZERO; 4]; 4];
     for r in 0..4 {
         for c in 0..4 {
@@ -2134,13 +2134,150 @@ fn mat4_mul(a: &[[F2; 4]; 4], b: &[[F2; 4]; 4]) -> [[F2; 4]; 4] {
     out
 }
 
-fn heis2(a_bits: usize, b_bits: usize, v: [F2; 4]) -> [F2; 4] {
+pub(crate) fn heis2(a_bits: usize, b_bits: usize, v: [F2; 4]) -> [F2; 4] {
     let mut out = [F2::ZERO; 4];
     for u in 0..4 {
         let val = v[u ^ a_bits];
         out[u] = if parity4(b_bits & u) { val.neg() } else { val };
     }
     out
+}
+
+/// Build 16-point-certified L_{Th -> CF} from an arbitrary genus-2 theta null `th4_null` and target H_5 curve `(a, b)`!
+pub fn build_theta_to_kummer_cf_matrix(th4_null: [F2; 4], a: F2, b: F2, precomp_roots6: Option<[F2; 6]>) -> Option<[[F2; 4]; 4]> {
+    let (lam, mu, nu) = g2_theta_to_rosenhain(th4_null)?;
+    let f6 = h5_sextic_coeffs(a, b);
+    let roots_h5: [F2; 6] = if let Some(r) = precomp_roots6 {
+        r
+    } else {
+        let rv = find_all_roots_fp2_safe(&f6, 40)?;
+        if rv.len() != 6 {
+            return None;
+        }
+        [rv[0], rv[1], rv[2], rv[3], rv[4], rv[5]]
+    };
+
+    // Match (0, 1, lam, mu, nu, inf) -> ordered 6-tuple (r0, r1, r2, r3, r4, r5) via cross-ratio!
+    let mut ordered_roots: Option<[F2; 6]> = None;
+    'match_loop: for i0 in 0..6 {
+        for i1 in 0..6 {
+            if i1 == i0 {
+                continue;
+            }
+            for i5 in 0..6 {
+                if i5 == i0 || i5 == i1 {
+                    continue;
+                }
+                let (r0, r1, r5) = (roots_h5[i0], roots_h5[i1], roots_h5[i5]);
+                let num_c = r1.sub(r5);
+                let den_c = r1.sub(r0);
+                if den_c.is_zero() {
+                    continue;
+                }
+                let mut m_lam = None;
+                let mut m_mu = None;
+                let mut m_nu = None;
+                let mut ok = true;
+                for k in 0..6 {
+                    if k == i0 || k == i1 || k == i5 {
+                        continue;
+                    }
+                    let zk = roots_h5[k];
+                    let denom = zk.sub(r5).mul(den_c);
+                    if denom.is_zero() {
+                        ok = false;
+                        break;
+                    }
+                    let val = zk.sub(r0).mul(num_c).mul(denom.inv());
+                    if val == lam && m_lam.is_none() {
+                        m_lam = Some(zk);
+                    } else if val == mu && m_mu.is_none() {
+                        m_mu = Some(zk);
+                    } else if val == nu && m_nu.is_none() {
+                        m_nu = Some(zk);
+                    } else {
+                        ok = false;
+                        break;
+                    }
+                }
+                if ok {
+                    if let (Some(rl), Some(rm), Some(rn)) = (m_lam, m_mu, m_nu) {
+                        ordered_roots = Some([r0, r1, rl, rm, rn, r5]);
+                        break 'match_loop;
+                    }
+                }
+            }
+        }
+    }
+    let rr = ordered_roots?;
+
+    let mut pairs: [([F2; 4], [F2; 4]); 16] = [([F2::ZERO; 4], [F2::ZERO; 4]); 16];
+    pairs[0] = (th4_null, [F2::ZERO, F2::ZERO, F2::ZERO, F2::ONE]);
+    let mut idx = 1usize;
+    let f0 = f6.c[0];
+    let f1 = f6.c[1];
+    let f3 = f6.c[3];
+    let f5 = f6.c[5];
+    for m in 0..6 {
+        for n in (m + 1)..6 {
+            let ca = G2_ODDS[m].0 ^ G2_ODDS[n].0;
+            let cb = G2_ODDS[m].1 ^ G2_ODDS[n].1;
+            let ri = rr[m];
+            let rj = rr[n];
+            let s = ri.add(rj);
+            let p_ = ri.mul(rj);
+            let p2 = p_.sqr();
+            let big_f0 = f0.double()
+                .add(f1.mul(s))
+                .add(f3.mul(s.mul(p_)))
+                .add(f5.mul(s.mul(p2)))
+                .add(p2.mul(p_).double());
+            let disc = s.sqr().sub(p_.mul4());
+            let cf_pt = [disc, s.mul(disc), p_.mul(disc), big_f0];
+            pairs[idx] = (heis2(ca, cb, th4_null), cf_pt);
+            idx += 1;
+        }
+    }
+
+    for i1 in 1..16 {
+        for i2 in (i1 + 1)..16 {
+            for i3 in (i2 + 1)..16 {
+                let idxs4 = [0, i1, i2, i3];
+                let mut m_th = [[F2::ZERO; 4]; 4];
+                let mut m_cf = [[F2::ZERO; 4]; 4];
+                for r in 0..4 {
+                    for c in 0..4 {
+                        m_th[r][c] = pairs[idxs4[c]].0[r];
+                        m_cf[r][c] = pairs[idxs4[c]].1[r];
+                    }
+                }
+                let Some(inv_th) = mat4_inv(m_th) else { continue };
+                let Some(inv_cf) = mat4_inv(m_cf) else { continue };
+                for i4 in 1..16 {
+                    if i4 == i1 || i4 == i2 || i4 == i3 {
+                        continue;
+                    }
+                    let c_th = mat4_vec(&inv_th, pairs[i4].0);
+                    let c_cf = mat4_vec(&inv_cf, pairs[i4].1);
+                    if c_th.iter().any(|x| x.is_zero()) || c_cf.iter().any(|x| x.is_zero()) {
+                        continue;
+                    }
+                    let mut m_scaled = [[F2::ZERO; 4]; 4];
+                    for c in 0..4 {
+                        let d_c = c_cf[c].mul(c_th[c].inv());
+                        for r in 0..4 {
+                            m_scaled[r][c] = m_cf[r][c].mul(d_c);
+                        }
+                    }
+                    let cand = mat4_mul(&m_scaled, &inv_th);
+                    if pairs.iter().all(|(thp, cfp)| proj_eq4(mat4_vec(&cand, *thp), *cfp)) {
+                        return Some(cand);
+                    }
+                }
+            }
+        }
+    }
+    None
 }
 
 /// Build 16-point-certified L_{CF -> Th} directly from (th4, a, b, ordered_roots6)!

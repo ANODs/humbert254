@@ -126,7 +126,7 @@ pub fn batch_inv_32(a: Theta4D, b: Theta4D) -> Option<(Theta4D, Theta4D)> {
 }
 
 #[inline]
-fn norm_proj_16(v: Theta4D) -> Theta4D {
+pub(crate) fn norm_proj_16(v: Theta4D) -> Theta4D {
     let Some(idx) = (0..16).find(|&i| !v[i].is_zero()) else { return v };
     let inv = v[idx].inv();
     let mut out = [F2::ZERO; 16];
@@ -139,7 +139,7 @@ fn norm_proj_16(v: Theta4D) -> Theta4D {
 /// Zero-reduction-WHT 4D theta doubling: BOTH WHT-16 stages run completely unreduced (< 16*P)
 /// and feed directly into `sqr_lazy` and `mul_lazy_canon`!
 #[inline(always)]
-fn theta4_double_fast(inv_null: &Theta4D, inv_a: &Theta4D, p: Theta4D) -> Theta4D {
+pub(crate) fn theta4_double_fast(inv_null: &Theta4D, inv_a: &Theta4D, p: Theta4D) -> Theta4D {
     let y_lazy = hadamard_16_lazy(sqr_16(p));
     let mut y2_div_a = [F2::ZERO; 16];
     for i in 0..16 {
@@ -155,7 +155,7 @@ fn theta4_double_fast(inv_null: &Theta4D, inv_a: &Theta4D, p: Theta4D) -> Theta4
 
 /// Precompute 16-entry phase table (mod 4) for symmetric diagonal Weil operator U(B).
 #[inline(always)]
-fn precompute_u_phases(b: &Mat4F2) -> [u8; 16] {
+pub(crate) fn precompute_u_phases(b: &Mat4F2) -> [u8; 16] {
     let mut ph = [0u8; 16];
     for x in 0..16 {
         let mut quad = 0u8;
@@ -175,7 +175,7 @@ fn precompute_u_phases(b: &Mat4F2) -> [u8; 16] {
 }
 
 #[inline(always)]
-fn apply_u_phases(ph: &[u8; 16], vec: Theta4D) -> Theta4D {
+pub(crate) fn apply_u_phases(ph: &[u8; 16], vec: Theta4D) -> Theta4D {
     let mut out = [F2::ZERO; 16];
     for x in 0..16 {
         let v = vec[x];
@@ -204,11 +204,11 @@ pub fn optimal_tree_split(rem: usize) -> usize {
 
 // ---- Exact F_2 Linear Algebra & Sp_8(F_2) Bruhat Decomposition ----
 
-type Mat8F2 = [[u8; 8]; 8];
-type Mat4F2 = [[u8; 4]; 4];
+pub(crate) type Mat8F2 = [[u8; 8]; 8];
+pub(crate) type Mat4F2 = [[u8; 4]; 4];
 
 #[derive(Clone, Debug)]
-enum WeilOp {
+pub(crate) enum WeilOp {
     H,
     A(Mat4F2),
     U(Mat4F2),
@@ -252,7 +252,7 @@ fn mat4_mul_f2(a: &Mat4F2, b: &Mat4F2) -> Mat4F2 {
     out
 }
 
-fn mat4_trans_f2(a: &Mat4F2) -> Mat4F2 {
+pub(crate) fn mat4_trans_f2(a: &Mat4F2) -> Mat4F2 {
     let mut out = [[0u8; 4]; 4];
     for r in 0..4 {
         for c in 0..4 {
@@ -334,7 +334,7 @@ fn mat_h_sp8() -> Mat8F2 {
     m
 }
 
-fn build_symp_matrix_for_kernel(k_vecs: &[[u8; 8]; 4]) -> Option<Mat8F2> {
+pub(crate) fn build_symp_matrix_for_kernel(k_vecs: &[[u8; 8]; 4]) -> Option<Mat8F2> {
     // Verify K is maximal isotropic
     for i in 0..4 {
         for j in (i + 1)..4 {
@@ -381,7 +381,7 @@ fn build_symp_matrix_for_kernel(k_vecs: &[[u8; 8]; 4]) -> Option<Mat8F2> {
     Some(m)
 }
 
-fn decompose_sp8_f2(m_in: &Mat8F2) -> Option<Vec<WeilOp>> {
+pub(crate) fn decompose_sp8_f2(m_in: &Mat8F2) -> Option<Vec<WeilOp>> {
     let mut cur = *m_in;
     let mut ops_left: Vec<WeilOp> = Vec::new();
 
@@ -467,7 +467,7 @@ fn decompose_sp8_f2(m_in: &Mat8F2) -> Option<Vec<WeilOp>> {
     Some(ops)
 }
 
-fn apply_weil_op(op: &WeilOp, vec: Theta4D) -> Theta4D {
+pub(crate) fn apply_weil_op(op: &WeilOp, vec: Theta4D) -> Theta4D {
     match op {
         WeilOp::H => hadamard_16(vec),
         WeilOp::A(a) => {
@@ -517,7 +517,7 @@ fn apply_weil_op(op: &WeilOp, vec: Theta4D) -> Theta4D {
     }
 }
 
-fn apply_weil_sp8(ops: &[WeilOp], mut vec: Theta4D) -> Theta4D {
+pub(crate) fn apply_weil_sp8(ops: &[WeilOp], mut vec: Theta4D) -> Theta4D {
     for op in ops.iter().rev() {
         vec = apply_weil_op(op, vec);
     }
@@ -525,7 +525,7 @@ fn apply_weil_sp8(ops: &[WeilOp], mut vec: Theta4D) -> Theta4D {
 }
 
 /// Zero-heap-alloc F_2 Gaussian elimination on packed u64 rows (n_vars <= 48, m <= 64).
-fn solve_f2_linear_u64_stack<const M: usize>(mut rows: [(u64, u8); M], m: usize, n_vars: usize) -> Option<u64> {
+pub(crate) fn solve_f2_linear_u64_stack<const M: usize>(mut rows: [(u64, u8); M], m: usize, n_vars: usize) -> Option<u64> {
     let mut piv_cols = [(0usize, 0usize); 48];
     let mut n_piv = 0usize;
     let mut r = 0usize;
@@ -563,7 +563,7 @@ fn solve_f2_linear_u64_stack<const M: usize>(mut rows: [(u64, u8); M], m: usize,
 }
 
 /// Exact F_2 Gaussian elimination on packed u64 rows (n_vars <= 48).
-fn solve_f2_linear_u64(rows_in: &[(u64, u8)], n_vars: usize) -> Option<u64> {
+pub(crate) fn solve_f2_linear_u64(rows_in: &[(u64, u8)], n_vars: usize) -> Option<u64> {
     let mut rows: Vec<(u64, u8)> = rows_in.to_vec();
     let m = rows.len();
     let mut piv_cols = Vec::with_capacity(n_vars);
@@ -603,7 +603,7 @@ fn solve_f2_linear_u64(rows_in: &[(u64, u8)], n_vars: usize) -> Option<u64> {
 // 2. Exact 36-Null Product Splitting (12-vs-4 Dichotomy)
 // ============================================================================
 
-fn find_splitting_sp8(null_final: Theta4D) -> (Option<Mat8F2>, usize) {
+pub(crate) fn find_splitting_sp8(null_final: Theta4D) -> (Option<Mat8F2>, usize) {
     let mut vanish: Vec<u8> = Vec::with_capacity(40);
     for a in 0usize..16 {
         for b in 0usize..16 {
@@ -718,7 +718,7 @@ fn find_splitting_sp8(null_final: Theta4D) -> (Option<Mat8F2>, usize) {
     (Some(m), n_van)
 }
 
-fn extract_product_factors(null_split: Theta4D) -> Option<([F2; 4], [F2; 4])> {
+pub(crate) fn extract_product_factors(null_split: Theta4D) -> Option<([F2; 4], [F2; 4])> {
     let idx0 = (0..16).find(|&i| !null_split[i].is_zero())?;
     let u1_0 = idx0 & 3;
     let u2_0 = idx0 >> 2;
@@ -769,7 +769,7 @@ fn g2_2tor_bits(th_null: [F2; 4], th_pt: [F2; 4]) -> Option<([u8; 2], [u8; 2])> 
     None
 }
 
-fn run_4d_kani_product_ver(
+pub(crate) fn run_4d_kani_product_ver(
     th_a: [F2; 4],
     jac_a: &H5Jac,
     l_cf2th_a: &[[F2; 4]; 4],
@@ -1329,7 +1329,7 @@ fn decompress_o5_matrix(
     }
 }
 
-fn fiat_shamir_challenge_2d_v2(pk_a: F2, pk_b: F2, com_a: F2, com_b: F2, msg: &[u8], l_ch: usize) -> Vec<u8> {
+pub(crate) fn fiat_shamir_challenge_2d_v2(pk_a: F2, pk_b: F2, com_a: F2, com_b: F2, msg: &[u8], l_ch: usize) -> Vec<u8> {
     let mut buf = Vec::with_capacity(20 + 4 * F2::BYTE_LEN + msg.len());
     buf.extend_from_slice(b"HumbertSign-2D-v2|");
     buf.extend_from_slice(&pk_a.to_bytes_vec());

@@ -1063,6 +1063,160 @@ pub fn x2_to_o0(v: &Vec8) -> Option<Vec8> {
 // 3. Exact 8D Integer LLL (Bareiss Integral Gram-Schmidt, ZERO Float Overflow!)
 // ============================================================================
 
+/// Fast Stage-1 FP-Gram-Schmidt 8D integer basis reduction (returns exact unimodular integer basis
+/// in ~0.25 ms; ideal for short-vector screening where norm divisibility is checked in exact BI!).
+pub fn fast_fp_lll_8d(mut basis: [Vec8; 8], mut g: [[BI; 8]; 8]) -> [Vec8; 8] {
+    let n = 8usize;
+    let to_f64_shifted = |x: &BI, shift: usize| -> f64 {
+        if x.is_zero() {
+            return 0.0;
+        }
+        let w = shift / 64;
+        if w >= x.d.len() {
+            return 0.0;
+        }
+        let b = shift % 64;
+        let mut acc = 0.0f64;
+        for i in (w..x.d.len()).rev() {
+            let limb = if b == 0 {
+                x.d[i]
+            } else {
+                let hi = if i + 1 < x.d.len() { x.d[i + 1] << (64 - b) } else { 0 };
+                (x.d[i] >> b) | hi
+            };
+            acc = acc * 18446744073709551616.0 + (limb as f64);
+        }
+        if x.neg { -acc } else { acc }
+    };
+    let build_gf = |g: &[[BI; 8]; 8]| -> ([[f64; 8]; 8], usize) {
+        let max_bits = (0..n).map(|i| g[i][i].bit_len()).max().unwrap_or(0);
+        let shift = if max_bits > 900 { max_bits - 900 } else { 0 };
+        let mut gf = [[0.0f64; 8]; 8];
+        for i in 0..n {
+            for j in 0..=i {
+                let v = to_f64_shifted(&g[i][j], shift);
+                gf[i][j] = v;
+                gf[j][i] = v;
+            }
+        }
+        (gf, shift)
+    };
+    let update_gs_row = |i: usize, gf: &[[f64; 8]; 8], mu: &mut [[f64; 8]; 8], b_star: &mut [f64; 8]| {
+        for j in 0..i {
+            let mut s = gf[i][j];
+            for l in 0..j {
+                s -= mu[i][l] * mu[j][l] * b_star[l];
+            }
+            mu[i][j] = if b_star[j] > 0.0 { s / b_star[j] } else { 0.0 };
+        }
+        let mut d = gf[i][i];
+        for l in 0..i {
+            d -= mu[i][l] * mu[i][l] * b_star[l];
+        }
+        b_star[i] = d.max(1e-300);
+    };
+    let (mut gf, mut shift) = build_gf(&g);
+    let mut mu = [[0.0f64; 8]; 8];
+    let mut b_star = [0.0f64; 8];
+    b_star[0] = gf[0][0].max(1e-300);
+    let mut k = 1usize;
+    let mut iters = 0usize;
+    while k < n && iters < 8000 {
+        iters += 1;
+        update_gs_row(k, &gf, &mut mu, &mut b_star);
+        let mut changed = false;
+        for j in (0..k).rev() {
+            let m = mu[k][j];
+            if m.abs() > 0.501 {
+                let q = if m.abs() < 4.5e15 {
+                    BI::from_i64(m.round() as i64)
+                } else {
+                    let neg = m < 0.0;
+                    let am = m.abs();
+                    let exp = am.log2().floor() as usize;
+                    let mant = (am / 2.0f64.powi(exp as i32 - 50)).round() as u64;
+                    let bi = BI::from_u64(mant).shl(exp - 50);
+                    if neg { bi.neg() } else { bi }
+                };
+                if !q.is_zero() {
+                    if q.d.len() == 1 && q.d[0] == 1 {
+                        if !q.neg {
+                            for c in 0..8 { basis[k][c] = basis[k][c].sub(&basis[j][c]); }
+                            let g_kk_new = g[k][k].sub(&g[k][j].shl(1)).add(&g[j][j]);
+                            for i in 0..n {
+                                if i != k {
+                                    let val = g[k][i].sub(&g[j][i]);
+                                    g[k][i] = val.clone();
+                                    g[i][k] = val;
+                                }
+                            }
+                            g[k][k] = g_kk_new;
+                        } else {
+                            for c in 0..8 { basis[k][c] = basis[k][c].add(&basis[j][c]); }
+                            let g_kk_new = g[k][k].add(&g[k][j].shl(1)).add(&g[j][j]);
+                            for i in 0..n {
+                                if i != k {
+                                    let val = g[k][i].add(&g[j][i]);
+                                    g[k][i] = val.clone();
+                                    g[i][k] = val;
+                                }
+                            }
+                            g[k][k] = g_kk_new;
+                        }
+                    } else {
+                        for c in 0..8 { basis[k][c] = basis[k][c].sub(&q.mul(&basis[j][c])); }
+                        let q2 = q.sqr();
+                        let g_kk_new = g[k][k].sub(&q.mul(&g[k][j]).shl(1)).add(&q2.mul(&g[j][j]));
+                        for i in 0..n {
+                            if i != k {
+                                let val = g[k][i].sub(&q.mul(&g[j][i]));
+                                g[k][i] = val.clone();
+                                g[i][k] = val;
+                            }
+                        }
+                        g[k][k] = g_kk_new;
+                    }
+                    let qf = q.to_f64();
+                    mu[k][j] -= qf;
+                    for l in 0..j { mu[k][l] -= qf * mu[j][l]; }
+                    changed = true;
+                }
+            }
+        }
+        if changed {
+            let k_bits = g[k][k].bit_len();
+            if k_bits > shift + 950 || (shift > 0 && k_bits < shift + 200) {
+                let res = build_gf(&g);
+                gf = res.0;
+                shift = res.1;
+                b_star[0] = gf[0][0].max(1e-300);
+                for i in 1..k { update_gs_row(i, &gf, &mut mu, &mut b_star); }
+            } else {
+                for i in 0..n {
+                    let v = to_f64_shifted(&g[k][i], shift);
+                    gf[k][i] = v;
+                    gf[i][k] = v;
+                }
+            }
+            continue;
+        }
+        if b_star[k] < (0.75 - mu[k][k - 1] * mu[k][k - 1]) * b_star[k - 1] {
+            basis.swap(k, k - 1);
+            g.swap(k, k - 1);
+            gf.swap(k, k - 1);
+            for r in 0..n {
+                g[r].swap(k, k - 1);
+                gf[r].swap(k, k - 1);
+            }
+            update_gs_row(k - 1, &gf, &mut mu, &mut b_star);
+            k = if k > 1 { k - 1 } else { 1 };
+        } else {
+            k += 1;
+        }
+    }
+    basis
+}
+
 /// Fast Zero-Alloc FP-Gram-Schmidt + Exact Cohen Alg. 2.6.7 8D LLL:
 /// Zero-alloc top-limb f64 Gram-Schmidt reduces the 8D basis cleanly in ~1-3 ms, followed by
 /// exact integer Cohen Alg. 2.6.7 certification with Knuth-D base-2^64 division!
@@ -1390,90 +1544,76 @@ pub fn find_short_resp_and_aux_prime_rs(
 }
 
 /// Incremental exact row-HNF of an m x 8 integer matrix (full rank 8) -> upper triangular 8 x 8 HNF!
-/// Reduces the first 8 rows first, then folds each extra row one-by-one to prevent intermediate swell.
+/// Maintains an upper-triangular 8-slot basis incrementally so intermediate bit-lengths stay bounded
+/// AND works regardless of whether the first 8 input rows are linearly independent!
 pub fn hnf_z8(rows_in: &[Vec8]) -> [Vec8; 8] {
-    fn hnf_core(rows: &mut [Vec8]) {
-        let m = rows.len();
-        let mut piv_row = 0usize;
-        for col in 0..8 {
-            loop {
-                let mut best_idx: Option<usize> = None;
-                for r in piv_row..m {
-                    if !rows[r][col].is_zero() {
-                        let take = match best_idx {
-                            None => true,
-                            Some(bi) => rows[r][col].cmp_mag(&rows[bi][col]) == Ordering::Less,
-                        };
-                        if take { best_idx = Some(r); }
+    let mut basis: [Option<Vec8>; 8] = std::array::from_fn(|_| None);
+    for raw in rows_in {
+        let mut row = raw.clone();
+        for c in 0..8 {
+            if row[c].is_zero() {
+                continue;
+            }
+            if basis[c].is_none() {
+                if row[c].neg {
+                    for j in c..8 {
+                        row[j] = row[j].neg();
                     }
                 }
-                let bi = best_idx.expect("rank < 8 in hnf_z8");
-                rows.swap(piv_row, bi);
-                if rows[piv_row][col].neg {
-                    for c in col..8 { rows[piv_row][c] = rows[piv_row][c].neg(); }
+                basis[c] = Some(row);
+                break;
+            }
+            let mut b = basis[c].take().unwrap();
+            if b[c].neg {
+                for j in c..8 {
+                    b[j] = b[j].neg();
                 }
-                let piv = rows[piv_row][col].clone();
-                let mut reduced_any = false;
-                for r in (piv_row + 1)..m {
-                    if !rows[r][col].is_zero() {
-                        let (q, _) = rows[r][col].div_rem_euclid(&piv);
-                        for c in col..8 {
-                            rows[r][c] = rows[r][c].sub(&q.mul(&rows[piv_row][c]));
+            }
+            if row[c].neg {
+                for j in c..8 {
+                    row[j] = row[j].neg();
+                }
+            }
+            while !row[c].is_zero() {
+                if row[c].cmp_mag(&b[c]) == Ordering::Less {
+                    std::mem::swap(&mut b, &mut row);
+                }
+                let (q, _) = row[c].div_rem_euclid(&b[c]);
+                for j in c..8 {
+                    row[j] = row[j].sub(&q.mul(&b[j]));
+                }
+            }
+            for j in (c + 1)..8 {
+                if let Some(ref bj) = basis[j] {
+                    if !b[j].is_zero() {
+                        let (qj, _) = b[j].div_rem_euclid(&bj[j]);
+                        if !qj.is_zero() {
+                            for t in j..8 {
+                                b[t] = b[t].sub(&qj.mul(&bj[t]));
+                            }
                         }
-                        if !rows[r][col].is_zero() {
-                            reduced_any = true;
-                        }
                     }
                 }
-                if !reduced_any {
-                    break;
-                }
             }
-            let piv = rows[piv_row][col].clone();
-            for r in 0..piv_row {
-                let (q, _) = rows[r][col].div_rem_euclid(&piv);
+            basis[c] = Some(b);
+        }
+    }
+    let mut out: [Vec8; 8] = std::array::from_fn(|i| basis[i].take().expect("rank < 8 in hnf_z8"));
+    for c in 0..8 {
+        let piv = out[c][c].clone();
+        for r in 0..c {
+            if !out[r][c].is_zero() {
+                let (q, _) = out[r][c].div_rem_euclid(&piv);
                 if !q.is_zero() {
-                    for c in col..8 {
-                        rows[r][c] = rows[r][c].sub(&q.mul(&rows[piv_row][c]));
+                    for j in c..8 {
+                        let term = q.mul(&out[c][j]);
+                        out[r][j] = out[r][j].sub(&term);
                     }
                 }
             }
-            piv_row += 1;
         }
     }
-
-    if rows_in.len() <= 9 {
-        let mut rows = rows_in.to_vec();
-        hnf_core(&mut rows);
-        return std::array::from_fn(|i| rows[i].clone());
-    }
-    // Fold rows incrementally into a 9-row working buffer (keeps entry bit-lengths bounded!)
-    let mut work: Vec<Vec8> = rows_in[..8].to_vec();
-    hnf_core(&mut work);
-    work.push(rows_in[8].clone());
-    for extra in &rows_in[8..] {
-        work[8] = extra.clone();
-        // Fast pre-reduction of work[8] against current upper-triangular HNF rows 0..8
-        let mut nonzero = false;
-        for col in 0..8 {
-            if !work[8][col].is_zero() {
-                let (q, rem) = work[8][col].div_rem_euclid(&work[col][col]);
-                if !q.is_zero() {
-                    for c in col..8 {
-                        work[8][c] = work[8][c].sub(&q.mul(&work[col][c]));
-                    }
-                }
-                if !rem.is_zero() {
-                    nonzero = true;
-                    break;
-                }
-            }
-        }
-        if nonzero {
-            hnf_core(&mut work);
-        }
-    }
-    std::array::from_fn(|i| work[i].clone())
+    out
 }
 
 /// Construct left O-ideal I_aux of odd prime O_5-norm q_o5 (rational norm q_rat) natively in Rust!

@@ -549,7 +549,7 @@ private theorem z3Eval_mergeHead {R : Type} [CommRing R] (a b t : R)
       · simp only [z3Eval, hTail ((m2, c2) :: qs)]; grind
       · simp only [z3Eval, ih]; grind
 
-theorem z3Eval_add {R : Type} [CommRing R] (a b t : R) (p q : Z3Poly) :
+private theorem z3Eval_add {R : Type} [CommRing R] (a b t : R) (p q : Z3Poly) :
     z3Eval a b t (z3Add p q) = z3Eval a b t p + z3Eval a b t q := by
   induction p generalizing q with
   | nil => simp only [z3Add, z3Eval]; grind
@@ -557,13 +557,13 @@ theorem z3Eval_add {R : Type} [CommRing R] (a b t : R) (p q : Z3Poly) :
     rcases hd with ⟨m1, c1⟩; simp only [z3Add, z3Eval]
     rw [z3Eval_mergeHead a b t m1 c1 ps (z3Add ps) ih q]
 
-theorem z3Eval_neg {R : Type} [CommRing R] (a b t : R) (p : Z3Poly) :
+private theorem z3Eval_neg {R : Type} [CommRing R] (a b t : R) (p : Z3Poly) :
     z3Eval a b t (z3Neg p) = -z3Eval a b t p := by
   induction p with
   | nil => simp only [z3Neg, z3Eval]; grind
   | cons hd ps ih => rcases hd with ⟨m, c⟩; simp only [z3Neg, z3Eval, ih, ic_neg]; grind
 
-theorem z3Eval_sub {R : Type} [CommRing R] (a b t : R) (p q : Z3Poly) :
+private theorem z3Eval_sub {R : Type} [CommRing R] (a b t : R) (p q : Z3Poly) :
     z3Eval a b t (z3Sub p q) = z3Eval a b t p - z3Eval a b t q := by
   unfold z3Sub; rw [z3Eval_add, z3Eval_neg]; grind
 
@@ -610,23 +610,23 @@ private theorem z3Eval_mulAux {R : Type} [CommRing R] (a b t : R)
   | nil => simp only [z3MulAux, z3Eval]; grind
   | cons hd ps ih => rcases hd with ⟨m, c⟩; simp only [z3MulAux, z3Eval]; rw [ih, z3Eval_insertBin, z3Eval_scaleTerm]; grind
 
-theorem z3Eval_mul {R : Type} [CommRing R] (a b t : R) (p q : Z3Poly) :
+private theorem z3Eval_mul {R : Type} [CommRing R] (a b t : R) (p q : Z3Poly) :
     z3Eval a b t (z3Mul p q) = z3Eval a b t p * z3Eval a b t q := by
   unfold z3Mul; rw [z3Eval_foldAdd, z3Eval_mulAux]; simp only [z3Eval, z3ListEval]; grind
 
-theorem z3Eval_z3C {R : Type} [CommRing R] (a b t : R) (n : Int) :
+private theorem z3Eval_z3C {R : Type} [CommRing R] (a b t : R) (n : Int) :
     z3Eval a b t (z3C n) = ic n := by
   unfold z3C; split
   · rename_i h; have hn : n = 0 := eq_of_beq h; subst hn; simp [z3Eval, ic_zero]
   · simp only [T3, z3Eval, Mono3.eval]; grind
 
-theorem z3Eval_pow {R : Type} [CommRing R] (a b t : R) (p : Z3Poly) (n : Nat) :
+private theorem z3Eval_pow {R : Type} [CommRing R] (a b t : R) (p : Z3Poly) (n : Nat) :
     z3Eval a b t (z3Pow p n) = (z3Eval a b t p) ^ n := by
   induction n with
   | zero => simp only [z3Pow, z3Eval_z3C]; have h1 : ic (R := R) 1 = 1 := Ring.intCast_one; rw [h1]; grind
   | succ n' ih => simp only [z3Pow, z3Eval_mul, ih]; exact (Semiring.pow_succ (z3Eval a b t p) n').symm
 
-theorem z3Eval_eq_of_sub_nil {R : Type} [CommRing R] (a b t : R) (p q : Z3Poly)
+private theorem z3Eval_eq_of_sub_nil {R : Type} [CommRing R] (a b t : R) (p q : Z3Poly)
     (h : z3Sub p q = []) : z3Eval a b t p = z3Eval a b t q := by
   have h0 : z3Eval a b t (z3Sub p q) = 0 := by rw [h]; rfl
   rw [z3Eval_sub] at h0; grind
@@ -1050,7 +1050,7 @@ private theorem z4Eval_mergeHead {R : Type} [CommRing R] (k1 k2 k3 k4 : R)
       · simp only [z4Eval, hTail ((m2, c2) :: qs)]; grind
       · simp only [z4Eval, ih]; grind
 
-theorem z4Eval_add {R : Type} [CommRing R] (k1 k2 k3 k4 : R) (p q : Z4Poly) :
+private theorem z4Eval_add {R : Type} [CommRing R] (k1 k2 k3 k4 : R) (p q : Z4Poly) :
     z4Eval k1 k2 k3 k4 (z4Add p q) = z4Eval k1 k2 k3 k4 p + z4Eval k1 k2 k3 k4 q := by
   induction p generalizing q with
   | nil => simp only [z4Add, z4Eval]; grind
@@ -1058,13 +1058,13 @@ theorem z4Eval_add {R : Type} [CommRing R] (k1 k2 k3 k4 : R) (p q : Z4Poly) :
     rcases hd with ⟨m1, c1⟩; simp only [z4Add, z4Eval]
     rw [z4Eval_mergeHead k1 k2 k3 k4 m1 c1 ps (z4Add ps) ih q]
 
-theorem z4Eval_neg {R : Type} [CommRing R] (k1 k2 k3 k4 : R) (p : Z4Poly) :
+private theorem z4Eval_neg {R : Type} [CommRing R] (k1 k2 k3 k4 : R) (p : Z4Poly) :
     z4Eval k1 k2 k3 k4 (z4Neg p) = -z4Eval k1 k2 k3 k4 p := by
   induction p with
   | nil => simp only [z4Neg, z4Eval]; grind
   | cons hd ps ih => rcases hd with ⟨m, c⟩; simp only [z4Neg, z4Eval, ih, ic_neg]; grind
 
-theorem z4Eval_sub {R : Type} [CommRing R] (k1 k2 k3 k4 : R) (p q : Z4Poly) :
+private theorem z4Eval_sub {R : Type} [CommRing R] (k1 k2 k3 k4 : R) (p q : Z4Poly) :
     z4Eval k1 k2 k3 k4 (z4Sub p q) = z4Eval k1 k2 k3 k4 p - z4Eval k1 k2 k3 k4 q := by
   unfold z4Sub; rw [z4Eval_add, z4Eval_neg]; grind
 
@@ -1112,23 +1112,23 @@ private theorem z4Eval_mulAux {R : Type} [CommRing R] (k1 k2 k3 k4 : R)
   | nil => simp only [z4MulAux, z4Eval]; grind
   | cons hd ps ih => rcases hd with ⟨m, c⟩; simp only [z4MulAux, z4Eval]; rw [ih, z4Eval_insertBin, z4Eval_scaleTerm]; grind
 
-theorem z4Eval_mul {R : Type} [CommRing R] (k1 k2 k3 k4 : R) (p q : Z4Poly) :
+private theorem z4Eval_mul {R : Type} [CommRing R] (k1 k2 k3 k4 : R) (p q : Z4Poly) :
     z4Eval k1 k2 k3 k4 (z4Mul p q) = z4Eval k1 k2 k3 k4 p * z4Eval k1 k2 k3 k4 q := by
   unfold z4Mul; rw [z4Eval_foldAdd, z4Eval_mulAux]; simp only [z4Eval, z4ListEval]; grind
 
-theorem z4Eval_z4C {R : Type} [CommRing R] (k1 k2 k3 k4 : R) (n : Int) :
+private theorem z4Eval_z4C {R : Type} [CommRing R] (k1 k2 k3 k4 : R) (n : Int) :
     z4Eval k1 k2 k3 k4 (z4C n) = ic n := by
   unfold z4C; split
   · rename_i h; have hn : n = 0 := eq_of_beq h; subst hn; simp [z4Eval, ic_zero]
   · simp only [T4, z4Eval, Mono4.eval]; grind
 
-theorem z4Eval_pow {R : Type} [CommRing R] (k1 k2 k3 k4 : R) (p : Z4Poly) (n : Nat) :
+private theorem z4Eval_pow {R : Type} [CommRing R] (k1 k2 k3 k4 : R) (p : Z4Poly) (n : Nat) :
     z4Eval k1 k2 k3 k4 (z4Pow p n) = (z4Eval k1 k2 k3 k4 p) ^ n := by
   induction n with
   | zero => simp only [z4Pow, z4Eval_z4C]; have h1 : ic (R := R) 1 = 1 := Ring.intCast_one; rw [h1]; grind
   | succ n' ih => simp only [z4Pow, z4Eval_mul, ih]; exact (Semiring.pow_succ (z4Eval k1 k2 k3 k4 p) n').symm
 
-theorem z4Eval_eq_of_sub_nil {R : Type} [CommRing R] (k1 k2 k3 k4 : R) (p q : Z4Poly)
+private theorem z4Eval_eq_of_sub_nil {R : Type} [CommRing R] (k1 k2 k3 k4 : R) (p q : Z4Poly)
     (h : z4Sub p q = []) : z4Eval k1 k2 k3 k4 p = z4Eval k1 k2 k3 k4 q := by
   have h0 : z4Eval k1 k2 k3 k4 (z4Sub p q) = 0 := by rw [h]; rfl
   rw [z4Eval_sub] at h0; grind

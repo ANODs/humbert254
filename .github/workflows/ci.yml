@@ -29,7 +29,7 @@ jobs:
             pqc_v3/track_i_h5_multiblock_sign/H5Kani4DMultiBlock.lean \
             pqc_v3/track_j_humbert7sign_prototype/Humbert7Sign.lean \
             pqc_v3/track_k_humbertsign_2d_and_rust_signer/HumbertSign2D.lean \
-            pqc_v4/track_n_humbertsign2d_v2_sqisign_killer/HumbertSign2Dv2.lean \
+            pqc_v4/track_n_humbertsign2d_v2/HumbertSign2Dv2.lean \
             pqc_v4/track_o_genus3_e2e_and_pq_web3/Genus3O7BridgeAndPQWallet.lean <<'PY'
           import re, sys
           for path in sys.argv[1:]:
@@ -57,7 +57,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - name: Check byte-identical Track E == Track I Rust verifier & run HybridSign-v1
+      - name: Check byte-identical verifier, Genus-3 highlight, security params & HybridSign-v1
         run: |
           diff -q \
             pqc_v3/track_e_humbertsign_e2e/rust_humbertsign_e2e/src/t2_ferrari.rs \
@@ -65,6 +65,8 @@ jobs:
           diff -q \
             pqc_v3/track_e_humbertsign_e2e/rust_humbertsign_e2e/src/humbertsign.rs \
             pqc_v3/track_i_h5_multiblock_sign/rust_humbertsign_151_e2e/src/humbertsign.rs
+          python3 genus3_highlight/verify_genus3_math.py
+          python3 pqc_v4/security_params_check.py
           python3 pqc_v3/track_g_cubic_klpt_and_hybrid/hybrid_mldsa_humbertsign.py
       - name: Run PQC v3 Rust E2E suites (Tracks E, F, I, J, K)
         run: |
@@ -75,5 +77,5 @@ jobs:
           (cd pqc_v3/track_k_humbertsign_2d_and_rust_signer/rust_humbertsign_2d_p151 && cargo run --release)
       - name: Run PQC v4 Rust E2E suites (Track N 207 B HumbertSign-2D v2 & Track O Genus-3 O7+ bridge)
         run: |
-          (cd pqc_v4/track_n_humbertsign2d_v2_sqisign_killer/rust_humbertsign_2d_v2 && cargo test --release -- --test-threads=1 && cargo run --release)
+          (cd pqc_v4/track_n_humbertsign2d_v2/rust_humbertsign_2d_v2 && cargo test --release -- --test-threads=1 && cargo run --release)
           (cd pqc_v4/track_o_genus3_e2e_and_pq_web3/rust_o7_bridge && cargo run --release)

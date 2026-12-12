@@ -93,71 +93,71 @@ instance : NatCast O7 := ⟨fun n => ofInt (Int.ofNat n)⟩
 instance : SMul Nat O7 := ⟨fun n x => ofInt (Int.ofNat n) * x⟩
 instance : SMul Int O7 := ⟨fun n x => ofInt n * x⟩
 
-@[ext] theorem ext {x y : O7} (h0 : x.c0 = y.c0) (h1 : x.c1 = y.c1) (h2 : x.c2 = y.c2) : x = y := by
+@[ext] private theorem ext {x y : O7} (h0 : x.c0 = y.c0) (h1 : x.c1 = y.c1) (h2 : x.c2 = y.c2) : x = y := by
   cases x; cases y; simp only at h0 h1 h2; subst h0; subst h1; subst h2; rfl
 
-theorem add_c0 (x y : O7) : (x + y).c0 = x.c0 + y.c0 := rfl
-theorem add_c1 (x y : O7) : (x + y).c1 = x.c1 + y.c1 := rfl
-theorem add_c2 (x y : O7) : (x + y).c2 = x.c2 + y.c2 := rfl
-theorem sub_c0 (x y : O7) : (x - y).c0 = x.c0 - y.c0 := rfl
-theorem sub_c1 (x y : O7) : (x - y).c1 = x.c1 - y.c1 := rfl
-theorem sub_c2 (x y : O7) : (x - y).c2 = x.c2 - y.c2 := rfl
-theorem neg_c0 (x : O7) : (-x).c0 = -x.c0 := rfl
-theorem neg_c1 (x : O7) : (-x).c1 = -x.c1 := rfl
-theorem neg_c2 (x : O7) : (-x).c2 = -x.c2 := rfl
-theorem zero_c0 : zero.c0 = 0 := rfl
-theorem zero_c1 : zero.c1 = 0 := rfl
-theorem zero_c2 : zero.c2 = 0 := rfl
-theorem one_c0 : one.c0 = 1 := rfl
-theorem one_c1 : one.c1 = 0 := rfl
-theorem one_c2 : one.c2 = 0 := rfl
-theorem mul_c0 (x y : O7) :
+private theorem add_c0 (x y : O7) : (x + y).c0 = x.c0 + y.c0 := rfl
+private theorem add_c1 (x y : O7) : (x + y).c1 = x.c1 + y.c1 := rfl
+private theorem add_c2 (x y : O7) : (x + y).c2 = x.c2 + y.c2 := rfl
+private theorem sub_c0 (x y : O7) : (x - y).c0 = x.c0 - y.c0 := rfl
+private theorem sub_c1 (x y : O7) : (x - y).c1 = x.c1 - y.c1 := rfl
+private theorem sub_c2 (x y : O7) : (x - y).c2 = x.c2 - y.c2 := rfl
+private theorem neg_c0 (x : O7) : (-x).c0 = -x.c0 := rfl
+private theorem neg_c1 (x : O7) : (-x).c1 = -x.c1 := rfl
+private theorem neg_c2 (x : O7) : (-x).c2 = -x.c2 := rfl
+private theorem zero_c0 : zero.c0 = 0 := rfl
+private theorem zero_c1 : zero.c1 = 0 := rfl
+private theorem zero_c2 : zero.c2 = 0 := rfl
+private theorem one_c0 : one.c0 = 1 := rfl
+private theorem one_c1 : one.c1 = 0 := rfl
+private theorem one_c2 : one.c2 = 0 := rfl
+private theorem mul_c0 (x y : O7) :
     (x * y).c0 = x.c0 * y.c0 + (x.c1 * y.c2 + x.c2 * y.c1) - x.c2 * y.c2 := rfl
-theorem mul_c1 (x y : O7) :
+private theorem mul_c1 (x y : O7) :
     (x * y).c1 = (x.c0 * y.c1 + x.c1 * y.c0) + 2 * (x.c1 * y.c2 + x.c2 * y.c1) - x.c2 * y.c2 := rfl
-theorem mul_c2 (x y : O7) :
+private theorem mul_c2 (x y : O7) :
     (x * y).c2 = (x.c0 * y.c2 + x.c1 * y.c1 + x.c2 * y.c0) - (x.c1 * y.c2 + x.c2 * y.c1) + 3 * (x.c2 * y.c2) := rfl
 
-theorem alpha_cubic : alpha * alpha * alpha + alpha * alpha - ofInt 2 * alpha - one = zero := by
+private theorem alpha_cubic : alpha * alpha * alpha + alpha * alpha - ofInt 2 * alpha - one = zero := by
   decide
 
-theorem add_assoc (x y z : O7) : x + y + z = x + (y + z) := by
+private theorem add_assoc (x y z : O7) : x + y + z = x + (y + z) := by
   apply ext <;> simp only [add_c0, add_c1, add_c2] <;> omega
 
-theorem add_comm (x y : O7) : x + y = y + x := by
+private theorem add_comm (x y : O7) : x + y = y + x := by
   apply ext <;> simp only [add_c0, add_c1, add_c2] <;> omega
 
-theorem add_zero (x : O7) : x + zero = x := by
+private theorem add_zero (x : O7) : x + zero = x := by
   apply ext <;> simp only [add_c0, add_c1, add_c2, zero_c0, zero_c1, zero_c2] <;> omega
 
-theorem neg_add_cancel (x : O7) : -x + x = zero := by
+private theorem neg_add_cancel (x : O7) : -x + x = zero := by
   apply ext <;> simp only [add_c0, add_c1, add_c2, neg_c0, neg_c1, neg_c2, zero_c0, zero_c1, zero_c2] <;> omega
 
-theorem sub_eq_add_neg (x y : O7) : x - y = x + -y := by
+private theorem sub_eq_add_neg (x y : O7) : x - y = x + -y := by
   apply ext <;> simp only [sub_c0, sub_c1, sub_c2, add_c0, add_c1, add_c2, neg_c0, neg_c1, neg_c2] <;> omega
 
-theorem mul_comm (x y : O7) : x * y = y * x := by
+private theorem mul_comm (x y : O7) : x * y = y * x := by
   apply ext <;> simp only [mul_c0, mul_c1, mul_c2] <;> grind
 
-theorem mul_assoc (x y z : O7) : x * y * z = x * (y * z) := by
+private theorem mul_assoc (x y z : O7) : x * y * z = x * (y * z) := by
   apply ext <;> simp only [mul_c0, mul_c1, mul_c2] <;> grind
 
-theorem mul_one (x : O7) : x * one = x := by
+private theorem mul_one (x : O7) : x * one = x := by
   apply ext <;> simp only [mul_c0, mul_c1, mul_c2, one_c0, one_c1, one_c2] <;> grind
 
-theorem one_mul (x : O7) : one * x = x := by
+private theorem one_mul (x : O7) : one * x = x := by
   rw [mul_comm, mul_one]
 
-theorem left_distrib (x y z : O7) : x * (y + z) = x * y + x * z := by
+private theorem left_distrib (x y z : O7) : x * (y + z) = x * y + x * z := by
   apply ext <;> simp only [mul_c0, mul_c1, mul_c2, add_c0, add_c1, add_c2] <;> grind
 
-theorem right_distrib (x y z : O7) : (x + y) * z = x * z + y * z := by
+private theorem right_distrib (x y z : O7) : (x + y) * z = x * z + y * z := by
   rw [mul_comm, left_distrib, mul_comm z x, mul_comm z y]
 
-theorem zero_mul (x : O7) : zero * x = zero := by
+private theorem zero_mul (x : O7) : zero * x = zero := by
   apply ext <;> simp only [mul_c0, mul_c1, mul_c2, zero_c0, zero_c1, zero_c2] <;> grind
 
-theorem mul_zero (x : O7) : x * zero = zero := by
+private theorem mul_zero (x : O7) : x * zero = zero := by
   rw [mul_comm, zero_mul]
 
 instance : Lean.Grind.CommRing O7 where
@@ -259,7 +259,7 @@ theorem norm_eq_zero_iff (x : O7) : norm x = 0 ↔ x = zero := by
     exact ext h0.1 h0.2.1 h0.2.2
   · intro hx; subst hx; rfl
 
-theorem mul_ne_zero {x y : O7} (hx : x ≠ zero) (hy : y ≠ zero) : x * y ≠ zero := by
+private theorem mul_ne_zero {x y : O7} (hx : x ≠ zero) (hy : y ≠ zero) : x * y ≠ zero := by
   intro h0
   have hn : norm (x * y) = 0 := by rw [h0]; rfl
   rw [norm_mul] at hn
@@ -564,7 +564,6 @@ end Primes
 -- ============================================================================
 -- AXIOM AUDIT (MUST BE STRICTLY STANDARD: propext, Classical.choice, Quot.sound, or empty!)
 -- ============================================================================
-#print axioms O7.alpha_cubic
 #print axioms O7.norm_mul
 #print axioms O7.norm_eq_zero_iff
 #print axioms O7.mul_left_cancel

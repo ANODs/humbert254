@@ -1,76 +1,88 @@
-# Humbert254 & HumbertSign: Verified Higher-Dimensional Real-Multiplication Post-Quantum Isogenies ($\mathcal{H}_5$ & $\mathcal{H}_7$) and 236 Lean 4.36 Proofs
+# Real-Multiplication Isogenies on $\mathcal{H}_5$ & $\mathcal{H}_7$, Constant-Time Genus-2 RM Arithmetic, and Standalone Lean 4.36 Verification
 
 **Author:** Timofei Timoshkin (`timoshkin.timofey@gmail.com`)  
-**100% Post-Quantum Explainer & Live Scannable QR Test (`pqc2027/`):** https://anods.github.io/humbert254/pqc2027/  
-**5-Tab Interactive Browser Lab (`site/` — BigInt DH/qDSA, Ramanujan graphs, $n=7$ quartic, Lean 4 explorer, PQC Lab):** https://anods.github.io/humbert254/  
-**GitHub Repository:** https://github.com/ANODs/humbert254
-
-### Standalone Preprint Series & Technical Brief (`paper/`)
-0. **Executive Technical Brief (2 pages, PQC v4 summary):** [`paper/PQC_v4_Executive_Technical_Brief.pdf`](./paper/PQC_v4_Executive_Technical_Brief.pdf)
-1. **Paper 1 (Unified `Humbert254` — classical ECC + foundational RM tower):** [`paper/main.pdf`](./paper/main.pdf)  
-   *From Elliptic Power-Residue Autocorrelations to Verified Classical & Post-Quantum Real-Multiplication Cryptography, Higher-Genus Moduli, and Algebraic DLP Barriers.* *(Note: `Humbert254` itself is classical ECC, not post-quantum.)*
-2. **Paper 2 (Standalone PQC — `HumbertSign` on $\mathcal{H}_5$):** [`paper/HumbertSign_Standalone_Paper.pdf`](./paper/HumbertSign_Standalone_Paper.pdf)  
-   *HumbertSign: Post-Quantum Signatures, Closed-Form Kummer Pushforward, Totally-Positive Split-Prime Isogenies, and Verified $\mathcal{O}_5$-KLPT Arithmetic on the Humbert Surface $\mathcal{H}_5$.*
-3. **Paper 3 (Standalone Genus-3 PQC — Cubic RM on $\mathcal{H}_7$):** [`paper/Genus3_H7_CubicRM_Isogenies_Paper.pdf`](./paper/Genus3_H7_CubicRM_Isogenies_Paper.pdf)  
-   *Nine-Regular Cubic Real-Multiplication $(2,2,2)$-Isogenies on Genus-3 Smooth Plane Quartics and the Hilbert Modular Threefold $\mathcal{H}_7$.*
-4. **Paper 4 (Standalone Genus-3 Equations, Cubic-KLPT & H1 2027 Hybrid PQC):** [`paper/H7_Degree10_Equations_CubicKLPT_Paper.pdf`](./paper/H7_Degree10_Equations_CubicKLPT_Paper.pdf)  
-   *Explicit Degree-10 Defining Equations of the Hilbert Modular Threefold $\mathcal{H}_7 \subset \mathbb{P}^7$, Cryptographic Cubic $\mathcal{O}_7^+$-KLPT, and H1 2027 Hybrid Post-Quantum Signatures.*
-5. **Paper 5 (Standalone Cryptographic-Scale 151-Bit Zero-Pad `HumbertSign` & `Humbert7Sign`):** [`paper/HumbertSign151_and_Humbert7Sign_Paper5.pdf`](./paper/HumbertSign151_and_Humbert7Sign_Paper5.pdf)  
-   *Cryptographic-Scale 151-Bit Zero-Pad HumbertSign via 4D-Kani $\mathcal{O}_5$-Qlapoti and Genus-3 Humbert7Sign.*
+**Repository:** https://github.com/ANODs/humbert254  
+**Post-Quantum Comparison & QR Demo (`pqc2027/`):** https://anods.github.io/humbert254/pqc2027/  
+**Interactive Laboratory (`site/`):** https://anods.github.io/humbert254/
 
 ---
 
-## Core Post-Quantum Breakthroughs (`pqc_v4/` & `pqc_v3/`)
+## For Referees & Reviewers (Start Here)
 
-> **Intellectual Honesty First:** Today's NIST Round 2 compact standalone leader is **SQIsign R2** (`213 B`, `~3–6 ms` C/asm, 6+ years of public cryptanalysis). Our Track N **`HumbertSign-2D v2`** reaches **`207 B`** (`pk = 68 B, sig = 139 B`) with **`4.36 ms` warm / `5.73 ms` cold** zero-dependency pure safe Rust (`0 unsafe`) verification and **`~17.3 ms`** Rust signer core, yet we still do **not** recommend deploying any novel isogeny signature standalone before independent cryptanalysis and a constant-time signing audit. Deploying **Strong-Nesting `ML-DSA-44 + HumbertSign`** (`+4.2%..+5.7%` bytes) is mathematically safe **today** because unforgeability reduces to FIPS 204 ML-DSA-44.
+This repository contains exploratory cryptography and computational algebraic geometry research developed with AI-assisted formalization and engineering tools. Readers should evaluate the work strictly on its **machine-checked algebraic identities, reproducible Rust/Python executables, and explicit cryptanalytic caveats** rather than prose volume. Three focused entry points are provided:
 
-### 1. PQC v4 (`pqc_v4/`) — `207 B` `HumbertSign-2D v2`, World-First Genus-3 $\mathcal{O}_7^+$-`IdealToIsogeny`, & PQ-HD Wallets
-- **Track N — `HumbertSign-2D v2` (`pqc_v4/track_n_humbertsign2d_v2_sqisign_killer/`):**
-  - Certified prime **`P136_C115 = 115·2^{129} - 1`** (`136`-bit, Grover-CS `2^{66.26} >` SQIsign-I `2^{63}`).
-  - **Generalized Brahmagupta-$\mathcal{O}_5$ Qlapoti** + Dual-Challenge Zero-`SigningKLPT` architecture (`e_ver = 71`, `0` aborts, `0` `fs_xor_pad`):
-    - **`pk = 68 B`, `sig = 139 B`, `pk + sig = 207 B`** (strictly smaller than SQIsign NIST R2's `213 B`, `18.0×` smaller than ML-DSA-44's `3,732 B`).
-    - Zero-dependency pure safe Rust (`0 unsafe`, 0 warnings) crate `rust_humbertsign_2d_v2` (Apple M4 Pro, specialized `230·2^{128}-1` Montgomery + lazy Karatsuba + zero-reduction WHT-16):
-      - **Full standalone Rust E2E (`keygen_rust` -> `sign_rust` -> `verify_sig_v2`, ZERO Python):** **10/10 fresh 207 B signatures PASS + 50/50 random 1-bit wire forgeries REJECT** (+ **5/5** Python cross-language PASS / **25/25** REJECT, **4/4** unit tests PASS including `dudect`-style Welch t-test `|t_crop95| <= 2.65 < 4.5` on all 6 core field ops).
-      - **Latencies (clean P-core, Apple M4 Pro):** Warm cached-`pk` Verify **`4.36–4.58 ms`** (`4.15 ms` min), Cold Verify **`5.63–5.75 ms`**, `keygen_rust` **`152.3 ms`** median, full single-call `sign_rust` **`623.6 ms`** median (`221.0 ms` min; pure geometry `~82 ms` + prime-norm trial search `~492 ms`; single-candidate Rust Signer Core sum **`~17.3–19.0 ms`**).
-- **Track O — Genus-3 $\mathcal{O}_7^+$-`IdealToIsogeny` Bridge & Post-Quantum Web3 Primitives (`pqc_v4/track_o_genus3_e2e_and_pq_web3/`):**
-  - **World-first Genus-3 $\mathcal{O}_7^+$-`IdealToIsogeny`** via $E_0^3$ using the exact orthogonal Cholesky conjugation $\Phi_7^{\mathrm{orth}} = U_{\mathrm{chol}} A_\alpha U_{\mathrm{chol}}^{-1}$ (**7/7 verified genus-3 collisions** on split `P88_SMOOTH_SPLIT = 91·2^{81} - 1` and inert `P88_SMOOTH_INERT = 81·2^{81} - 1`).
-  - Zero-dependency `[u64; 2]` Rust crate `rust_o7_bridge` (Apple M4 Pro): **WHT-16 `22.36 µs/step`** (`1.923 ms` for 86-step genus-3 hash; **`2.277 ms`** for 68-step `IdealToIsogeny`).
-  - **Real 151-bit Post-Quantum Web3 Suite (`pq_web3_h5.py`):**
-    - **`Humbert-HD`** (non-hardened PQ BIP32 watch-only wallet via $\mathcal{O}_5$-commutative $\Phi_t$ pushforward): `pk = 76 B`, `xpub = 108 B`, 3/3 child keys derived + real child signature verified.
-    - **`Humbert-VRF`** (`214 B` deterministic verifiable random function on $\mathcal{H}_5$) & **`Humbert-Threshold`** (2-of-3 additive Shamir split, `0 B` wire overhead).
+1. **Strongest Verifiable Mathematical Contribution — Genus-3 Cubic RM ($\phi_7$) & $\mathcal{H}_7 \subset \mathbb{P}^7$:**  
+   Read [`genus3_highlight/GENUS3_HIGHLIGHT.md`](./genus3_highlight/GENUS3_HIGHLIGHT.md) and run the zero-dependency `< 0.4 s` verifier:
+   ```bash
+   python3 genus3_highlight/verify_genus3_math.py
+   ```
+   Independently verifies the explicit cubic RM endomorphism $\phi_7$ ($x^3+x^2-2x-1=0$) on smooth plane quartics $Q_{E,T}$, the $\mathbb{F}_8$-symplectic $135 \to 9$ $(2,2,2)$-isogeny collapse, the explicit 49-term degree-10 defining polynomial $P_0(u)$ of $\mathcal{H}_7 \subset \mathbb{P}^7$ (`9/9` valid vs `0/56` invalid mod an 88-bit prime), and the orthogonal Cholesky $\mathcal{O}_7^+$-`IdealToIsogeny` collision on $E_0^3$.
 
-### 2. PQC v3 (`pqc_v3/`) — 151-Bit Zero-Pad E2E, $\mathcal{H}_7 \subset \mathbb{P}^7$ Degree-10 Equations, Cubic-KLPT & H1 2027 Hybrid
-- **Track E (`track_e_humbertsign_e2e/`):** Two-ideal `SigningKLPT` over arbitrary $\mathcal{O}_{\mathrm{pk}}$ (`12/12` `P136_257`, `6/6` `P256_617`), exact $\mathcal{O}_5$-linear gluing $\Psi_{\text{glue}}$, 10/10 zero-pad E2E at $p=59$ (`rust_humbertsign_e2e`: `62.6 µs`, 50/50 REJECT).
-- **Track F (`track_f_genus3_theta_eqs/`):** Solved Paper 3 Open Problem 1 — minimal defining degree **`d = 10`** ideal $I_{10}(\mathcal{H}_7) \subset \mathbb{P}^7$ (strictly below Coble's `d = 16`), generated over $\mathbb{Z}$ by a single 49-term $C_7$-invariant polynomial $P_0(u)$ (coefficients $\{+1, \pm 2, +6\}$, residual `3.19e-59`, Jacobian rank `4`, `9/9` vs `0/126` gap `3×10^{13}×`), $O(1)$ WHT-16 sign solver, `h7_isogeny_rs` (`2.21–2.86 ms` 88b / `5.56–5.64 ms` 130b).
-- **Track G (`track_g_cubic_klpt_and_hybrid/`):** Solved Paper 3 Open Problem 2 — proved $h(\mathcal{O}_7^+[i]) = 1$, Zero-Unit-Obstruction $(\mathcal{O}_7^+)^* = (\mathcal{O}_7^*)^2$, Voronoi deep hole $R_3^2 = 53/28$, **70/70 Cubic $\mathcal{O}_7^+$-KLPT PASS**, plus **Strong-Nesting `HybridSign-v1` (`ML-DSA-44 + HumbertSign`)** (`hybrid_mldsa_humbertsign.py`, 9/9 attack rejections).
-- **Track I (`track_i_h5_multiblock_sign/`):** Certified `P151_C5 = 5·2^{148} - 1`, 4D-Kani $\mathcal{O}_5$-Qlapoti in $\mathbb{P}^{15}$, **3/3 real 151-bit 6-block zero-pad signatures (`pk = 76 B, sig = 196–198 B, total = 272–274 B`)** verified bit-exact by the byte-identical Track E Rust verifier (`rust_humbertsign_151_e2e`, `28.17 ms`, 15/15 REJECT).
-- **Track J (`track_j_humbert7sign_prototype/`):** 40/40 two-ideal Cubic `SigningKLPT`, disjoint Bruhat $G_{\mathcal{H}_7}$, 10/10 zero-pad $p=83$ (`rust_humbert7sign`, `127.0 µs`, 70/70 REJECT) + `P88_H7` (`7.87–15.43 ms`) & `P130_H7` (`17.08–33.99 ms`).
-- **Track K (`track_k_humbertsign_2d_and_rust_signer/`):** Zero-`SigningKLPT` 151-bit `HumbertSign-2D` (`e_ver = 80`, 3-entry $\det_{\mathcal{O}_5}$ compression `61 B`, `290 B` fwd / `230 B` dual), `rust_humbertsign_2d_p151` (**5/5 E2E PASS + 25/25 REJECT**, `15.67 ms` Verify, `~153.9 ms` Rust Signer Core).
+2. **Cryptanalytic Security Analysis & Wesolowski (ePrint 2026/1486) Parameter Sizing:**  
+   Read [`SECURITY_ANALYSIS.md`](./SECURITY_ANALYSIS.md) and run `python3 pqc_v4/security_params_check.py`.  
+   Directly addresses **Wesolowski's July 2026 $p^{1/3+o(1)}$ supersingular isogeny algorithm (IACR ePrint 2026/1486)**, split-locus reductions on $\mathcal{H}_5$ and $\mathcal{H}_7$, generic $|V|^{1/3}$ algorithms, and constant-time / zero-knowledge boundaries.
+   - Our `207 B` implementation (`P136_C115 = 115·2^{129} - 1`) is explicitly framed as a **Costello–Smith / Grover-CS research benchmark** — it would be **broken** ($2^{45.3}$) if a direct $p^{1/3}$ generalization of ePrint 2026/1486 applies to $\mathcal{H}_5$, and falls below $2^{128}$ against $|V|^{1/3} = p^{2/3}$ ($2^{88.3}$).
+   - Conservative `HumbertSign-2D v2` parameter sets derived in [`SECURITY_ANALYSIS.md`](./SECURITY_ANALYSIS.md):
+     - **`P251_C5 = 5·2^{248} - 1`** (the exact same prime used by NIST `SQIsign-NIST-R2` Level 1, split in $\mathcal{O}_5$ with cofactor $c=5$): **`pk + sig = 372 B`** (`128 + 244 B`, `10.0×` smaller than `ML-DSA-44`, `12.6%` of 1 QR v40-L).
+     - **`P388_C33 = 33·2^{382} - 1`** (strict $p^{1/3} \ge 2^{128}$ Wesolowski margin): **`pk + sig = 559 B`** (`196 + 363 B`, `6.7×` smaller than `ML-DSA-44`, `18.9%` of 1 QR v40-L).
+   - **Deployment status:** No novel isogeny signature here is recommended for standalone production without independent external cryptanalysis and a full constant-time signing audit. Strong-Nesting hybrid `ML-DSA-44 + HumbertSign` reduces unforgeability to FIPS 204 `ML-DSA-44`.
 
-### 3. PQC v2 (`pqc_v2/`) & Classical `Humbert254` (`rust/`, `curve_gen/`, `pqc_isogenies/`)
-- **Closed-Form Kummer Pushforward $\Phi_t$ (`pqc_v2/track_a_kummer_push/`):** `3S + 39M + 0I`, `630–661 ns/pt`, `0.92 ms` for a 128-step chain pushing 3 points on M4 Pro.
-- **Totally-Positive Split-Prime Isogenies ($\pi_5 = 3+\phi$, 6-reg; $\pi_{11} = 3-\phi$, 12-reg) & $\mathcal{O}_5$-KLPT (`pqc_v2/track_c_*`, `track_d_*`):** `P136_257` & `P256_617`, Zero-Unit-Obstruction $\varepsilon = (1+\phi)^2$.
-- **Genus-3 $\mathcal{H}_7$ 9-Regular Foundation (`pqc_v2/track_b_genus3_pqc/`):** $\mathbb{F}_8$-symplectic collapse `135 -> 9`, 60-digit Sylvester resultant proof, 5 superspecial seeds.
-- **Classical Constant-Time Genus-2 `Humbert254` (`rust/`, `curve_gen/`):** 251-bit prime-order twist-secure curve (`14.30–14.52 µs` Fixed CT, `1.24×–1.26×` faster than OpenSSL ARM64 `X25519` at `17.99 µs`; Kummer `qDSA` `20.3 / 43.8 µs`), plus PQC v1 Ferrari $(2,2)$ hash (`11.78–14.78 µs`/2-bit).
+3. **Stratified Lean 4.36 Audit (What Lean Proves — and Does Not Prove):**  
+   Read [`LEAN_VERIFICATION_GUIDE.md`](./LEAN_VERIFICATION_GUIDE.md).  
+   Canonical audited total across **18 standalone Lean 4.36 files** (`13,783` lines, zero Mathlib, `0 sorry`, `0 native_decide`, `0 warnings`): **223 public `theorem` declarations** (`223` `#print axioms` checks), stratified honestly into:
+   - **Tier A (11 files, 9,251 lines, 131 theorems):** Non-trivial algebraic/geometric identities (`Phi7QuarticRM.lean`, `H7Level2ThetaLocus.lean`, `Genus3CubicRMIsogeny.lean`, `H5KummerPushforward.lean`, `H5Kani4DMultiBlock.lean`, `Genus3O7BridgeAndPQWallet.lean`, etc.).
+   - **Tier B (6 files, 3,308 lines, 79 theorems):** Protocol parameter, Brahmagupta-$\mathcal{O}_5$/$\mathcal{O}_7^+$ norm, and encoding consistency lemmas.
+   - **Tier C (1 file, 1,224 lines, 13 theorems):** `lean/DLPBarriers.lean` — finite algebraic degree/symmetry checks on specific polynomial identities (**not** asymptotic hardness or lower-bound proofs for general ECDLP).
 
 ---
 
-## Standalone Lean 4.36 Formal Verification — **236 Public Theorems · 13,790 Lines · 18 Files · 0 `sorry`**
+## Summary of Technical Components
 
-Zero Mathlib, zero `sorry`, zero `native_decide`, zero warnings, strictly standard axioms (`[propext, Classical.choice, Quot.sound]` or empty):
-- **Core `Humbert254` (6 files, 6,351 lines, 71 theorems):** `EllipticDicksonModuli.lean` (14), `KummerRM5Endomorphism.lean` (11), `DLPBarriers.lean` (15), `Phi7QuarticRM.lean` (10), `H5RichelotPQC.lean` (9), `Humbert5Isogenies.lean` (12).
-- **`PQC v2` (4 files, 3,027 lines, 64 theorems):** `H5KummerPushforward.lean` (16), `Genus3CubicRMIsogeny.lean` (17), `H5TotallyPositiveIsogenies.lean` (16), `O5GaussianCornacchia.lean` (15).
-- **`PQC v3` (6 files, 3,557 lines, 81 theorems):** `HumbertSignE2E.lean` (13), `H7Level2ThetaLocus.lean` (13), `O7CubicKLPT.lean` (21), `H5Kani4DMultiBlock.lean` (7), `Humbert7Sign.lean` (17), `HumbertSign2D.lean` (10).
-- **`PQC v4` (2 files, 855 lines, 20 theorems):** `HumbertSign2Dv2.lean` (10), `Genus3O7BridgeAndPQWallet.lean` (10 — including axiom-free BLS/LLR $N+1$ primality certificates).
+### 1. Genus-3 Cubic RM on $\mathcal{H}_7 \subset \mathbb{P}^7$ (`higher_genus_rm/`, `pqc_v2/track_b_*`, `pqc_v3/track_f_*`, `track_g_*`, `track_j_*`, `pqc_v4/track_o_*`)
+- **Explicit Cubic RM $\phi_7$ (`higher_genus_rm/Phi7QuarticRM.lean`, `genus3_highlight/`):** Explicit endomorphism with minimal polynomial $x^3 + x^2 - 2x - 1 = 0$ on smooth plane quartics $Q_{E,T}$, with superspecial seed verification ($\#Q(\mathbb{F}_{29^2}) = 1016$, Hasse–Weil maximal).
+- **Symplectic $135 \to 9$ Collapse & Degree-10 Defining Ideal (`pqc_v2/track_b_*`, `pqc_v3/track_f_*`):** $\mathbb{F}_8$-symplectic stability collapses 135 general $(2,2,2)$-kernels to $9 = |\mathbb{P}^1(\mathbb{F}_8)|$ (`3` bits/step) with bijection $\Theta_{\mathrm{even}} \leftrightarrow \binom{\mathbb{P}^1(\mathbb{F}_8)}{2}$. Minimal defining degree $d = 10$ ideal $I_{10}(\mathcal{H}_7) \subset \mathbb{P}^7$ (below Coble's $d=16$ for $\mathcal{A}_3$) generated over $\mathbb{Z}$ by a single 49-term $C_7$-invariant polynomial $P_0(u)$ (coefficients $\{+1, \pm 2, +6\}$, residual `3.19e-59`, Jacobian rank `4`, `9/9` valid vs `0/56` invalid mod an 88-bit prime).
+- **Cubic $\mathcal{O}_7^+$-KLPT & Orthogonal $\mathcal{O}_7^+$-`IdealToIsogeny` Bridge (`pqc_v3/track_g_*`, `pqc_v4/track_o_*`):** Proved $h(\mathcal{O}_7^+[i]) = 1$, Zero-Unit-Obstruction $(\mathcal{O}_7^+)^* = (\mathcal{O}_7^*)^2$, Voronoi deep hole $R_3^2 = 53/28$, `70/70` Cubic-KLPT solves; orthogonal Cholesky conjugation $\Phi_7^{\mathrm{orth}} = U_{\mathrm{chol}} A_\alpha U_{\mathrm{chol}}^{-1}$ yields `7/7` split+inert genus-3 collisions on $E_0^3$. Zero-dependency `[u64; 2]` Rust crate `rust_o7_bridge` (Apple M4 Pro): `22.4 µs/step` WHT-16 (`1.92 ms` 86-step hash, `2.28 ms` 68-step `IdealToIsogeny`).
+- **Open problems:** Cryptanalysis of codimension-1 loci and Wesolowski 2026/1486 on $\mathcal{H}_7$ (see `SECURITY_ANALYSIS.md`), plus 6D-Kani in $\mathbb{P}^{63}$ for cryptographic-scale general-norm `Humbert7Sign`.
+
+### 2. Genus-2 RM Isogeny Signatures on $\mathcal{H}_5$ (`pqc_v2/`, `pqc_v3/`, `pqc_v4/track_n_humbertsign2d_v2/`)
+- **`HumbertSign-2D v2` (`pqc_v4/track_n_humbertsign2d_v2/`):** Zero-`SigningKLPT`, zero-`fs_xor_pad` Dual-Challenge prototype using Generalized Brahmagupta-$\mathcal{O}_5$ Qlapoti and 3-entry $\det_{\mathcal{O}_5}$ matrix compression.
+  - Pure safe Rust (`0 unsafe`, zero external crates, zero Python) E2E `keygen_rust` / `sign_rust` / `verify_sig_v2` at `P136_C115` (`pk = 68 B`, `sig = 139 B`, `total = 207 B`):
+    - **10/10** standalone Rust E2E PASS + **50/50** 1-bit forgeries REJECT (+ **5/5** Python cross-language PASS / **25/25** REJECT).
+    - **Apple M4 Pro timings (clean P-core, single-threaded):** Warm cached-`pk` Verify **`4.36–4.58 ms`**, Cold Verify **`5.63–5.75 ms`**, `keygen_rust` **`152.3 ms`** median, full single-call `sign_rust` **`623.6 ms`** median (`221.0 ms` min; pure geometry `~82 ms` + prime-norm trial search `~492 ms`).
+    - **`dudect`-style Welch $t$-test (`cargo test --release`):** All 6 core field ops (`Fp136::mul/add/sub`, `Fp136_2::mul/sqr/inv`) pass (`|t_crop95| <= 2.65 < 4.5`); remaining secret-dependent variable-time steps in `sign_rust` are documented in `TRACK_N_REPORT.md` §8.3 and `SECURITY_ANALYSIS.md` §6.
+  - **Conservative parameter regimes (see `SECURITY_ANALYSIS.md`):** `P251_C5` (`372 B`, exact `SQIsign-I` prime parity) and `P388_C33` (`559 B`, $p^{1/3} \ge 2^{128}$).
+- **Auxiliary $\mathcal{H}_5$ Prototypes:** Closed-form Kummer $(2,2)$ pushforward $\Phi_t$ (`3S + 39M + 0I`, `630–661 ns/pt`), Strong-Nesting hybrid `HybridSign-v1` (`ML-DSA-44 + HumbertSign`, `9/9` attack rejections), 151-bit 6-block zero-pad `HumbertSign` (`273 B`, `28.2 ms`), and 151-bit `Humbert-HD` non-hardened watch-only derivation (`xpub = 108 B`) / `Humbert-VRF` (`214 B`) / 2-of-3 `Humbert-Threshold` (`pq_web3_h5.py`).
+
+### 3. Classical Constant-Time Genus-2 RM-5 Arithmetic (`rust/`, `curve_gen/`)
+- Twist-secure 251-bit prime-order curve `Humbert254` over $p = 2^{127} - 14{,}420{,}319$ with $\operatorname{Aut}(X) = \{\pm 1\}$ (125.0-bit curve and twist security, zero Pollard-$\rho$ automorphism loss) and explicit cubic RM endomorphism $\phi_{\mathrm{cf}}$ (`99 ns`). *(Note: `Humbert254` is classical ECC, not post-quantum.)*
+- **Literature context & measured control:** Genus-2 Kummer surfaces have outperformed Curve25519 since Bernstein–Chuengsatiansup–Lange–Schwabe (*"Kummer strikes back"*, ASIACRYPT 2014), and Costello–Longa's *FourQ* (ASIACRYPT 2015) is faster still using 4D GLV + SIMD. Our zero-dependency Rust constant-time 2D GLV scalar multiplication (`ct_cswap`, branchless) runs in **`14.3–14.5 µs`** (Fixed CT) / **`15.8–16.0 µs`** (Var CT) on Apple M4 Pro, compared strictly against **OpenSSL's ARM64 `X25519`** (`18.0 µs`) on the same machine—not against FourQ or hand-tuned NEON Kummer assemblies.
+- **PQC v1 Ferrari $(2,2)$ hash (`pqc_isogenies/rust_ferrari_h5/`):** `11.8–14.8 µs` per 2-bit step on Apple M4 Pro (`275×–352×` faster than our own prior Cantor–Zassenhaus baseline in the same crate, depending on prime `P2477` vs `P128`).
 
 ---
 
-## Quick Verification (Single Command)
+## Preprint Manuscripts (`paper/`)
+
+0. **Executive Technical Brief (2 pages):** [`paper/PQC_v4_Executive_Technical_Brief.pdf`](./paper/PQC_v4_Executive_Technical_Brief.pdf)
+1. **Paper 1 (`Humbert254` classical ECC + RM tower):** [`paper/main.pdf`](./paper/main.pdf)
+2. **Paper 2 (`HumbertSign` on $\mathcal{H}_5$):** [`paper/HumbertSign_Standalone_Paper.pdf`](./paper/HumbertSign_Standalone_Paper.pdf)
+3. **Paper 3 (Genus-3 Cubic RM on $\mathcal{H}_7$):** [`paper/Genus3_H7_CubicRM_Isogenies_Paper.pdf`](./paper/Genus3_H7_CubicRM_Isogenies_Paper.pdf)
+4. **Paper 4 ($\mathcal{H}_7$ Degree-10 Equations, Cubic-KLPT & Hybrid PQC):** [`paper/H7_Degree10_Equations_CubicKLPT_Paper.pdf`](./paper/H7_Degree10_Equations_CubicKLPT_Paper.pdf)
+5. **Paper 5 (151-Bit Zero-Pad `HumbertSign` & `Humbert7Sign`):** [`paper/HumbertSign151_and_Humbert7Sign_Paper5.pdf`](./paper/HumbertSign151_and_Humbert7Sign_Paper5.pdf)
+
+---
+
+## Reproducible Verification
 
 ```bash
-# Fast verification (all 12 zero-dep Rust crates + HybridSign-v1 + curve check + 16 fast Lean 4.36 files):
+# 0.3-second standalone check of our strongest verifiable math (Genus-3 phi_7 & H_7 deg-10):
+python3 genus3_highlight/verify_genus3_math.py
+
+# Cryptanalytic parameter verification (Wesolowski ePrint 2026/1486, P136 / P251_C5 / P388_C33):
+python3 pqc_v4/security_params_check.py
+
+# Fast full suite (all 12 zero-dep Rust crates + Genus-3 + security params + Hybrid + 16 fast Lean files):
 ./verify_all.sh --fast
 
-# Full verification (compiles ALL 18 standalone Lean 4.36 files = 236 theorems):
+# Complete suite (compiles ALL 18 standalone Lean 4.36 files = 223 audited public theorems):
 ./verify_all.sh
 ```

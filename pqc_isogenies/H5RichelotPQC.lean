@@ -40,7 +40,7 @@ theorem psi5_is_55_endomorphism {R : Type} [CommRing R] (phi : R)
 
 /-- Theorem 1b (Galois sign-flip / Q(a,b)-rationality on the Kummer surface K = J/{+-1}):
     Replacing phi by its Galois conjugate (-1 - phi) sends psi_5 = 2*phi + 1 to -psi_5. -/
-theorem psi5_galois_neg {R : Type} [CommRing R] (phi : R) :
+private theorem psi5_galois_neg {R : Type} [CommRing R] (phi : R) :
     2 * (-1 - phi) + 1 = -(2 * phi + 1) := by
   grind
 
@@ -178,7 +178,7 @@ private theorem z3Eval_mergeHead {R : Type} [CommRing R] (a b t : R)
       · simp only [z3Eval, hTail ((m2, c2) :: qs)]; grind
       · simp only [z3Eval, ih]; grind
 
-theorem z3Eval_add {R : Type} [CommRing R] (a b t : R) (p q : Z3Poly) :
+private theorem z3Eval_add {R : Type} [CommRing R] (a b t : R) (p q : Z3Poly) :
     z3Eval a b t (z3Add p q) = z3Eval a b t p + z3Eval a b t q := by
   induction p generalizing q with
   | nil => simp only [z3Add, z3Eval]; grind
@@ -187,7 +187,7 @@ theorem z3Eval_add {R : Type} [CommRing R] (a b t : R) (p q : Z3Poly) :
     simp only [z3Add, z3Eval]
     rw [z3Eval_mergeHead a b t m1 c1 ps (z3Add ps) ih q]
 
-theorem z3Eval_neg {R : Type} [CommRing R] (a b t : R) (p : Z3Poly) :
+private theorem z3Eval_neg {R : Type} [CommRing R] (a b t : R) (p : Z3Poly) :
     z3Eval a b t (z3Neg p) = -z3Eval a b t p := by
   induction p with
   | nil => simp only [z3Neg, z3Eval]; grind
@@ -196,7 +196,7 @@ theorem z3Eval_neg {R : Type} [CommRing R] (a b t : R) (p : Z3Poly) :
     simp only [z3Neg, z3Eval, ih, ic_neg]
     grind
 
-theorem z3Eval_sub {R : Type} [CommRing R] (a b t : R) (p q : Z3Poly) :
+private theorem z3Eval_sub {R : Type} [CommRing R] (a b t : R) (p q : Z3Poly) :
     z3Eval a b t (z3Sub p q) = z3Eval a b t p - z3Eval a b t q := by
   unfold z3Sub
   rw [z3Eval_add, z3Eval_neg]
@@ -260,21 +260,21 @@ private theorem z3Eval_mulAux {R : Type} [CommRing R] (a b t : R)
     rw [ih, z3Eval_insertBin, z3Eval_scaleTerm]
     grind
 
-theorem z3Eval_mul {R : Type} [CommRing R] (a b t : R) (p q : Z3Poly) :
+private theorem z3Eval_mul {R : Type} [CommRing R] (a b t : R) (p q : Z3Poly) :
     z3Eval a b t (z3Mul p q) = z3Eval a b t p * z3Eval a b t q := by
   unfold z3Mul
   rw [z3Eval_foldAdd, z3Eval_mulAux]
   simp only [z3Eval, z3ListEval]
   grind
 
-theorem z3Eval_z3C {R : Type} [CommRing R] (a b t : R) (n : Int) :
+private theorem z3Eval_z3C {R : Type} [CommRing R] (a b t : R) (n : Int) :
     z3Eval a b t (z3C n) = ic n := by
   unfold z3C
   split
   · rename_i h; have hn : n = 0 := eq_of_beq h; subst hn; simp [z3Eval, ic_zero]
   · simp only [T3, z3Eval, Mono3.eval]; grind
 
-theorem z3Eval_pow {R : Type} [CommRing R] (a b t : R) (p : Z3Poly) (n : Nat) :
+private theorem z3Eval_pow {R : Type} [CommRing R] (a b t : R) (p : Z3Poly) (n : Nat) :
     z3Eval a b t (z3Pow p n) = (z3Eval a b t p) ^ n := by
   induction n with
   | zero =>
@@ -286,7 +286,7 @@ theorem z3Eval_pow {R : Type} [CommRing R] (a b t : R) (p : Z3Poly) (n : Nat) :
     simp only [z3Pow, z3Eval_mul, ih]
     exact (Semiring.pow_succ (z3Eval a b t p) n').symm
 
-theorem z3Eval_eq_of_sub_nil {R : Type} [CommRing R] (a b t : R) (p q : Z3Poly)
+private theorem z3Eval_eq_of_sub_nil {R : Type} [CommRing R] (a b t : R) (p q : Z3Poly)
     (h : z3Sub p q = []) :
     z3Eval a b t p = z3Eval a b t q := by
   have h0 : z3Eval a b t (z3Sub p q) = 0 := by rw [h]; rfl
@@ -568,7 +568,7 @@ theorem h5_richelot_H2_vanishes {R : Type} [CommRing R] (a b t : R) :
   grind
 
 /-- Corollary: H_2(a, b, t) = 0 on every root of R_5(t; a, b) = 0. -/
-theorem h5_richelot_H2_eq_zero {R : Type} [CommRing R] (a b t : R) (hR : R5 a b t = 0) :
+private theorem h5_richelot_H2_eq_zero {R : Type} [CommRing R] (a b t : R) (hR : R5 a b t = 0) :
     H2_richelot a b t = 0 := by
   rw [h5_richelot_H2_vanishes, hR]; grind
 
@@ -583,7 +583,7 @@ theorem h5_richelot_H4_vanishes {R : Type} [CommRing R] (a b t : R) :
   grind
 
 /-- Corollary: H_4(a, b, t) = 0 on every root of R_5(t; a, b) = 0. -/
-theorem h5_richelot_H4_eq_zero {R : Type} [CommRing R] (a b t : R) (hR : R5 a b t = 0) :
+private theorem h5_richelot_H4_eq_zero {R : Type} [CommRing R] (a b t : R) (hR : R5 a b t = 0) :
     H4_richelot a b t = 0 := by
   rw [h5_richelot_H4_vanishes, hR]; grind
 
@@ -780,7 +780,6 @@ end H5RichelotPQC
 
 -- Axiom audit: must print ONLY standard axioms (or empty), ZERO sorryAx, ZERO Lean.ofReduceBool!
 #print axioms psi5_is_55_endomorphism
-#print axioms psi5_galois_neg
 #print axioms h5_richelot_discriminant
 #print axioms h5_richelot_H2_vanishes
 #print axioms h5_richelot_H4_vanishes

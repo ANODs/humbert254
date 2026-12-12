@@ -27,7 +27,7 @@ LEAN_FILES=(
   "$ROOT/pqc_v3/track_i_h5_multiblock_sign/H5Kani4DMultiBlock.lean"
   "$ROOT/pqc_v3/track_j_humbert7sign_prototype/Humbert7Sign.lean"
   "$ROOT/pqc_v3/track_k_humbertsign_2d_and_rust_signer/HumbertSign2D.lean"
-  "$ROOT/pqc_v4/track_n_humbertsign2d_v2_sqisign_killer/HumbertSign2Dv2.lean"
+  "$ROOT/pqc_v4/track_n_humbertsign2d_v2/HumbertSign2Dv2.lean"
   "$ROOT/pqc_v4/track_o_genus3_e2e_and_pq_web3/Genus3O7BridgeAndPQWallet.lean"
   "$ROOT/lean/KummerRM5Endomorphism.lean"
   "$ROOT/lean/EllipticDicksonModuli.lean"
@@ -74,10 +74,12 @@ echo "  PASS: Track E == Track I Rust verifier source files are byte-identical."
 (cd "$ROOT/pqc_v3/track_k_humbertsign_2d_and_rust_signer/rust_humbertsign_2d_p151" && RUSTFLAGS="-C target-cpu=native" cargo run --release --quiet | tail -n 12)
 
 echo "[6/10] Running Rust PQC v4 suites (Track N 207 B HumbertSign-2D v2 & Track O Genus-3 O7+ bridge)..."
-(cd "$ROOT/pqc_v4/track_n_humbertsign2d_v2_sqisign_killer/rust_humbertsign_2d_v2" && RUSTFLAGS="-C target-cpu=native" cargo test --release --quiet -- --test-threads=1 && RUSTFLAGS="-C target-cpu=native" cargo run --release --quiet | tail -n 16)
+(cd "$ROOT/pqc_v4/track_n_humbertsign2d_v2/rust_humbertsign_2d_v2" && RUSTFLAGS="-C target-cpu=native" cargo test --release --quiet -- --test-threads=1 && RUSTFLAGS="-C target-cpu=native" cargo run --release --quiet | tail -n 16)
 (cd "$ROOT/pqc_v4/track_o_genus3_e2e_and_pq_web3/rust_o7_bridge" && RUSTFLAGS="-C target-cpu=native" cargo run --release --quiet | tail -n 14)
 
-echo "[7/10] Running H1 2027 Strong-Nesting HybridSign-v1 combiner tests (9/9 attack rejections)..."
+echo "[7/10] Running Genus-3 highlight verifier, Wesolowski parameter audit & HybridSign-v1..."
+python3 "$ROOT/genus3_highlight/verify_genus3_math.py"
+python3 "$ROOT/pqc_v4/security_params_check.py" | tail -n 16
 python3 "$ROOT/pqc_v3/track_g_cubic_klpt_and_hybrid/hybrid_mldsa_humbertsign.py" | tail -n 14
 
 echo "[8/10] Running independent Python curve certification (Humbert254)..."
@@ -116,7 +118,7 @@ else
   for f in "${LEAN_FILES[@]}"; do
     check_lean "$f"
   done
-  echo "  PASS: ALL 18/18 Lean 4.36 files (236 theorems) compiled with exit 0, 0 sorryAx, 0 warnings!"
+  echo "  PASS: ALL 18/18 Lean 4.36 files (223 public theorems) compiled with exit 0, 0 sorryAx, 0 warnings!"
 fi
 
 echo "[10/10] Checking all 6 precompiled manuscripts in paper/..."

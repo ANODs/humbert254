@@ -1059,7 +1059,7 @@ def run_humbertsign_2d_v2_e2e(
 
 
 if __name__ == "__main__":
-    out_json = "/Users/tim/Documents/GitHub/BTC/research/humbert254_pqc_v4/track_n_humbertsign2d_v2_sqisign_killer/e2e_2d_v2_vectors.json"
+    out_json = os.path.join(os.path.dirname(os.path.abspath(__file__)), "e2e_2d_v2_vectors.json")
     run_humbertsign_2d_v2_e2e(
         p=P136_C115, l_ch=64, e_sk=125, e_com=125,
         e_ver_candidates=(71, 72), n_sigs=5,

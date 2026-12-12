@@ -31,8 +31,10 @@
          - Exact 88-bit bounds, v_2(p + 1) = 81, p == 7 mod 8, split/inert mod 7,
          - Exact Montgomery constant -p^{-1} == 1 (mod 2^64),
          - Exact canonical sqrt(2) witnesses mod p,
-         - Exact Lucas-Lehmer-Riesel (BLS N+1) primality test V_{(p+1)/4}(P, 1) == 0 (mod p)
-           and (2^81)^2 > p!
+         - Exact Lucas-Lehmer-Riesel (BLS N+1) primality witness evaluation:
+           V_{(p+1)/4}(P, 1) == 0 (mod p) and (2^81)^2 > p (the classical Riesel/BLS
+           theorem connecting this witness + quadratic-character conditions to primality
+           is external to Lean).
     7. Exact `Humbert-HD` child-ideal norm composition (arbitrary depth d, zero noise growth),
        exact 2-of-3 Shamir Lagrange reconstruction over EVERY commutative ring R, and
        exact P151_C5 / Q_SHAMIR parameter certification!

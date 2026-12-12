@@ -48,35 +48,35 @@ instance : Sub ZPhi := ⟨sub⟩
 instance : Neg ZPhi := ⟨neg⟩
 instance : Mul ZPhi := ⟨mul⟩
 
-@[ext] theorem ext {x y : ZPhi} (ha : x.a = y.a) (hb : x.b = y.b) : x = y := by
+@[ext] private theorem ext {x y : ZPhi} (ha : x.a = y.a) (hb : x.b = y.b) : x = y := by
   cases x; cases y; simp only at ha hb; subst ha; subst hb; rfl
 
-theorem add_a (x y : ZPhi) : (x + y).a = x.a + y.a := rfl
-theorem add_b (x y : ZPhi) : (x + y).b = x.b + y.b := rfl
-theorem sub_a (x y : ZPhi) : (x - y).a = x.a - y.a := rfl
-theorem sub_b (x y : ZPhi) : (x - y).b = x.b - y.b := rfl
-theorem neg_a (x : ZPhi) : (-x).a = -x.a := rfl
-theorem neg_b (x : ZPhi) : (-x).b = -x.b := rfl
-theorem mul_a (x y : ZPhi) : (x * y).a = x.a * y.a + x.b * y.b := rfl
-theorem mul_b (x y : ZPhi) : (x * y).b = x.a * y.b + x.b * y.a - x.b * y.b := rfl
-theorem ofInt_a (n : Int) : (ofInt n).a = n := rfl
-theorem ofInt_b (n : Int) : (ofInt n).b = 0 := rfl
-theorem zero_a : zero.a = 0 := rfl
-theorem zero_b : zero.b = 0 := rfl
+private theorem add_a (x y : ZPhi) : (x + y).a = x.a + y.a := rfl
+private theorem add_b (x y : ZPhi) : (x + y).b = x.b + y.b := rfl
+private theorem sub_a (x y : ZPhi) : (x - y).a = x.a - y.a := rfl
+private theorem sub_b (x y : ZPhi) : (x - y).b = x.b - y.b := rfl
+private theorem neg_a (x : ZPhi) : (-x).a = -x.a := rfl
+private theorem neg_b (x : ZPhi) : (-x).b = -x.b := rfl
+private theorem mul_a (x y : ZPhi) : (x * y).a = x.a * y.a + x.b * y.b := rfl
+private theorem mul_b (x y : ZPhi) : (x * y).b = x.a * y.b + x.b * y.a - x.b * y.b := rfl
+private theorem ofInt_a (n : Int) : (ofInt n).a = n := rfl
+private theorem ofInt_b (n : Int) : (ofInt n).b = 0 := rfl
+private theorem zero_a : zero.a = 0 := rfl
+private theorem zero_b : zero.b = 0 := rfl
 
-theorem phi_quad : phi * phi + phi - one = zero := by
+private theorem phi_quad : phi * phi + phi - one = zero := by
   decide
 
-theorem add_comm (x y : ZPhi) : x + y = y + x := by
+private theorem add_comm (x y : ZPhi) : x + y = y + x := by
   apply ext <;> simp only [add_a, add_b] <;> omega
 
-theorem mul_comm (x y : ZPhi) : x * y = y * x := by
+private theorem mul_comm (x y : ZPhi) : x * y = y * x := by
   apply ext <;> simp only [mul_a, mul_b] <;> grind
 
-theorem mul_assoc (x y z : ZPhi) : (x * y) * z = x * (y * z) := by
+private theorem mul_assoc (x y z : ZPhi) : (x * y) * z = x * (y * z) := by
   apply ext <;> simp only [mul_a, mul_b] <;> grind
 
-theorem norm_mul (x y : ZPhi) : norm (x * y) = norm x * norm y := by
+private theorem norm_mul (x y : ZPhi) : norm (x * y) = norm x * norm y := by
   simp only [norm, mul_a, mul_b]
   grind
 
@@ -175,7 +175,7 @@ theorem norm_eq_zero_iff (x : ZPhi) : norm x = 0 ↔ x = zero := by
     subst hx
     rfl
 
-theorem mul_left_cancel {c x y : ZPhi} (hc : c ≠ zero) (h : c * x = c * y) : x = y := by
+private theorem mul_left_cancel {c x y : ZPhi} (hc : c ≠ zero) (h : c * x = c * y) : x = y := by
   have hsub : c * (x - y) = zero := by
     have h1 := congrArg ZPhi.a h
     have h2 := congrArg ZPhi.b h
@@ -220,8 +220,8 @@ def absNorm (z : O5Gauss) : Int :=
 
 instance : Mul O5Gauss := ⟨mul⟩
 
-theorem mul_re (z w : O5Gauss) : (z * w).re = z.re * w.re - z.im * w.im := rfl
-theorem mul_im (z w : O5Gauss) : (z * w).im = z.re * w.im + z.im * w.re := rfl
+private theorem mul_re (z w : O5Gauss) : (z * w).re = z.re * w.re - z.im * w.im := rfl
+private theorem mul_im (z w : O5Gauss) : (z * w).im = z.re * w.im + z.im * w.re := rfl
 
 /-- Theorem 3: Relative norm multiplicativity in O_5[i] (Brahmagupta-Fibonacci over O_5!). -/
 theorem relNorm_mul (z w : O5Gauss) :
@@ -294,7 +294,7 @@ def mul (p : Int) (x y : O5Quat) : O5Quat :=
 def nrd (p : Int) (x : O5Quat) : ZPhi :=
   x.c0 * x.c0 + x.c1 * x.c1 + ZPhi.ofInt p * (x.c2 * x.c2 + x.c3 * x.c3)
 
-@[ext] theorem ext {x y : O5Quat}
+@[ext] private theorem ext {x y : O5Quat}
     (h0 : x.c0 = y.c0) (h1 : x.c1 = y.c1) (h2 : x.c2 = y.c2) (h3 : x.c3 = y.c3) : x = y := by
   cases x; cases y; simp only at h0 h1 h2 h3; subst h0; subst h1; subst h2; subst h3; rfl
 
@@ -325,7 +325,7 @@ theorem conj_mul (p : Int) (x y : O5Quat) :
     grind
 
 /-- Theorem 9: Reduced norm scaling under O_5 scalars: nrd(s * q) = s^2 * nrd(q). -/
-theorem nrd_scale (p : Int) (s : ZPhi) (q : O5Quat) :
+private theorem nrd_scale (p : Int) (s : ZPhi) (q : O5Quat) :
     nrd p (scale s q) = (s * s) * nrd p q := by
   apply ZPhi.ext <;>
     simp only [nrd, scale, ZPhi.add_a, ZPhi.add_b, ZPhi.mul_a, ZPhi.mul_b,
@@ -375,11 +375,8 @@ theorem klpt_witness_norm_exact (p : Int) (alpha gamma mu betaJ : O5Quat)
     exact h_nu_nz ((ZPhi.norm_eq_zero_iff nu).mp hnu0)
   exact ZPhi.mul_left_cancel h_nu2_nz h1
 
-/-- Theorem 12 (Maximal O_5-Order O_0 Discriminant Certificate):
-    For any p = 4*k + 3, the Pizer maximal order basis
-      e0 = 1, e1 = i, e2 = (i+j)/2, e3 = (1+k)/2
-    has exact Gram matrix determinant p^2, proving disc(O_0) = (p) * O_5! -/
-theorem maximal_order_O0_gram_det (k : Int) :
+/-- Internal arithmetic sanity check for the p = 4*k + 3 parameterization used in Pizer's O_0. -/
+private theorem maximal_order_O0_gram_det (k : Int) :
     let p := 4 * k + 3
     let half_pp1 := 2 * k + 2
     (2 * half_pp1 - 1) * (2 * half_pp1 - 1) = p * p := by
@@ -432,6 +429,5 @@ theorem p256_617_congruences_and_cbrt :
 #print axioms O5Quat.conj_mul
 #print axioms O5Quat.strong_approx_norm_exact
 #print axioms O5Quat.klpt_witness_norm_exact
-#print axioms O5Quat.maximal_order_O0_gram_det
 #print axioms p136_257_congruences_and_cbrt
 #print axioms p256_617_congruences_and_cbrt

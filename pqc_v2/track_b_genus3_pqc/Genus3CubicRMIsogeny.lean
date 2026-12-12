@@ -105,11 +105,11 @@ def all : List F8 :=
     ⟨false, false, true⟩,  ⟨true, false, true⟩,
     ⟨false, true, true⟩,   ⟨true, true, true⟩ ]
 
-theorem mem_all (x : F8) : x ∈ all := by
+private theorem mem_all (x : F8) : x ∈ all := by
   cases x with | mk a b c => cases a <;> cases b <;> cases c <;> decide
 
 /-- Exhaustive universal quantifier helper over F_8 (pure kernel reduction, no native_decide!). -/
-theorem forall_iff (P : F8 → Prop) [DecidablePred P] :
+private theorem forall_iff (P : F8 → Prop) [DecidablePred P] :
     (∀ x : F8, P x) ↔ all.all (fun x => decide (P x)) = true := by
   constructor
   · intro h
@@ -124,30 +124,30 @@ theorem forall_iff (P : F8 → Prop) [DecidablePred P] :
         | exact h.2.2.2.2.1 | exact h.2.2.2.2.2.1 | exact h.2.2.2.2.2.2.1 | exact h.2.2.2.2.2.2.2
 
 /-- Exact F_8 field axioms and Frobenius/trace identities. -/
-theorem add_comm (x y : F8) : add x y = add y x := by
+private theorem add_comm (x y : F8) : add x y = add y x := by
   cases x; cases y; simp [add, Bool.xor_comm]
 
-theorem add_assoc (x y z : F8) : add (add x y) z = add x (add y z) := by
+private theorem add_assoc (x y z : F8) : add (add x y) z = add x (add y z) := by
   cases x; cases y; cases z; simp [add]
 
-theorem add_self (x : F8) : add x x = zero := by
+private theorem add_self (x : F8) : add x x = zero := by
   cases x; simp [add, zero]
 
-theorem add_zero (x : F8) : add x zero = x := by
+private theorem add_zero (x : F8) : add x zero = x := by
   cases x; simp [add, zero]
 
-theorem mul_comm (x y : F8) : mul x y = mul y x := by
+private theorem mul_comm (x y : F8) : mul x y = mul y x := by
   cases x with | mk a1 b1 c1 =>
   cases y with | mk a2 b2 c2 =>
   cases a1 <;> cases b1 <;> cases c1 <;> cases a2 <;> cases b2 <;> cases c2 <;> rfl
 
-theorem mul_one (x : F8) : mul x one = x := by
+private theorem mul_one (x : F8) : mul x one = x := by
   cases x with | mk a b c => cases a <;> cases b <;> cases c <;> rfl
 
-theorem mul_zero (x : F8) : mul x zero = zero := by
+private theorem mul_zero (x : F8) : mul x zero = zero := by
   cases x with | mk a b c => cases a <;> cases b <;> cases c <;> rfl
 
-theorem mul_assoc (x y z : F8) : mul (mul x y) z = mul x (mul y z) := by
+private theorem mul_assoc (x y z : F8) : mul (mul x y) z = mul x (mul y z) := by
   cases x with | mk a1 b1 c1 =>
   cases y with | mk a2 b2 c2 =>
   cases z with | mk a3 b3 c3 =>
@@ -155,7 +155,7 @@ theorem mul_assoc (x y z : F8) : mul (mul x y) z = mul x (mul y z) := by
   cases a2 <;> cases b2 <;> cases c2 <;>
   cases a3 <;> cases b3 <;> cases c3 <;> rfl
 
-theorem left_distrib (x y z : F8) : mul x (add y z) = add (mul x y) (mul x z) := by
+private theorem left_distrib (x y z : F8) : mul x (add y z) = add (mul x y) (mul x z) := by
   cases x with | mk a1 b1 c1 =>
   cases y with | mk a2 b2 c2 =>
   cases z with | mk a3 b3 c3 =>
@@ -163,28 +163,28 @@ theorem left_distrib (x y z : F8) : mul x (add y z) = add (mul x y) (mul x z) :=
   cases a2 <;> cases b2 <;> cases c2 <;>
   cases a3 <;> cases b3 <;> cases c3 <;> rfl
 
-theorem mul_inv_cancel (x : F8) (hx : x ≠ zero) : mul x (inv x) = one := by
+private theorem mul_inv_cancel (x : F8) (hx : x ≠ zero) : mul x (inv x) = one := by
   cases x with | mk a b c =>
   cases a <;> cases b <;> cases c <;> first | exact (hx rfl).elim | rfl
 
-theorem alpha_minpoly : add (add (pow alpha 3) (pow alpha 2)) one = zero := by rfl
+private theorem alpha_minpoly : add (add (pow alpha 3) (pow alpha 2)) one = zero := by rfl
 
-theorem alpha_order_7 :
+private theorem alpha_order_7 :
     pow alpha 7 = one ∧
     pow alpha 1 ≠ one ∧ pow alpha 2 ≠ one ∧ pow alpha 3 ≠ one ∧
     pow alpha 4 ≠ one ∧ pow alpha 5 ≠ one ∧ pow alpha 6 ≠ one := by
   decide
 
 /-- Frobenius squaring is bijective on F_8: every z in F_8 equals (z^4)^2. -/
-theorem sq_pow4 (z : F8) : mul (pow z 4) (pow z 4) = z := by
+private theorem sq_pow4 (z : F8) : mul (pow z 4) (pow z 4) = z := by
   cases z with | mk a b c => cases a <;> cases b <;> cases c <;> rfl
 
 /-- Trace agrees with x + x^2 + x^4. -/
-theorem tr_eq_frob_sum (x : F8) :
+private theorem tr_eq_frob_sum (x : F8) :
     add (add x (pow x 2)) (pow x 4) = ⟨tr x, false, false⟩ := by
   cases x with | mk a b c => cases a <;> cases b <;> cases c <;> rfl
 
-theorem tr_add (x y : F8) : tr (add x y) = xor (tr x) (tr y) := by
+private theorem tr_add (x y : F8) : tr (add x y) = xor (tr x) (tr y) := by
   cases x with | mk a1 b1 c1 =>
   cases y with | mk a2 b2 c2 =>
   cases a1 <;> cases b1 <;> cases c1 <;> cases a2 <;> cases b2 <;> cases c2 <;> rfl
@@ -232,17 +232,17 @@ def omega (u v : V2) : F2 :=
 def allV2 : List V2 :=
   F8.all.flatMap (fun x => F8.all.map (fun y => (x, y)))
 
-theorem card_allV2 : allV2.length = 64 := by decide
+private theorem card_allV2 : allV2.length = 64 := by decide
 
-theorem vSmul_assoc (a b : F8) (v : V2) : vSmul a (vSmul b v) = vSmul (F8.mul a b) v := by
+private theorem vSmul_assoc (a b : F8) (v : V2) : vSmul a (vSmul b v) = vSmul (F8.mul a b) v := by
   rcases v with ⟨x, y⟩
   simp [vSmul, F8.mul_assoc]
 
-theorem omega_alt (v : V2) : omega v v = false := by
+private theorem omega_alt (v : V2) : omega v v = false := by
   rcases v with ⟨x, y⟩
   simp [omega, F8.mul_comm y x, F8.add_self, F8.tr, F8.zero]
 
-theorem omega_selfadj (a : F8) (u v : V2) : omega (vSmul a u) v = omega u (vSmul a v) := by
+private theorem omega_selfadj (a : F8) (u v : V2) : omega (vSmul a u) v = omega u (vSmul a v) := by
   rcases u with ⟨u1, u2⟩
   rcases v with ⟨v1, v2⟩
   simp only [omega, vSmul]
@@ -250,7 +250,7 @@ theorem omega_selfadj (a : F8) (u v : V2) : omega (vSmul a u) v = omega u (vSmul
       F8.mul_comm a v2, F8.mul_comm a v1]
 
 /-- Corollary 3.2: Every F_8-line in V2 = F_8^2 is isotropic for omega. -/
-theorem omega_vanishes_on_f8_line (x : V2) (a b : F8) :
+private theorem omega_vanishes_on_f8_line (x : V2) (a b : F8) :
     omega (vSmul a x) (vSmul b x) = false :=
   universal_f8_symplectic_lemma vSmul vSmul_assoc omega omega_alt omega_selfadj x a b
 
@@ -273,7 +273,7 @@ def lineElems (g : V2) : List V2 :=
     3. Any two distinct lines intersect only at 0 (hence all 9 lines are pairwise distinct).
     4. Every nonzero v in J[2] lies in a UNIQUE line L_g (63 = 9 * 7 Steiner complexes!).
     5. Consequently, EVERY phi_7-stable 8-element subgroup S subset J[2] MUST equal one of these 9 lines! -/
-theorem nine_lines_count : p1Generators.length = 9 := by decide
+private theorem nine_lines_count : p1Generators.length = 9 := by decide
 
 theorem nine_lines_properties :
     p1Generators.all (fun g =>
@@ -331,7 +331,7 @@ theorem phi7_orbit_covers_line (v : V2) (hv : v ≠ vZero) :
   exact of_decide_eq_true h2
 
 /-- Arithmetic check: Total maximal isotropic (2,2,2)-subgroups in Sp(6, F_2) = 135 = 9 * 15. -/
-theorem total_sp6_isotropic_formula :
+private theorem total_sp6_isotropic_formula :
     (63 * 15 * 3) / (7 * 3 * 1) = 135 ∧ 135 = 9 * 15 := by decide
 
 -- ============================================================================
@@ -346,7 +346,7 @@ def q0 (v : V2) : F2 := F8.tr (F8.mul v.1 v.2)
 def qForm (w v : V2) : F2 := xor (q0 v) (omega w v)
 
 /-- Theorem 4.1: Every q_w strictly polarizes omega: q_w(u + v) = q_w(u) + q_w(v) + omega(u, v). -/
-theorem q0_polarizes (u v : V2) :
+private theorem q0_polarizes (u v : V2) :
     xor (q0 (vAdd u v)) (xor (q0 u) (q0 v)) = omega u v := by
   rcases u with ⟨u1, u2⟩
   rcases v with ⟨v1, v2⟩
@@ -369,7 +369,7 @@ theorem q0_polarizes (u v : V2) :
   cases F8.tr (F8.mul u1 u2) <;> cases F8.tr (F8.mul v1 v2) <;>
   cases F8.tr (F8.add (F8.mul u1 v2) (F8.mul u2 v1)) <;> rfl
 
-theorem omega_add_right (w u v : V2) :
+private theorem omega_add_right (w u v : V2) :
     omega w (vAdd u v) = xor (omega w u) (omega w v) := by
   rcases w with ⟨w1, w2⟩
   rcases u with ⟨u1, u2⟩
@@ -458,7 +458,7 @@ def torusAct (v : V2) : V2 :=
   (F8.mul F8.alpha v.1, F8.mul (F8.inv F8.alpha) v.2)
 
 /-- Theorem 5.1: T_alpha preserves the Weil pairing omega (is symplectic) and has exact order 7. -/
-theorem torusAct_symplectic (u v : V2) : omega (torusAct u) (torusAct v) = omega u v := by
+private theorem torusAct_symplectic (u v : V2) : omega (torusAct u) (torusAct v) = omega u v := by
   rcases u with ⟨u1, u2⟩
   rcases v with ⟨v1, v2⟩
   simp only [omega, torusAct]
@@ -473,7 +473,7 @@ theorem torusAct_symplectic (u v : V2) : omega (torusAct u) (torusAct v) = omega
 
 /-- Note q0(T_alpha(v)) = Tr((alpha*x)*(alpha^{-1}*y)) = Tr(x*y) = q0(v)!
     Hence T_alpha acts on the 64 theta characteristics simply by w |-> T_alpha(w)! -/
-theorem q0_torusAct_invariant (v : V2) : q0 (torusAct v) = q0 v := by
+private theorem q0_torusAct_invariant (v : V2) : q0 (torusAct v) = q0 v := by
   rcases v with ⟨x, y⟩
   simp only [q0, torusAct]
   have h1 : F8.mul (F8.mul F8.alpha x) (F8.mul (F8.inv F8.alpha) y) = F8.mul x y := by
@@ -481,7 +481,7 @@ theorem q0_torusAct_invariant (v : V2) : q0 (torusAct v) = q0 v := by
         F8.mul_inv_cancel F8.alpha (by decide), F8.mul_comm F8.one y, F8.mul_one]
   rw [h1]
 
-theorem qForm_torusAct (w v : V2) : qForm (torusAct w) (torusAct v) = qForm w v := by
+private theorem qForm_torusAct (w v : V2) : qForm (torusAct w) (torusAct v) = qForm w v := by
   simp only [qForm, q0_torusAct_invariant, torusAct_symplectic]
 
 def torusPow : Nat → V2 → V2
@@ -571,7 +571,7 @@ def o7NormPoly {R : Type} [Lean.Grind.CommRing R] (c0 c1 c2 : R) : R :=
   c0*c0*c0 - c0*c0*c1 + 5*c0*c0*c2 - 2*c0*c1*c1 - c0*c1*c2
   + 6*c0*c2*c2 + c1*c1*c1 - c1*c1*c2 - 2*c1*c2*c2 + c2*c2*c2
 
-theorem o7_norm_mul_commring {R : Type} [Lean.Grind.CommRing R]
+private theorem o7_norm_mul_commring {R : Type} [Lean.Grind.CommRing R]
     (a0 a1 a2 b0 b1 b2 : R) :
     let d0 := a0 * b0
     let d1 := a0 * b1 + a1 * b0

@@ -50,25 +50,25 @@ instance : Sub ZPhi := ⟨sub⟩
 instance : Neg ZPhi := ⟨neg⟩
 instance : Mul ZPhi := ⟨mul⟩
 
-@[ext] theorem ext {x y : ZPhi} (ha : x.a = y.a) (hb : x.b = y.b) : x = y := by
+@[ext] private theorem ext {x y : ZPhi} (ha : x.a = y.a) (hb : x.b = y.b) : x = y := by
   cases x; cases y; simp only at ha hb; subst ha; subst hb; rfl
 
-theorem add_a (x y : ZPhi) : (x + y).a = x.a + y.a := rfl
-theorem add_b (x y : ZPhi) : (x + y).b = x.b + y.b := rfl
-theorem sub_a (x y : ZPhi) : (x - y).a = x.a - y.a := rfl
-theorem sub_b (x y : ZPhi) : (x - y).b = x.b - y.b := rfl
-theorem neg_a (x : ZPhi) : (-x).a = -x.a := rfl
-theorem neg_b (x : ZPhi) : (-x).b = -x.b := rfl
-theorem mul_a (x y : ZPhi) : (x * y).a = x.a * y.a + x.b * y.b := rfl
-theorem mul_b (x y : ZPhi) : (x * y).b = x.a * y.b + x.b * y.a - x.b * y.b := rfl
-theorem ofInt_a (n : Int) : (ofInt n).a = n := rfl
-theorem ofInt_b (n : Int) : (ofInt n).b = 0 := rfl
+private theorem add_a (x y : ZPhi) : (x + y).a = x.a + y.a := rfl
+private theorem add_b (x y : ZPhi) : (x + y).b = x.b + y.b := rfl
+private theorem sub_a (x y : ZPhi) : (x - y).a = x.a - y.a := rfl
+private theorem sub_b (x y : ZPhi) : (x - y).b = x.b - y.b := rfl
+private theorem neg_a (x : ZPhi) : (-x).a = -x.a := rfl
+private theorem neg_b (x : ZPhi) : (-x).b = -x.b := rfl
+private theorem mul_a (x y : ZPhi) : (x * y).a = x.a * y.a + x.b * y.b := rfl
+private theorem mul_b (x y : ZPhi) : (x * y).b = x.a * y.b + x.b * y.a - x.b * y.b := rfl
+private theorem ofInt_a (n : Int) : (ofInt n).a = n := rfl
+private theorem ofInt_b (n : Int) : (ofInt n).b = 0 := rfl
 
-theorem norm_mul (x y : ZPhi) : norm (x * y) = norm x * norm y := by
+private theorem norm_mul (x y : ZPhi) : norm (x * y) = norm x * norm y := by
   simp only [norm, mul_a, mul_b]
   grind
 
-theorem norm_eq_zero_iff (x : ZPhi) : norm x = 0 ↔ x = zero := by
+private theorem norm_eq_zero_iff (x : ZPhi) : norm x = 0 ↔ x = zero := by
   constructor
   · intro h
     have h4 : (2 * x.a - x.b) * (2 * x.a - x.b) = 5 * (x.b * x.b) := by
@@ -131,7 +131,7 @@ theorem norm_eq_zero_iff (x : ZPhi) : norm x = 0 ↔ x = zero := by
     ext <;> assumption
   · intro h; subst h; rfl
 
-theorem mul_left_cancel {c x y : ZPhi} (hc : c ≠ zero) (h : c * x = c * y) : x = y := by
+private theorem mul_left_cancel {c x y : ZPhi} (hc : c ≠ zero) (h : c * x = c * y) : x = y := by
   have hsub : c * (x - y) = zero := by
     have ha : (c * x).a = (c * y).a := congrArg ZPhi.a h
     have hb : (c * x).b = (c * y).b := congrArg ZPhi.b h
@@ -218,24 +218,24 @@ def nrd (p : Int) (q : O5Quat) : ZPhi :=
   let zp := ZPhi.ofInt p
   q.x * q.x + q.y * q.y + zp * (q.z * q.z + q.w * q.w)
 
-@[ext] theorem ext {q1 q2 : O5Quat}
+@[ext] private theorem ext {q1 q2 : O5Quat}
     (hx : q1.x = q2.x) (hy : q1.y = q2.y) (hz : q1.z = q2.z) (hw : q1.w = q2.w) :
     q1 = q2 := by
   cases q1; cases q2; simp only at hx hy hz hw; subst hx; subst hy; subst hz; subst hw; rfl
 
-theorem nrd_conj (p : Int) (q : O5Quat) : nrd p (conj q) = nrd p q := by
+private theorem nrd_conj (p : Int) (q : O5Quat) : nrd p (conj q) = nrd p q := by
   ext <;> simp only [nrd, conj, ZPhi.add_a, ZPhi.add_b, ZPhi.mul_a, ZPhi.mul_b,
     ZPhi.neg_a, ZPhi.neg_b, ZPhi.ofInt_a, ZPhi.ofInt_b] <;> grind
 
-theorem nrd_scale (p : Int) (c : ZPhi) (q : O5Quat) : nrd p (scale c q) = c * c * nrd p q := by
+private theorem nrd_scale (p : Int) (c : ZPhi) (q : O5Quat) : nrd p (scale c q) = c * c * nrd p q := by
   ext <;> simp only [nrd, scale, ZPhi.add_a, ZPhi.add_b, ZPhi.mul_a, ZPhi.mul_b,
     ZPhi.ofInt_a, ZPhi.ofInt_b] <;> grind
 
-theorem nrd_mul (p : Int) (q1 q2 : O5Quat) : nrd p (mul p q1 q2) = nrd p q1 * nrd p q2 := by
+private theorem nrd_mul (p : Int) (q1 q2 : O5Quat) : nrd p (mul p q1 q2) = nrd p q1 * nrd p q2 := by
   ext <;> simp only [nrd, mul, ZPhi.add_a, ZPhi.add_b, ZPhi.sub_a, ZPhi.sub_b,
     ZPhi.mul_a, ZPhi.mul_b, ZPhi.ofInt_a, ZPhi.ofInt_b] <;> grind
 
-theorem mul_conj_self (p : Int) (q : O5Quat) : mul p (conj q) q = ofZPhi (nrd p q) := by
+private theorem mul_conj_self (p : Int) (q : O5Quat) : mul p (conj q) q = ofZPhi (nrd p q) := by
   ext <;> simp only [mul, conj, ofZPhi, nrd, ZPhi.zero, ZPhi.add_a, ZPhi.add_b,
     ZPhi.sub_a, ZPhi.sub_b, ZPhi.neg_a, ZPhi.neg_b, ZPhi.mul_a, ZPhi.mul_b,
     ZPhi.ofInt_a, ZPhi.ofInt_b] <;> grind

@@ -1,12 +1,25 @@
 /-
   DLPBarriers.lean
-  Standalone, zero-dependency, zero-`sorry`, zero-custom-axiom Lean 4.36 formalization
-  of five core cryptanalytic obstruction theorems for sub-sqrt(W) ECDLP:
-    1. Semaev-Coppersmith 1D-slice ceiling & oriented system empty-base theorem
-    2. Universal p-adic homomorphism vanishing & coboundary masking theorem
-    3. Multi-step affine folding root bound (Track 3 Theorem 1)
-    4. FMM I/O lower bound via discrete l2-l3 Holder inequality (Track 2 Gate)
-    5. KLM equality decision tree depth lower bound >= C(B, k)
+  Standalone, zero-dependency, zero-`sorry`, zero-`native_decide`, zero-custom-axiom
+  Lean 4.36 formalization of algebraic degree, symmetry, group-theoretic, Hölder,
+  and linear equality decision-tree sanity checks associated with five specific
+  sub-sqrt(W) ECDLP attack models:
+    1. Semaev-Coppersmith 1D-slice & oriented-system rational-exponent inequalities
+       (checks arithmetic consequences assuming Coppersmith/Riemann-Roch degree bounds;
+       does NOT formalize Semaev polynomials or Coppersmith's lattice theorem)
+    2. Abstract group homomorphism vanishing & additive cocycle masking
+       (checks n-torsion -> n-torsion-free vanishing and telescopic coboundary sums
+       over abstract AddGrp/AddCommGrp; does NOT construct Q_p or E(F_p))
+    3. Prime-modulus orbit transitivity & conditional affine-folding root counting
+       (checks Z/nZ orbit transitivity via Bezout egcd and conditional counting given
+       an assumed fiber/root bound; does NOT formalize elliptic-curve rational functions)
+    4. Discrete l2-l3 Holder inequality (sum n_i^3)^2 <= (sum n_i^2)^3 and its FMM I/O corollary
+    5. Constructive linear equality decision-tree depth lower bound >= C(B, k)
+       for the abstract k-SUM problem over Z^B (via Cauchy moment-curve hyperplane avoidance)
+
+  SCOPE NOTICE: These are self-contained finite algebraic, combinatorial, and
+  model-restricted decision-tree results. They are NOT asymptotic lower bounds
+  or impossibility proofs for the general Elliptic Curve Discrete Logarithm Problem (ECDLP).
 -/
 
 section DLPBarriers
@@ -33,10 +46,8 @@ private theorem pow2_ge_two_of_ge_one (k : Nat) (hk : k ≥ 1) : 2 ^ k ≥ 2 := 
       have h2 : 2 ^ (k'' + 1 + 1) = 2 ^ (k'' + 1) * 2 := Nat.pow_succ 2 (k'' + 1)
       omega
 
-/-- Exact 1D-slice derivation: if sum_{k=1}^m k * beta < 1 / 2^(m-1)
-    (cleared over positive denominator D: m*(m+1)*b*2^(m-1) < 2*D),
-    then gamma = m*beta satisfies gamma < 2 / ((m+1) * 2^(m-1)). -/
-theorem semaev_1d_slice_symmetrized_derivation (m b D : Nat)
+/-- Internal helper: rearranges cleared-denominator product for the 1D-slice bound. -/
+private theorem semaev_1d_slice_symmetrized_derivation (m b D : Nat)
     (hSlice : m * (m + 1) * b * 2 ^ (m - 1) < 2 * D) :
     m * b * semaevGammaDenom m < 2 * D := by
   unfold semaevGammaDenom
@@ -168,14 +179,14 @@ private theorem add_left_cancel {G : Type} [AddGrp G] {a b c : G}
       AddGrp.zero_add, AddGrp.zero_add] at h1
   exact h1
 
-theorem AddGrpHom.map_zero {G M : Type} [AddGrp G] [AddGrp M] (f : AddGrpHom G M) :
+private theorem AddGrpHom.map_zero {G M : Type} [AddGrp G] [AddGrp M] (f : AddGrpHom G M) :
     f.toFun AddGrp.zero = AddGrp.zero := by
   have h : AddGrp.add (f.toFun AddGrp.zero) (f.toFun AddGrp.zero) =
            AddGrp.add (f.toFun AddGrp.zero) AddGrp.zero := by
     rw [← f.map_add, AddGrp.zero_add, AddGrp.add_zero]
   exact add_left_cancel h
 
-theorem AddGrpHom.map_nsmul {G M : Type} [AddGrp G] [AddGrp M] (f : AddGrpHom G M)
+private theorem AddGrpHom.map_nsmul {G M : Type} [AddGrp G] [AddGrp M] (f : AddGrpHom G M)
     (k : Nat) (g : G) :
     f.toFun (nsmul k g) = nsmul k (f.toFun g) := by
   induction k with
@@ -249,9 +260,8 @@ open Lean.Grind
 def IsPrime (n : Nat) : Prop :=
   n ≥ 2 ∧ ∀ d : Nat, d ∣ n → d = 1 ∨ d = n
 
-/-- Cross-polynomial identity: if rational function h = P/Q satisfies h(x) = h(x')
-    at non-poles Q(x) != 0, Q(x') != 0, then the cross-polynomial P(x)Q(x') - P(x')Q(x) = 0. -/
-theorem rational_gluing_cross_poly {K : Type} [Field K] (Px Qx Px' Qx' : K)
+/-- Internal helper: cross-multiplication for equality of two fractions over a field. -/
+private theorem rational_gluing_cross_poly {K : Type} [Field K] (Px Qx Px' Qx' : K)
     (hQ : Qx ≠ 0) (hQ' : Qx' ≠ 0) (hEq : Px / Qx = Px' / Qx') :
     Px * Qx' - Px' * Qx = 0 := by
   grind
@@ -1199,13 +1209,11 @@ end KLMEqualityTree
 end DLPBarriers
 
 -- Verify ZERO custom axioms and ZERO sorryAx!
-#print axioms semaev_1d_slice_symmetrized_derivation
 #print axioms semaev_coppersmith_1d_slice_ceiling
 #print axioms semaev_oriented_system_empty_base
 #print axioms semaev_oriented_system_m3_sharper
 #print axioms padic_hom_vanishing
 #print axioms padic_coboundary_masking
-#print axioms rational_gluing_cross_poly
 #print axioms prime_shift_orbit_constant
 #print axioms affine_folding_root_bound
 #print axioms holder_l2_l3_nat

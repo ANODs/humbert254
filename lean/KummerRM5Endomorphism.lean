@@ -345,7 +345,7 @@ private theorem zpEval_mergeHead {R : Type} [CommRing R] (a b phi k1 k2 k3 k4 : 
       · simp only [zpEval, hTail ((m2, a2, b2) :: qs)]; grind
       · simp only [zpEval, ih]; grind
 
-theorem zpEval_add {R : Type} [CommRing R] (a b phi k1 k2 k3 k4 : R) (p q : ZPPoly) :
+private theorem zpEval_add {R : Type} [CommRing R] (a b phi k1 k2 k3 k4 : R) (p q : ZPPoly) :
     zpEval a b phi k1 k2 k3 k4 (zpAdd p q) =
     zpEval a b phi k1 k2 k3 k4 p + zpEval a b phi k1 k2 k3 k4 q := by
   induction p generalizing q with
@@ -355,7 +355,7 @@ theorem zpEval_add {R : Type} [CommRing R] (a b phi k1 k2 k3 k4 : R) (p q : ZPPo
     simp only [zpAdd, zpEval]
     rw [zpEval_mergeHead a b phi k1 k2 k3 k4 m1 a1 b1 ps (zpAdd ps) ih q]
 
-theorem zpEval_neg {R : Type} [CommRing R] (a b phi k1 k2 k3 k4 : R) (p : ZPPoly) :
+private theorem zpEval_neg {R : Type} [CommRing R] (a b phi k1 k2 k3 k4 : R) (p : ZPPoly) :
     zpEval a b phi k1 k2 k3 k4 (zpNeg p) = - zpEval a b phi k1 k2 k3 k4 p := by
   induction p with
   | nil => simp only [zpNeg, zpEval]; grind
@@ -364,7 +364,7 @@ theorem zpEval_neg {R : Type} [CommRing R] (a b phi k1 k2 k3 k4 : R) (p : ZPPoly
     simp only [zpNeg, zpEval, ih, ic_neg]
     grind
 
-theorem zpEval_sub {R : Type} [CommRing R] (a b phi k1 k2 k3 k4 : R) (p q : ZPPoly) :
+private theorem zpEval_sub {R : Type} [CommRing R] (a b phi k1 k2 k3 k4 : R) (p q : ZPPoly) :
     zpEval a b phi k1 k2 k3 k4 (zpSub p q) =
     zpEval a b phi k1 k2 k3 k4 p - zpEval a b phi k1 k2 k3 k4 q := by
   unfold zpSub
@@ -444,7 +444,7 @@ private theorem zpEval_mulAux {R : Type} [CommRing R] (a b phi k1 k2 k3 k4 : R)
     rw [ih, zpEval_insertBin, zpEval_scaleTerm a b phi k1 k2 k3 k4 hphi]
     grind
 
-theorem zpEval_mul {R : Type} [CommRing R] (a b phi k1 k2 k3 k4 : R)
+private theorem zpEval_mul {R : Type} [CommRing R] (a b phi k1 k2 k3 k4 : R)
     (hphi : phi ^ 2 + phi - 1 = 0) (p q : ZPPoly) :
     zpEval a b phi k1 k2 k3 k4 (zpMul p q) =
     zpEval a b phi k1 k2 k3 k4 p * zpEval a b phi k1 k2 k3 k4 q := by
@@ -453,7 +453,7 @@ theorem zpEval_mul {R : Type} [CommRing R] (a b phi k1 k2 k3 k4 : R)
   simp only [zpEval, zpListEval]
   grind
 
-theorem zpEval_eq_of_sub_nil {R : Type} [CommRing R] (a b phi k1 k2 k3 k4 : R) (p q : ZPPoly)
+private theorem zpEval_eq_of_sub_nil {R : Type} [CommRing R] (a b phi k1 k2 k3 k4 : R) (p q : ZPPoly)
     (h : zpSub p q = []) :
     zpEval a b phi k1 k2 k3 k4 p = zpEval a b phi k1 k2 k3 k4 q := by
   have h0 : zpEval a b phi k1 k2 k3 k4 (zpSub p q) = 0 := by rw [h]; rfl
@@ -2402,7 +2402,7 @@ def fib : Nat → Nat
   | 1 => 1
   | n + 2 => fib (n + 1) + fib n
 
-theorem fib_pos (n : Nat) (hn : n ≥ 1) : fib n ≥ 1 := by
+private theorem fib_pos (n : Nat) (hn : n ≥ 1) : fib n ≥ 1 := by
   induction n with
   | zero => omega
   | succ k ih =>
@@ -2438,7 +2438,7 @@ def ZPhi.norm (x : ZPhi) : Int :=
   x.a ^ 2 - x.a * x.b - x.b ^ 2
 
 /-- Verification that phi satisfies phi^2 + phi - 1 = 0 in Z[phi]. -/
-theorem ZPhi.phi_quad :
+private theorem ZPhi.phi_quad :
     ZPhi.sub (ZPhi.add (ZPhi.mul ZPhi.phi ZPhi.phi) ZPhi.phi) ZPhi.one = ZPhi.zero := rfl
 
 /-- Exact Fibonacci closed form for all positive powers of phi in Z[phi]:
@@ -2469,7 +2469,7 @@ theorem ZPhi.phi_pow_fib (n : Nat) (hn : n ≥ 1) :
       congr 1 <;> grind
 
 /-- Multiplicativity of the norm on Z[phi] and unit norm N(phi^n) = (-1)^n (Cassini's identity). -/
-theorem ZPhi.norm_mul (x y : ZPhi) :
+private theorem ZPhi.norm_mul (x y : ZPhi) :
     ZPhi.norm (ZPhi.mul x y) = ZPhi.norm x * ZPhi.norm y := by
   unfold ZPhi.norm ZPhi.mul; grind
 
@@ -2580,7 +2580,6 @@ end KummerRM5Endomorphism
 #print axioms kummer_M_rank1_on_quartic
 #print axioms kummer_M_preserves_quartic_cofactor
 #print axioms kummer_M_preserves_quartic
-#print axioms ZPhi.phi_quad
 #print axioms ZPhi.phi_pow_fib
 #print axioms ZPhi.norm_phi_pow
 #print axioms kummer_phi_infinite_order

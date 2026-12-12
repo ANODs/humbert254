@@ -64,74 +64,74 @@ instance : Mul O5 := ⟨mul⟩
 def congrMod (m : Int) (x y : O5) : Prop :=
   ∃ q : O5, x - y = ofInt m * q
 
-@[simp] theorem add_a (x y : O5) : (x + y).a = x.a + y.a := rfl
-@[simp] theorem add_b (x y : O5) : (x + y).b = x.b + y.b := rfl
-@[simp] theorem sub_a (x y : O5) : (x - y).a = x.a - y.a := rfl
-@[simp] theorem sub_b (x y : O5) : (x - y).b = x.b - y.b := rfl
-@[simp] theorem neg_a (x : O5) : (-x).a = -x.a := rfl
-@[simp] theorem neg_b (x : O5) : (-x).b = -x.b := rfl
-@[simp] theorem mul_a (x y : O5) : (x * y).a = x.a * y.a + x.b * y.b := rfl
-@[simp] theorem mul_b (x y : O5) : (x * y).b = x.a * y.b + x.b * y.a - x.b * y.b := rfl
-@[simp] theorem ofInt_a (n : Int) : (ofInt n).a = n := rfl
-@[simp] theorem ofInt_b (n : Int) : (ofInt n).b = 0 := rfl
+@[simp] private theorem add_a (x y : O5) : (x + y).a = x.a + y.a := rfl
+@[simp] private theorem add_b (x y : O5) : (x + y).b = x.b + y.b := rfl
+@[simp] private theorem sub_a (x y : O5) : (x - y).a = x.a - y.a := rfl
+@[simp] private theorem sub_b (x y : O5) : (x - y).b = x.b - y.b := rfl
+@[simp] private theorem neg_a (x : O5) : (-x).a = -x.a := rfl
+@[simp] private theorem neg_b (x : O5) : (-x).b = -x.b := rfl
+@[simp] private theorem mul_a (x y : O5) : (x * y).a = x.a * y.a + x.b * y.b := rfl
+@[simp] private theorem mul_b (x y : O5) : (x * y).b = x.a * y.b + x.b * y.a - x.b * y.b := rfl
+@[simp] private theorem ofInt_a (n : Int) : (ofInt n).a = n := rfl
+@[simp] private theorem ofInt_b (n : Int) : (ofInt n).b = 0 := rfl
 
-theorem ext {x y : O5} (ha : x.a = y.a) (hb : x.b = y.b) : x = y := by
+private theorem ext {x y : O5} (ha : x.a = y.a) (hb : x.b = y.b) : x = y := by
   cases x; cases y; simp at ha hb; subst ha; subst hb; rfl
 
-theorem add_comm (x y : O5) : x + y = y + x := by
+private theorem add_comm (x y : O5) : x + y = y + x := by
   apply ext <;> simp <;> omega
 
-theorem add_assoc (x y z : O5) : (x + y) + z = x + (y + z) := by
+private theorem add_assoc (x y z : O5) : (x + y) + z = x + (y + z) := by
   apply ext <;> simp <;> omega
 
-theorem zero_add (x : O5) : zero + x = x := by
+private theorem zero_add (x : O5) : zero + x = x := by
   apply ext <;> simp [zero]
 
-theorem add_zero (x : O5) : x + zero = x := by
+private theorem add_zero (x : O5) : x + zero = x := by
   apply ext <;> simp [zero]
 
-theorem sub_self (x : O5) : x - x = zero := by
+private theorem sub_self (x : O5) : x - x = zero := by
   apply ext <;> simp [zero]
 
-theorem mul_comm (x y : O5) : x * y = y * x := by
+private theorem mul_comm (x y : O5) : x * y = y * x := by
   apply ext
   · simp; rw [Int.mul_comm x.a y.a, Int.mul_comm x.b y.b]
   · simp; rw [Int.mul_comm x.a y.b, Int.mul_comm x.b y.a, Int.mul_comm x.b y.b]; omega
 
-theorem mul_assoc (x y z : O5) : (x * y) * z = x * (y * z) := by
+private theorem mul_assoc (x y z : O5) : (x * y) * z = x * (y * z) := by
   cases x with | mk xa xb =>
   cases y with | mk ya yb =>
   cases z with | mk za zb =>
   apply ext <;> simp only [mul_a, mul_b, Int.add_mul, Int.sub_mul, Int.mul_add, Int.mul_sub, Int.mul_assoc] <;> omega
 
-theorem left_distrib (x y z : O5) : x * (y + z) = x * y + x * z := by
+private theorem left_distrib (x y z : O5) : x * (y + z) = x * y + x * z := by
   cases x; cases y; cases z
   apply ext <;> simp only [mul_a, mul_b, add_a, add_b, Int.mul_add] <;> omega
 
-theorem right_distrib (x y z : O5) : (x + y) * z = x * z + y * z := by
+private theorem right_distrib (x y z : O5) : (x + y) * z = x * z + y * z := by
   rw [mul_comm, left_distrib, mul_comm z x, mul_comm z y]
 
-theorem mul_one (x : O5) : x * one = x := by
+private theorem mul_one (x : O5) : x * one = x := by
   cases x; apply ext <;> simp [one]
 
-theorem one_mul (x : O5) : one * x = x := by
+private theorem one_mul (x : O5) : one * x = x := by
   rw [mul_comm, mul_one]
 
-theorem mul_sub (x y z : O5) : x * (y - z) = x * y - x * z := by
+private theorem mul_sub (x y z : O5) : x * (y - z) = x * y - x * z := by
   cases x; cases y; cases z
   apply ext <;> simp only [mul_a, mul_b, sub_a, sub_b, Int.mul_sub] <;> omega
 
-theorem sub_mul (x y z : O5) : (x - y) * z = x * z - y * z := by
+private theorem sub_mul (x y z : O5) : (x - y) * z = x * z - y * z := by
   rw [mul_comm, mul_sub, mul_comm z x, mul_comm z y]
 
-theorem mul_neg (x y : O5) : x * (-y) = -(x * y) := by
+private theorem mul_neg (x y : O5) : x * (-y) = -(x * y) := by
   cases x; cases y
   apply ext <;> simp only [mul_a, mul_b, neg_a, neg_b, Int.mul_neg] <;> omega
 
-theorem neg_mul (x y : O5) : (-x) * y = -(x * y) := by
+private theorem neg_mul (x y : O5) : (-x) * y = -(x * y) := by
   rw [mul_comm, mul_neg, mul_comm]
 
-theorem mul_gal_eq_norm (x : O5) : x * gal x = ofInt (norm x) := by
+private theorem mul_gal_eq_norm (x : O5) : x * gal x = ofInt (norm x) := by
   cases x with | mk a b =>
   apply ext
   · simp [gal, norm, Int.mul_sub, Int.mul_neg]; omega
@@ -205,7 +205,7 @@ def mul (p : O5) (x y : O5Quat) : O5Quat :=
 def nrd (p : O5) (x : O5Quat) : O5 :=
   x.c0 * x.c0 + x.c1 * x.c1 + p * (x.c2 * x.c2 + x.c3 * x.c3)
 
-theorem ext {x y : O5Quat}
+private theorem ext {x y : O5Quat}
     (h0 : x.c0 = y.c0) (h1 : x.c1 = y.c1) (h2 : x.c2 = y.c2) (h3 : x.c3 = y.c3) :
     x = y := by
   cases x; cases y; simp at h0 h1 h2 h3; subst h0; subst h1; subst h2; subst h3; rfl
@@ -239,7 +239,7 @@ theorem mul_conj (p : O5) (x : O5Quat) : mul p x (conj x) = ofO5 (nrd p x) := by
     generalize x.c1 * x.c2 = t1
     apply O5.ext <;> simp [O5.zero] <;> omega <;> omega
 
-theorem nrd_scale (p : O5) (s : O5) (x : O5Quat) :
+private theorem nrd_scale (p : O5) (s : O5) (x : O5Quat) :
     nrd p (scale s x) = (s * s) * nrd p x := by
   simp only [nrd, scale]
   have hm : ∀ u : O5, (s * u) * (s * u) = (s * s) * (u * u) := by
@@ -250,7 +250,7 @@ theorem nrd_scale (p : O5) (s : O5) (x : O5Quat) :
   rw [← O5.mul_assoc p (s * s), O5.mul_comm p (s * s), O5.mul_assoc (s * s) p]
   rw [← O5.left_distrib]
 
-theorem nrd_mul_scalar_cancel
+private theorem nrd_mul_scalar_cancel
     (d : Int) (hd : d ≠ 0) (lhs rhs : O5)
     (h : O5.ofInt (d * d) * lhs = O5.ofInt (d * d) * rhs) : lhs = rhs := by
   have hdd : d * d ≠ 0 := Int.mul_ne_zero hd hd
@@ -419,13 +419,13 @@ theorem det_congr_neg_one_mod_2e
   rw [hqa, O5.sub_mul, hdiff, O5.mul_sub]
   apply O5.ext <;> simp [O5.one] <;> omega
 
-theorem congrMod_mul_left (m : Int) (c x y : O5)
+private theorem congrMod_mul_left (m : Int) (c x y : O5)
     (h : O5.congrMod m x y) : O5.congrMod m (c * x) (c * y) := by
   rcases h with ⟨q, hq⟩
   refine ⟨c * q, ?_⟩
   rw [← O5.mul_sub, hq, ← O5.mul_assoc, O5.mul_comm c (O5.ofInt m), O5.mul_assoc]
 
-theorem congrMod_trans (m : Int) (x y z : O5)
+private theorem congrMod_trans (m : Int) (x y z : O5)
     (h1 : O5.congrMod m x y) (h2 : O5.congrMod m y z) : O5.congrMod m x z := by
   rcases h1 with ⟨q1, hq1⟩
   rcases h2 with ⟨q2, hq2⟩
@@ -433,7 +433,7 @@ theorem congrMod_trans (m : Int) (x y z : O5)
   rw [O5.left_distrib, ← hq1, ← hq2]
   apply O5.ext <;> simp <;> omega
 
-theorem congrMod_symm (m : Int) (x y : O5)
+private theorem congrMod_symm (m : Int) (x y : O5)
     (h : O5.congrMod m x y) : O5.congrMod m y x := by
   rcases h with ⟨q, hq⟩
   refine ⟨-q, ?_⟩

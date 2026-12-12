@@ -48,29 +48,29 @@ instance : Sub ZPhi := ⟨sub⟩
 instance : Neg ZPhi := ⟨neg⟩
 instance : Mul ZPhi := ⟨mul⟩
 
-@[ext] theorem ext {x y : ZPhi} (ha : x.a = y.a) (hb : x.b = y.b) : x = y := by
+@[ext] private theorem ext {x y : ZPhi} (ha : x.a = y.a) (hb : x.b = y.b) : x = y := by
   cases x; cases y; simp only at ha hb; subst ha; subst hb; rfl
 
-theorem add_a (x y : ZPhi) : (x + y).a = x.a + y.a := rfl
-theorem add_b (x y : ZPhi) : (x + y).b = x.b + y.b := rfl
-theorem sub_a (x y : ZPhi) : (x - y).a = x.a - y.a := rfl
-theorem sub_b (x y : ZPhi) : (x - y).b = x.b - y.b := rfl
-theorem neg_a (x : ZPhi) : (-x).a = -x.a := rfl
-theorem neg_b (x : ZPhi) : (-x).b = -x.b := rfl
-theorem mul_a (x y : ZPhi) : (x * y).a = x.a * y.a + x.b * y.b := rfl
-theorem mul_b (x y : ZPhi) : (x * y).b = x.a * y.b + x.b * y.a - x.b * y.b := rfl
-theorem ofInt_a (n : Int) : (ofInt n).a = n := rfl
-theorem ofInt_b (n : Int) : (ofInt n).b = 0 := rfl
-theorem zero_a : zero.a = 0 := rfl
-theorem zero_b : zero.b = 0 := rfl
-theorem one_a : one.a = 1 := rfl
-theorem one_b : one.b = 0 := rfl
+private theorem add_a (x y : ZPhi) : (x + y).a = x.a + y.a := rfl
+private theorem add_b (x y : ZPhi) : (x + y).b = x.b + y.b := rfl
+private theorem sub_a (x y : ZPhi) : (x - y).a = x.a - y.a := rfl
+private theorem sub_b (x y : ZPhi) : (x - y).b = x.b - y.b := rfl
+private theorem neg_a (x : ZPhi) : (-x).a = -x.a := rfl
+private theorem neg_b (x : ZPhi) : (-x).b = -x.b := rfl
+private theorem mul_a (x y : ZPhi) : (x * y).a = x.a * y.a + x.b * y.b := rfl
+private theorem mul_b (x y : ZPhi) : (x * y).b = x.a * y.b + x.b * y.a - x.b * y.b := rfl
+private theorem ofInt_a (n : Int) : (ofInt n).a = n := rfl
+private theorem ofInt_b (n : Int) : (ofInt n).b = 0 := rfl
+private theorem zero_a : zero.a = 0 := rfl
+private theorem zero_b : zero.b = 0 := rfl
+private theorem one_a : one.a = 1 := rfl
+private theorem one_b : one.b = 0 := rfl
 
-theorem norm_mul (x y : ZPhi) : norm (x * y) = norm x * norm y := by
+private theorem norm_mul (x y : ZPhi) : norm (x * y) = norm x * norm y := by
   simp only [norm, mul_a, mul_b]
   grind
 
-theorem norm_eq_zero_iff (x : ZPhi) : norm x = 0 ↔ x = zero := by
+private theorem norm_eq_zero_iff (x : ZPhi) : norm x = 0 ↔ x = zero := by
   constructor
   · intro h
     have h4 : (2 * x.a - x.b) * (2 * x.a - x.b) = 5 * (x.b * x.b) := by
@@ -137,7 +137,7 @@ theorem norm_eq_zero_iff (x : ZPhi) : norm x = 0 ↔ x = zero := by
     exact ext ha0 hb0
   · intro hx; subst hx; rfl
 
-theorem mul_ne_zero {x y : ZPhi} (hx : x ≠ zero) (hy : y ≠ zero) : x * y ≠ zero := by
+private theorem mul_ne_zero {x y : ZPhi} (hx : x ≠ zero) (hy : y ≠ zero) : x * y ≠ zero := by
   intro h0
   have hn : norm (x * y) = 0 := by rw [h0]; rfl
   rw [norm_mul] at hn
@@ -145,7 +145,7 @@ theorem mul_ne_zero {x y : ZPhi} (hx : x ≠ zero) (hy : y ≠ zero) : x * y ≠
   · exact hx ((norm_eq_zero_iff x).mp hnx)
   · exact hy ((norm_eq_zero_iff y).mp hny)
 
-theorem mul_left_cancel {c x y : ZPhi} (hc : c ≠ zero) (h : c * x = c * y) : x = y := by
+private theorem mul_left_cancel {c x y : ZPhi} (hc : c ≠ zero) (h : c * x = c * y) : x = y := by
   have hsub : c * (x - y) = zero := by
     have h1 := congrArg ZPhi.a h
     have h2 := congrArg ZPhi.b h
@@ -212,20 +212,20 @@ def mul (p : Int) (x y : O5Quat) : O5Quat :=
 def nrd (p : Int) (x : O5Quat) : ZPhi :=
   x.c0 * x.c0 + x.c1 * x.c1 + ZPhi.ofInt p * (x.c2 * x.c2 + x.c3 * x.c3)
 
-theorem nrd_mul (p : Int) (x y : O5Quat) :
+private theorem nrd_mul (p : Int) (x y : O5Quat) :
     nrd p (mul p x y) = nrd p x * nrd p y := by
   apply ZPhi.ext <;>
     simp only [nrd, mul, ZPhi.add_a, ZPhi.add_b, ZPhi.sub_a, ZPhi.sub_b,
                ZPhi.mul_a, ZPhi.mul_b, ZPhi.ofInt_a, ZPhi.ofInt_b] <;>
     grind
 
-theorem nrd_conj (p : Int) (x : O5Quat) : nrd p (conj x) = nrd p x := by
+private theorem nrd_conj (p : Int) (x : O5Quat) : nrd p (conj x) = nrd p x := by
   apply ZPhi.ext <;>
     simp only [nrd, conj, ZPhi.add_a, ZPhi.add_b, ZPhi.neg_a, ZPhi.neg_b,
                ZPhi.mul_a, ZPhi.mul_b, ZPhi.ofInt_a, ZPhi.ofInt_b] <;>
     grind
 
-theorem nrd_scale (p : Int) (s : ZPhi) (q : O5Quat) :
+private theorem nrd_scale (p : Int) (s : ZPhi) (q : O5Quat) :
     nrd p (scale s q) = (s * s) * nrd p q := by
   apply ZPhi.ext <;>
     simp only [nrd, scale, ZPhi.add_a, ZPhi.add_b, ZPhi.mul_a, ZPhi.mul_b,
@@ -348,7 +348,7 @@ theorem phi_quad_and_rosati :
 
 /-- Theorem 7: Phi commutes with every diagonal endomorphism diag(a, a), and MOREOVER
     the EXACT centralizer of Phi in M_2(R) is { a*I + b*Phi : a, b } = { [[a, b], [b, a-b]] }! -/
-theorem phi_commutes_diag (a : Int) :
+private theorem phi_commutes_diag (a : Int) :
     mul Phi (diag a) = mul (diag a) Phi := by
   simp only [mul, Phi, diag]
   grind
@@ -364,7 +364,7 @@ theorem phi_centralizer_iff (a b c d : Int) :
     For any additive alternating pairing e : G x G -> Int (e(X,Y) = -e(Y,X), e(X,X) = 0,
     bilinear in the second argument), the product pairing on E_0 x E_0 satisfies
       omega((P, Q), Phi(P, Q)) = e(P, Q) + e(Q, P - Q) = 0 IDENTICALLY! -/
-theorem phi_span_automatically_isotropic
+private theorem phi_span_automatically_isotropic
     (ePQ eQP eQQ : Int)
     (h_alt : eQP = -ePQ)
     (h_self : eQQ = 0) :
@@ -506,9 +506,7 @@ theorem p140_smooth_certificate :
 #print axioms O5Quat.signing_klpt_conjugation_norm_exact
 #print axioms O5Quat.signing_klpt_full_norm_recovery
 #print axioms Mat2Int.phi_quad_and_rosati
-#print axioms Mat2Int.phi_commutes_diag
 #print axioms Mat2Int.phi_centralizer_iff
-#print axioms Mat2Int.phi_span_automatically_isotropic
 #print axioms SymplecticF4.f4_symplectic_collapse_5_kernels
 #print axioms glued_curve_r5_exact_root
 #print axioms p136_smooth_certificate

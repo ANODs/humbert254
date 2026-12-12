@@ -67,7 +67,7 @@
     \raggedleft
     {\footnotesize\bfseries\color{white} Timofei Timoshkin}\\
     {\scriptsize\color{RuleGray} \texttt{timoshkin.timofey@gmail.com}}\\
-    {\scriptsize\color{RuleGray} December 2026 $\cdot$ PQC v4 (\texttt{b06477f})}\\
+    {\scriptsize\color{RuleGray} December 2026 $\cdot$ Audited PQC v4}\\
     {\scriptsize\color{teal!35!white} \textbf{100\% Post-Quantum Scope}}
   \end{minipage}
 \end{tcolorbox}
@@ -75,23 +75,24 @@
 {\fontsize{6.6}{8.0}\selectfont\color{InkMuted}
 \textbf{Repo:} \url{https://github.com/ANODs/humbert254} \,$\cdot$\,
 \textbf{QR/MTU:} \url{https://anods.github.io/humbert254/pqc2027/} \,$\cdot$\,
-\textbf{Lean 4.36:} 236 thms (18 files, 13,790\,L) \,$\cdot$\,
+\textbf{Lean 4.36:} 223 audited thms (18 files, 13,783\,L) \,$\cdot$\,
+\textbf{Security:} \texttt{SECURITY\_ANALYSIS.md} \,$\cdot$\,
 \textbf{12 Rust crates}}
 
 \vspace{2pt}
-\textbf{Executive Context.} Standardized NIST post-quantum signatures carry steep wire costs: FIPS~204 \MLDSA{} requires $3{,}732\,\mathrm{B}$ ($\mathsf{pk}+\mathsf{sig}$), and hedging structured lattices with hash-based FIPS~205 \SLHDSA{} inflates payloads to $11{,}624\,\mathrm{B}$ ($+211.5\%$), straining TLS~1.3/QUIC anti-amplification budgets ($1{,}500\,\mathrm{B}$ MTU) and Ethereum L1/L2 calldata. We present an open-source, machine-checked research program advancing \emph{native higher-dimensional real-multiplication (RM) isogeny signatures} on the genus-2 Humbert surface $\HH_5$ and genus-3 Hilbert modular threefold $\HH_7$. \textbf{Scope \& honesty:} zero classical-ECC claims are made here; \SQI{} ($213\,\mathrm{B}$, $3\text{--}6\,\mathrm{ms}$ C/asm, 6+ years of cryptanalysis) remains today's mature NIST Round~2 standalone leader. Our PQC~v4 release delivers \textbf{236 standalone Lean~4.36 theorems}, a $\mathbf{207\,\mathrm{B}}$ pure safe Rust (\texttt{0 unsafe}) zero-\texttt{SigningKLPT} signature (\textbf{4.36\,ms} warm / \textbf{5.73\,ms} cold Verify, \textbf{$\sim$17.3\,ms} Signer Core), the world-first genus-3 $\OO_7^+$-\texttt{IdealToIsogeny} bridge plus real 151-bit PQ-HD wallets, and a \textbf{$+4.2\%$--$+5.7\%$ Strong-Nesting hybrid} safe to pilot alongside \MLDSA{} today.
+\textbf{Executive Context.} Standardized NIST post-quantum signatures carry steep wire costs: FIPS~204 \MLDSA{} requires $3{,}732\,\mathrm{B}$ ($\mathsf{pk}+\mathsf{sig}$), and hedging structured lattices with hash-based FIPS~205 \SLHDSA{} inflates payloads to $11{,}624\,\mathrm{B}$ ($+211.5\%$), straining TLS~1.3/QUIC anti-amplification budgets ($1{,}500\,\mathrm{B}$ MTU) and Ethereum L1/L2 calldata. We present an open-source, machine-checked research program investigating \emph{native higher-dimensional real-multiplication (RM) isogeny primitives} on the genus-2 Humbert surface $\HH_5$ and genus-3 Hilbert modular threefold $\HH_7$. \textbf{Scope \& honesty:} zero classical-ECC claims are made here; \SQI{} ($213\,\mathrm{B}$, $1.5\text{--}3.6\,\mathrm{ms}$ C/asm, 251-bit $p$, 6+ years of cryptanalysis) remains today's mature NIST Round~2 standalone leader. Our audited release delivers \textbf{223 standalone Lean~4.36 public theorems} (131 Tier~A algebraic/geometric; see \texttt{LEAN\_VERIFICATION\_GUIDE.md}), a standalone pure-safe-Rust (\texttt{0 unsafe}) \HSDv{} prototype ($207\,\mathrm{B}$ at 136-bit CS-bench \texttt{P136\_C115}; $372\,\mathrm{B}$ at Wesolowski-parity \texttt{P251\_C5}; $559\,\mathrm{B}$ at $p^{1/3}\ge 2^{128}$ \texttt{P388\_C33}), explicit genus-3 $\HH_7$ cubic RM $\phi_7$ / degree-10 equations / $\OO_7^+$ bridge, and a \textbf{$+4.2\%$--$+5.7\%$ Strong-Nesting hybrid} safe to pilot alongside \MLDSA{} today.
 
-\section{Three Directly Verified Mathematical \& Systems Breakthroughs}
+\section{Three Directly Verified Technical Contributions}
 
 \begin{enumerate}
-  \item \textbf{\HSDv{} (Track~N): $207\,\mathrm{B}$ Total, $4.36\,\mathrm{ms}$ Warm / $5.73\,\mathrm{ms}$ Cold Pure Safe Rust (\texttt{0 unsafe}) Verify.}
-  Over the certified 136-bit prime $\texttt{P136\_C115} = 115\cdot 2^{129}-1$ (Grover-CS $2^{66.26} >$ SQIsign-I $2^{63}$, $v_2(p+1)=129$), \HSDv{} eliminates \texttt{SigningKLPT} and \texttt{fs\_xor\_pad} entirely via Generalized Brahmagupta-$\OO_5$ Qlapoti ($e_{\mathrm{ver}}=71$, 0 aborts), 3-entry $\det_{\OO_5}$ matrix compression, and dual-challenge Ferrari backtracking: $\mathsf{pk}=\mathbf{68\,\mathrm{B}}$, $\mathsf{sig}=\mathbf{139\,\mathrm{B}}$, \textbf{$\mathsf{pk}+\mathsf{sig}=\mathbf{207\,\mathrm{B}} <$ \SQI{} $213\,\mathrm{B}$} ($18.0\times$ smaller than \MLDSA{}). Our zero-dependency pure safe Rust (\texttt{0 unsafe}) crate \texttt{rust\_humbertsign\_2d\_v2} on Apple M4~Pro (specialized $230\cdot 2^{128}-1$ Montgomery, lazy Karatsuba, zero-reduction WHT-16) passes \textbf{5/5 bit-exact E2E signatures, 25/25 forgery rejections, and 3/3 unit tests}: \textbf{4.36\,ms} Warm cached-$\mathsf{pk}$ Verify ($3.89\text{--}4.92\,\mathrm{ms}$), \textbf{5.73\,ms} Cold Verify ($5.20\text{--}6.50\,\mathrm{ms}$, $2.2\text{--}2.4\times$ faster), and \textbf{$\sim$17.3\,ms} native Rust Signer Core sum (Knuth-D 8D LLL $2.21\,\mathrm{ms}$, $I'_{\mathrm{aux}}$ HNF $0.34\,\mathrm{ms}$, Cornacchia $0.25\,\mathrm{ms}$, 129-step 4D-Kani $2.56\,\mathrm{ms}$). At 151 bits ($\texttt{P151\_C5} = 5\cdot 2^{148}-1$), Paper~5's 6-block \HS{} ($273\,\mathrm{B}$, $28.17\,\mathrm{ms}$) and Track~K's \HSD{} ($230\text{--}290\,\mathrm{B}$, $15.67\,\mathrm{ms}$) provide conservative margins.
+  \item \textbf{\HSDv{} (Track~N): Standalone Pure Safe Rust E2E (\texttt{0 unsafe}) \& Wesolowski (2026/1486) Parameter Regimes.}
+  Over $\texttt{P136\_C115} = 115\cdot 2^{129}-1$ (Grover-CS $2^{66.26}$, $v_2(p+1)=129$), \HSDv{} eliminates \texttt{SigningKLPT} and \texttt{fs\_xor\_pad} via Generalized Brahmagupta-$\OO_5$ Qlapoti ($e_{\mathrm{ver}}=71$), 3-entry $\det_{\OO_5}$ matrix compression, and dual-challenge Ferrari backtracking: $\mathsf{pk}=\mathbf{68\,\mathrm{B}}$, $\mathsf{sig}=\mathbf{139\,\mathrm{B}}$, \textbf{$\mathsf{pk}+\mathsf{sig}=\mathbf{207\,\mathrm{B}}$}. Our zero-dependency pure safe Rust crate \texttt{rust\_humbertsign\_2d\_v2} on Apple M4~Pro passes \textbf{10/10 standalone Rust E2E signatures (zero Python) + 50/50 1-bit forgeries rejected} (+ 5/5 Python cross-vectors, 4/4 tests, Welch $|t_{\mathrm{crop95}}|\le 2.65 < 4.5$ on all 6 field ops): \textbf{4.36--4.58\,ms} Warm / \textbf{5.63--5.75\,ms} Cold Verify, \textbf{152\,ms} \texttt{keygen}, and \textbf{624\,ms} median (\textbf{221\,ms} min; pure geometry $\sim 82\,\mathrm{ms}$) full single-call \texttt{sign\_rust}. \textbf{Wesolowski (ePrint 2026/1486) analysis:} \texttt{P136\_C115} is a CS/Grover research benchmark only (broken at $2^{45.3}$ if direct $p^{1/3}$ generalizes to $\HH_5$). At Wesolowski-parity \texttt{P251\_C5} $=5\cdot 2^{248}-1$ (exact \SQI{} prime), wire size is \textbf{372\,B} ($10.0\times$ smaller than \MLDSA{}); at strict $p^{1/3}\ge 2^{128}$ (\texttt{P388\_C33}), \textbf{559\,B} ($6.7\times$ smaller).
 
-  \item \textbf{Genus-3 $\HH_7\subset\PP^7$ Degree-10 Ideal, Cubic-KLPT, World-First $\OO_7^+$-\texttt{IdealToIsogeny} Bridge \& PQ Web3 (Track~O).}
-  Over $\OO_7^+=\Z[2\cos(2\pi/7)]$, Paper~4 proves $I(\HH_7)$ has zero relations for $d\le 9$ and exact dimension $72$ at \textbf{minimal degree $d=10$} (below Coble's $d=16$ for $\mathcal{A}_3$), generated over $\Z$ by one 49-term $C_7$-invariant polynomial $P_0(u)$ (coefficients $\{+1,\pm 2,+6\}$, residual $3.19\times 10^{-59}$, Jacobian rank~4, $3\times 10^{13}\times$ separation of $9/9$ $\phi_7$-neighbors from $126/126$ non-$\phi_7$ neighbors). Over $K_6=F_7(i)$ we prove $h(\OO_7^+[i])=1$, Zero-Unit-Obstruction $(\OO_7^+)^*=(\OO_7^*)^2$, and Voronoi deep hole $R_3^2=53/28$, yielding $70/70$ Cubic $\OO_7^+$-KLPT and $40/40$ two-ideal Cubic \texttt{SigningKLPT} passes. \textbf{Track~O} then builds the \textbf{world-first Genus-3 $\OO_7^+$-\texttt{IdealToIsogeny} bridge} via $E_0^3$ using orthogonal Cholesky conjugation $\Phi_7^{\mathrm{orth}}=U_{\mathrm{chol}}A_\alpha U_{\mathrm{chol}}^{-1}$ (\textbf{7/7 split+inert collisions} on 88-bit primes; zero-dep \texttt{[u64; 2]} Rust crate \texttt{rust\_o7\_bridge}: \textbf{1.92\,ms} 86-step hash, \textbf{2.28\,ms} 68-step bridge), alongside a real 151-bit \textbf{PQ Web3 suite}: \textbf{\textsf{Humbert-HD}} non-hardened PQ BIP32 watch-only wallet ($\mathsf{xpub}=\mathbf{108\,\mathrm{B}}$, $3/3$ child keys + real child sig verified), \textbf{214\,B \textsf{Humbert-VRF}}, and 2-of-3 \textbf{\textsf{Humbert-Threshold}} ($0\,\mathrm{B}$ overhead).
+  \item \textbf{Genus-3 Cubic RM ($\phi_7$), $\HH_7\subset\PP^7$ Degree-10 Ideal, $\OO_7^+$-\texttt{IdealToIsogeny} Bridge \& PQ Web3 (Tracks~B/F/G/O).}
+  Over $\OO_7^+=\Z[2\cos(2\pi/7)]$, we construct explicit cubic RM $\phi_7$ ($x^3+x^2-2x-1=0$) on smooth plane quartics $Q_{E,T}$ and show $I(\HH_7)$ has minimal defining \textbf{degree $d=10$} (below Coble's $d=16$ for $\mathcal{A}_3$), generated over $\Z$ by one 49-term $C_7$-invariant polynomial $P_0(u)$ (coefficients $\{+1,\pm 2,+6\}$, residual $3.19\times 10^{-59}$, Jacobian rank~4, $9/9$ valid vs.\ $0/56$ invalid mod 88-bit $p$; verified in $0.3\,\mathrm{s}$ via \texttt{genus3\_highlight/verify\_genus3\_math.py}). Over $K_6=F_7(i)$ we prove $h(\OO_7^+[i])=1$, $(\OO_7^+)^*=(\OO_7^*)^2$, and Voronoi deep hole $R_3^2=53/28$ ($70/70$ Cubic-KLPT passes). Orthogonal Cholesky conjugation $\Phi_7^{\mathrm{orth}}=U_{\mathrm{chol}}A_\alpha U_{\mathrm{chol}}^{-1}$ yields an explicit $\OO_7^+$-\texttt{IdealToIsogeny} bridge via $E_0^3$ (\textbf{7/7 split+inert collisions}; \texttt{[u64; 2]} Rust: \textbf{1.92\,ms} 86-step hash, \textbf{2.28\,ms} 68-step bridge). Auxiliary 151-bit $\HH_5$ prototypes include \textsf{Humbert-HD} ($\mathsf{xpub}=\mathbf{108\,\mathrm{B}}$), $214\,\mathrm{B}$ \textsf{Humbert-VRF}, and 2-of-3 \textsf{Humbert-Threshold} ($0\,\mathrm{B}$ overhead).
 
-  \item \textbf{H1 2027 Strong-Nesting Hybrid (\MLDSA{} $+$ \HSDv{}) \& 236 Machine-Checked Lean 4.36 Theorems.}
-  Our non-separable \texttt{HybridSign-v1} combiner binds FIPS~204 \MLDSA{} with $\HH_5$ signatures via domain-separated \texttt{SHAKE256} ($4\,\mathrm{B}$ framing, $17.5\,\mu\mathrm{s}$, $9/9$ forgery/stripping/substitution/swap attacks rejected) at just \textbf{$+4.2\%$--$+5.7\%$} wire overhead. All algebraic cores across our 5 papers plus Tracks~K/N/O are certified in \textbf{18 standalone zero-Mathlib Lean~4.36 files} ($13{,}790$ lines, \textbf{236 public theorems}, $0$ \texttt{sorry}, $0$ \texttt{native\_decide}, strictly standard axioms).
+  \item \textbf{H1 2027 Strong-Nesting Hybrid (\MLDSA{} $+$ \HSDv{}) \& 223 Audited Lean 4.36 Public Theorems.}
+  Our non-separable \texttt{HybridSign-v1} combiner binds FIPS~204 \MLDSA{} with $\HH_5$ signatures via domain-separated \texttt{SHAKE256} ($4\,\mathrm{B}$ framing, $17.5\,\mu\mathrm{s}$, $9/9$ attack rejections) at \textbf{$+4.2\%$--$+5.7\%$} wire overhead ($+10.1\%$ at Wesolowski-parity \texttt{P251\_C5}). Algebraic identities across 18 standalone zero-Mathlib Lean~4.36 files ($13{,}783$ lines, \textbf{223 public theorems}, $0$ \texttt{sorry}, $0$ \texttt{native\_decide}) are stratified in \texttt{LEAN\_VERIFICATION\_GUIDE.md} into 131 Tier~A algebraic/geometric theorems, 79 Tier~B protocol checks, and 13 Tier~C sanity checks.
 \end{enumerate}
 
 \vspace{2pt}
@@ -101,18 +102,19 @@
 \textbf{Post-Quantum Scheme} & \textbf{Setting / Prime} & \textbf{pk} & \textbf{sig} & \textbf{Total} & \textbf{Measured Verify / Sign \& Honest Status} \\
 \midrule
 \rowcolor{OkBg}
-\textbf{\HSDv{} (Track~N)} & $\HH_5$ (\texttt{P136\_C115}, 0 KLPT) & 68\,B & 139\,B & \textbf{207\,B} & \textbf{4.36\,ms warm / 5.73\,ms cold Ver} $\cdot$ $\sim$17.3\,ms Sign core (\texttt{0 unsafe} Rust) \\
+\textbf{\HSDv{} (P136 CS-Bench)} & $\HH_5$ (\texttt{P136\_C115}, 136b $p$) & 68\,B & 139\,B & \textbf{207\,B} & \textbf{4.36--4.58\,ms warm / 5.63\,ms cold Ver} $\cdot$ 624\,ms full Rust Sign (CS-bench only) \\
+\rowcolor{OkBg}
+\textbf{\HSDv{} (P251 / P388)} & $\HH_5$ (\texttt{P251\_C5} / \texttt{P388\_C33}) & 128/196 & 244/363 & \textbf{372/559} & Wesolowski 2026/1486 parity (\SQI{} prime) / strict $p^{1/3}\ge 2^{128}$ (\texttt{SECURITY\_ANALYSIS.md}) \\
 \rowcolor{TintBg}
-\textbf{\SQI{} (NIST Leader)} & $g=1$ $E/\F_{p^2}$ (2D Kani) & 65\,B & 148\,B & \textbf{213\,B} & \textbf{$\sim$3--6\,ms Ver / $\sim$20--40\,ms Sign} (C/asm, NIST R2 mature leader) \\
-\HSD{} (Track~K, dual/fwd) & $\HH_5$ (\texttt{P151\_C5}, 0 KLPT) & 76\,B & 154--214 & 230--290 & 15.67\,ms Rust Ver (5/5 PASS, 25/25 REJECT) $\cdot$ $\sim$154\,ms Sign core \\
-\HS{} 6-Block (Paper~5) & $\HH_5$ (\texttt{P151\_C5}, 0 pad) & 76\,B & 197\,B & 273\,B & 28.17\,ms Rust Ver (3/3 real PASS, 15/15 REJECT; 6.85\,ms 4D kernel) \\
-\HSeven{} / $\OO_7^+$ Bridge (P5/O) & $\HH_7$ (\texttt{P88\_H7} / smooth, $g=3$) & 44\,B & 87--185 & 131--229 & 7.87--15.43\,ms Ver; 2.28\,ms 68-step $\OO_7^+$ bridge (7/7 split+inert) \\
-\MLDSA{} (FIPS 204) & Module-LWE / SIS & 1,312 & 2,420 & 3,732\,B & $\sim$0.03--0.05\,ms Ver / $\sim$0.1\,ms Sign (NIST standard) \\
-\SLHDSA{} (FIPS 205) & Stateless Hash-Based & 32\,B & 7,856 & 7,888\,B & $\sim$0.9\,ms Ver / $\sim$500+\,ms Sign (NIST standard) \\
+\textbf{\SQI{} (NIST R2 Leader)} & $g=1$ $E/\F_{p^2}$ (251b $p$) & 65\,B & 148\,B & \textbf{213\,B} & \textbf{$\sim$1.5--3.6\,ms Ver / $\sim$20--30\,ms Sign} (C/asm, 6+ yrs public cryptanalysis) \\
+\HS{} 6-Blk / 2D (Paper~5/K) & $\HH_5$ (\texttt{P151\_C5}, 0 pad) & 76\,B & 154--214 & 230--290 & 15.67--28.17\,ms Rust Ver (8/8 PASS, 40/40 REJECT) \\
+\HSeven{} / $\OO_7^+$ Bridge (P5/O) & $\HH_7$ (\texttt{P88\_H7}, $g=3$) & 44\,B & 87--185 & 131--229 & 7.87--15.43\,ms Ver; 2.28\,ms 68-step $\OO_7^+$ bridge (6D-Kani open) \\
+\MLDSA{} (FIPS 204) & Module-LWE / SIS & 1,312 & 2,420 & 3,732\,B & $\sim$0.03--0.05\,ms Ver / $\sim$0.1\,ms Sign (primary NIST standard) \\
+\SLHDSA{} (FIPS 205) & Stateless Hash-Based & 32\,B & 7,856 & 7,888\,B & $\sim$0.9\,ms Ver / $\sim$500+\,ms Sign (conservative NIST standard) \\
 \bottomrule
 \end{tabularx}}
 \vspace{1.5pt}
-{\scriptsize\color{InkMuted}\textbf{Table 1:} Honest PQC comparison (Apple M4~Pro zero-dep Rust \texttt{--release} for our schemes; published C/asm benchmarks for \SQI{} and FIPS~204/205). \HSDv{} beats \SQI{} on raw wire size ($207<213\,\mathrm{B}$) in pure safe Rust, while \SQI{} leads on cryptanalytic maturity (6+ yrs) and constant-time C audit.}
+{\scriptsize\color{InkMuted}\textbf{Table 1:} Honest PQC comparison (Apple M4~Pro zero-dep Rust \texttt{--release} for our prototypes; published C/asm benchmarks for \SQI{} and FIPS~204/205). \SQI{} leads on cryptanalytic maturity (6+ yrs) and constant-time C audit; see \texttt{SECURITY\_ANALYSIS.md} for Wesolowski (ePrint 2026/1486) parameter trade-offs.}
 
 \newpage
 
@@ -139,27 +141,27 @@ Why deploy a novel isogeny signature in 2027? \textbf{Not standalone}, but insid
 \end{tabularx}}
 \vspace{1.5pt}
 
-\section{Formal Verification Audit: 236 Standalone Lean 4.36 Theorems (Zero Mathlib)}
+\section{Formal Verification Audit: 223 Audited Standalone Lean 4.36 Public Theorems}
 
-Every algebraic identity across our stack is machine-checked in standalone Lean~4.36.0 with \textbf{zero Mathlib}, \textbf{0 \texttt{sorry}}, \textbf{0 \texttt{native\_decide}}, \textbf{0 warnings}, and strictly standard axioms (\texttt{[propext, Classical.choice, Quot.sound]} or empty), verified via \texttt{./verify\_all.sh}:
+Algebraic identities across our stack are machine-checked in standalone Lean~4.36.0 with \textbf{zero Mathlib}, \textbf{0 \texttt{sorry}}, \textbf{0 \texttt{native\_decide}}, \textbf{0 warnings}, and strictly standard axioms, stratified in \texttt{LEAN\_VERIFICATION\_GUIDE.md} (Lean does \emph{not} prove DLP or isogeny hardness):
 \begin{itemize}
-  \item \textbf{Core \& PQC v2 (10 files, 9,378 lines, 135 theorems):} Cubic Kummer RM matrix $M(k)$ and degree-12 preservation, $(2,2)$-Richelot closure on $\HH_5$, 19-term $t_{\mathrm{back}}$, closed-form Kummer pushforward $\Phi_t$, totally-positive $\pi_5$ Hecke graphs, $\OO_5[i]$-Cornacchia Zero-Unit-Obstruction, and $\HH_7$ $\F_8$-symplectic isotropy ($|\PP^1(\F_8)|=9$).
-  \item \textbf{PQC v3 (6 files, 3,557 lines, 81 theorems):} \texttt{HumbertSignE2E} (13), \texttt{H7Level2ThetaLocus} (13: $F_{21}$ orbits, deg-10 $P_0(u)$, WHT-16), \texttt{O7CubicKLPT} (21: $h(K_6)=1$, $(\OO_7^+)^*=(\OO_7^*)^2$, $R_3^2=53/28$), \texttt{H5Kani4DMultiBlock} (7: 4D-Kani $\OO_5$-Qlapoti, 36-null 12-vs-4 split), \texttt{Humbert7Sign} (17: disjoint Bruhat $|G_{\HH_7}|=96{,}768<2^{17}$), and \texttt{HumbertSign2D} (10: Kani diamond, 3-entry $\det_{\OO_5}$ compression).
-  \item \textbf{PQC v4 (2 files, 855 lines, 20 theorems):} \texttt{HumbertSign2Dv2.lean} (10: Generalized Brahmagupta-$\OO_5$ Qlapoti, \texttt{P136\_C115} packing \& dual-challenge recovery) and \texttt{Genus3O7BridgeAndPQWallet.lean} (10: orthogonal Cholesky $\Phi_7^{\mathrm{orth}}$, PQ-HD commutativity, axiom-free BLS/LLR $N+1$ primality certificates).
+  \item \textbf{Tier~A --- Non-trivial algebraic/geometric identities (11 files, 9,251 lines, 131 theorems):} Explicit cubic RM $\phi_7$ on smooth plane quartics (\texttt{Phi7QuarticRM}), $\HH_7$ $\F_8$-symplectic $135\to 9$ collapse and degree-10 defining polynomial $P_0(u)$, closed-form Kummer pushforward $\Phi_t$, $(2,2)$-Richelot closure, 4D-Kani $\OO_5$-Qlapoti, and orthogonal Cholesky $\Phi_7^{\mathrm{orth}}$ + LLR/BLS witness evaluation.
+  \item \textbf{Tier~B --- Protocol, norm \& encoding consistency (6 files, 3,308 lines, 79 theorems):} $\OO_5[i]$/$\OO_7^+[i]$ Zero-Unit-Obstruction and Voronoi deep hole $R_3^2=53/28$, Brahmagupta-$\OO_5$ multipliers, 3-entry $\det_{\OO_5}$ compression, and wire-size bounds.
+  \item \textbf{Tier~C --- Finite algebraic sanity checks (1 file, 1,224 lines, 13 theorems):} \texttt{DLPBarriers.lean} (finite polynomial degree/symmetry identities; not asymptotic ECDLP lower bounds).
 \end{itemize}
 
 \section{Intellectual Honesty: Verified Today vs. Required Before Standalone Production}
 
 \noindent
 \begin{minipage}[t]{0.488\linewidth}\vspace{0pt}
-\begin{tcolorbox}[colback=OkBg,colframe=OkBorder,arc=2pt,boxrule=0.6pt,left=5.5pt,right=5.5pt,top=4pt,bottom=4pt,equal height group=honesty,title={\scriptsize\bfseries Directly Verified Today (\texttt{b06477f}, Green CI)}]
+\begin{tcolorbox}[colback=OkBg,colframe=OkBorder,arc=2pt,boxrule=0.6pt,left=5.5pt,right=5.5pt,top=4pt,bottom=4pt,equal height group=honesty,title={\scriptsize\bfseries Directly Verified Today (Green CI)}]
 \scriptsize\raggedright
 \begin{itemize}
-  \item \HSDv{} (\texttt{P136\_C115}, $207\,\mathrm{B}$, \texttt{0 unsafe} Rust): $5/5$ PASS, $25/25$ REJECT, $3/3$ tests, $4.36\,\mathrm{ms}$ warm / $5.73\,\mathrm{ms}$ cold Ver, $\sim 17.3\,\mathrm{ms}$ Sign core.
-  \item World-first Genus-3 $\OO_7^+$-\texttt{IdealToIsogeny} bridge ($7/7$ split+inert collisions, $1.92\,\mathrm{ms}$ hash / $2.28\,\mathrm{ms}$ bridge in \texttt{[u64; 2]} Rust).
-  \item Real 151-bit \textsf{Humbert-HD} ($\mathsf{xpub}=108\,\mathrm{B}$, $3/3$ child keys + sig), $214\,\mathrm{B}$ \textsf{Humbert-VRF}, 2-of-3 \textsf{Humbert-Threshold} ($0\,\mathrm{B}$ overhead).
-  \item \texttt{HybridSign-v1} ($9/9$ rejections, $17.5\,\mu\mathrm{s}$); \textbf{safe in hybrid mode today} via reduction to FIPS~204 \MLDSA{}.
-  \item All 18 Lean~4.36 files (236 thms) \& 12 zero-dep Rust crates pass.
+  \item \HSDv{} (\texttt{P136\_C115}, $207\,\mathrm{B}$, \texttt{0 unsafe} Rust): 10/10 standalone Rust E2E PASS + 50/50 REJECT, $4.36\text{--}4.58\,\mathrm{ms}$ warm Ver, $624\,\mathrm{ms}$ full Rust Sign, Welch $|t|\le 2.65$ on 6 field ops.
+  \item Genus-3 $\phi_7$, deg-10 $P_0(u)$ ($9/9$ vs.\ $0/56$), and $\OO_7^+$ bridge ($7/7$ collisions, $1.92\,\mathrm{ms}$ hash / $2.28\,\mathrm{ms}$ bridge; $0.3\,\mathrm{s}$ check in \texttt{genus3\_highlight/}).
+  \item \texttt{SECURITY\_ANALYSIS.md}: explicit Wesolowski (2026/1486) parameter sizing (\texttt{P251\_C5} $372\,\mathrm{B}$, \texttt{P388\_C33} $559\,\mathrm{B}$).
+  \item \texttt{HybridSign-v1} ($9/9$ rejections); \textbf{safe in hybrid mode today} via reduction to FIPS~204 \MLDSA{}.
+  \item All 18 Lean~4.36 files (223 audited public thms) \& 12 zero-dep Rust crates pass.
 \end{itemize}
 \end{tcolorbox}
 \end{minipage}\hfill
@@ -167,10 +169,10 @@ Every algebraic identity across our stack is machine-checked in standalone Lean~
 \begin{tcolorbox}[colback=WarnBg,colframe=WarnBorder,arc=2pt,boxrule=0.6pt,left=5.5pt,right=5.5pt,top=4pt,bottom=4pt,equal height group=honesty,title={\scriptsize\bfseries Required Before Standalone Production}]
 \scriptsize\raggedright
 \begin{itemize}
-  \item \textbf{Independent Cryptanalysis:} External scrutiny of $\HH_5$ diagonal split-locus $|V_{\mathrm{split}}|\sim p/12$ bounds, Generalized Brahmagupta-$\OO_5$ / 8D-LLL short-response security, and 136b vs.\ 151b/256b sizing.
+  \item \textbf{Wesolowski (ePrint 2026/1486) \& Split-Locus Cryptanalysis:} External analysis of whether $p^{1/3+o(1)}$ generalizes to $\HH_5$/$\HH_7$ (requiring \texttt{P251\_C5} $372\,\mathrm{B}$ or \texttt{P388\_C33} $559\,\mathrm{B}$ rather than 136b \texttt{P136\_C115}).
   \item \textbf{Zero-Knowledge Distribution Proof:} Formal statistical distance bound across $2^{20}+$ signatures (no secret-order leakage in 8D LLL).
-  \item \textbf{Constant-Time Audit:} Full end-to-end \texttt{no\_std} Rust signer audited with \texttt{dudect} / Valgrind \texttt{ctgrind} (zero secret-dependent branches).
-  \item \textbf{Genus-3 Full Signer:} Extend Track~O's 68-step $\OO_7^+$ bridge into a multi-block 3D-Kani signer for 88b/130b \HSeven{}.
+  \item \textbf{Constant-Time Signer Hardening:} Harden the 5 variable-time signer stages (LLL, Qlapoti trials, Cornacchia, HNF, $E_0$ scalar mul) and audit with \texttt{ctgrind}.
+  \item \textbf{Genus-3 Full Signer:} 6D-Kani in $\PP^{63}$ for cryptographic-scale general-norm \HSeven{}.
 \end{itemize}
 \end{tcolorbox}
 \end{minipage}

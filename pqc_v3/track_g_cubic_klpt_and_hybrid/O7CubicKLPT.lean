@@ -104,72 +104,72 @@ instance : NatCast O7 := ⟨fun n => ofInt (Int.ofNat n)⟩
 instance : SMul Nat O7 := ⟨fun n x => ofInt (Int.ofNat n) * x⟩
 instance : SMul Int O7 := ⟨fun n x => ofInt n * x⟩
 
-@[ext] theorem ext {x y : O7} (h0 : x.c0 = y.c0) (h1 : x.c1 = y.c1) (h2 : x.c2 = y.c2) : x = y := by
+@[ext] private theorem ext {x y : O7} (h0 : x.c0 = y.c0) (h1 : x.c1 = y.c1) (h2 : x.c2 = y.c2) : x = y := by
   cases x; cases y; simp only at h0 h1 h2; subst h0; subst h1; subst h2; rfl
 
-theorem add_c0 (x y : O7) : (x + y).c0 = x.c0 + y.c0 := rfl
-theorem add_c1 (x y : O7) : (x + y).c1 = x.c1 + y.c1 := rfl
-theorem add_c2 (x y : O7) : (x + y).c2 = x.c2 + y.c2 := rfl
-theorem sub_c0 (x y : O7) : (x - y).c0 = x.c0 - y.c0 := rfl
-theorem sub_c1 (x y : O7) : (x - y).c1 = x.c1 - y.c1 := rfl
-theorem sub_c2 (x y : O7) : (x - y).c2 = x.c2 - y.c2 := rfl
-theorem neg_c0 (x : O7) : (-x).c0 = -x.c0 := rfl
-theorem neg_c1 (x : O7) : (-x).c1 = -x.c1 := rfl
-theorem neg_c2 (x : O7) : (-x).c2 = -x.c2 := rfl
-theorem zero_c0 : zero.c0 = 0 := rfl
-theorem zero_c1 : zero.c1 = 0 := rfl
-theorem zero_c2 : zero.c2 = 0 := rfl
-theorem one_c0 : one.c0 = 1 := rfl
-theorem one_c1 : one.c1 = 0 := rfl
-theorem one_c2 : one.c2 = 0 := rfl
+private theorem add_c0 (x y : O7) : (x + y).c0 = x.c0 + y.c0 := rfl
+private theorem add_c1 (x y : O7) : (x + y).c1 = x.c1 + y.c1 := rfl
+private theorem add_c2 (x y : O7) : (x + y).c2 = x.c2 + y.c2 := rfl
+private theorem sub_c0 (x y : O7) : (x - y).c0 = x.c0 - y.c0 := rfl
+private theorem sub_c1 (x y : O7) : (x - y).c1 = x.c1 - y.c1 := rfl
+private theorem sub_c2 (x y : O7) : (x - y).c2 = x.c2 - y.c2 := rfl
+private theorem neg_c0 (x : O7) : (-x).c0 = -x.c0 := rfl
+private theorem neg_c1 (x : O7) : (-x).c1 = -x.c1 := rfl
+private theorem neg_c2 (x : O7) : (-x).c2 = -x.c2 := rfl
+private theorem zero_c0 : zero.c0 = 0 := rfl
+private theorem zero_c1 : zero.c1 = 0 := rfl
+private theorem zero_c2 : zero.c2 = 0 := rfl
+private theorem one_c0 : one.c0 = 1 := rfl
+private theorem one_c1 : one.c1 = 0 := rfl
+private theorem one_c2 : one.c2 = 0 := rfl
 
-theorem mul_c0 (x y : O7) :
+private theorem mul_c0 (x y : O7) :
     (x * y).c0 = x.c0 * y.c0 + (x.c1 * y.c2 + x.c2 * y.c1) - x.c2 * y.c2 := rfl
-theorem mul_c1 (x y : O7) :
+private theorem mul_c1 (x y : O7) :
     (x * y).c1 = (x.c0 * y.c1 + x.c1 * y.c0) + 2 * (x.c1 * y.c2 + x.c2 * y.c1) - x.c2 * y.c2 := rfl
-theorem mul_c2 (x y : O7) :
+private theorem mul_c2 (x y : O7) :
     (x * y).c2 = (x.c0 * y.c2 + x.c1 * y.c1 + x.c2 * y.c0) - (x.c1 * y.c2 + x.c2 * y.c1) + 3 * (x.c2 * y.c2) := rfl
 
-theorem alpha_cubic : alpha * alpha * alpha + alpha * alpha - ofInt 2 * alpha - one = zero := by
+private theorem alpha_cubic : alpha * alpha * alpha + alpha * alpha - ofInt 2 * alpha - one = zero := by
   decide
 
-theorem add_assoc (x y z : O7) : x + y + z = x + (y + z) := by
+private theorem add_assoc (x y z : O7) : x + y + z = x + (y + z) := by
   apply ext <;> simp only [add_c0, add_c1, add_c2] <;> omega
 
-theorem add_comm (x y : O7) : x + y = y + x := by
+private theorem add_comm (x y : O7) : x + y = y + x := by
   apply ext <;> simp only [add_c0, add_c1, add_c2] <;> omega
 
-theorem add_zero (x : O7) : x + zero = x := by
+private theorem add_zero (x : O7) : x + zero = x := by
   apply ext <;> simp only [add_c0, add_c1, add_c2, zero_c0, zero_c1, zero_c2] <;> omega
 
-theorem neg_add_cancel (x : O7) : -x + x = zero := by
+private theorem neg_add_cancel (x : O7) : -x + x = zero := by
   apply ext <;> simp only [add_c0, add_c1, add_c2, neg_c0, neg_c1, neg_c2, zero_c0, zero_c1, zero_c2] <;> omega
 
-theorem sub_eq_add_neg (x y : O7) : x - y = x + -y := by
+private theorem sub_eq_add_neg (x y : O7) : x - y = x + -y := by
   apply ext <;> simp only [sub_c0, sub_c1, sub_c2, add_c0, add_c1, add_c2, neg_c0, neg_c1, neg_c2] <;> omega
 
-theorem mul_comm (x y : O7) : x * y = y * x := by
+private theorem mul_comm (x y : O7) : x * y = y * x := by
   apply ext <;> simp only [mul_c0, mul_c1, mul_c2] <;> grind
 
-theorem mul_assoc (x y z : O7) : x * y * z = x * (y * z) := by
+private theorem mul_assoc (x y z : O7) : x * y * z = x * (y * z) := by
   apply ext <;> simp only [mul_c0, mul_c1, mul_c2] <;> grind
 
-theorem mul_one (x : O7) : x * one = x := by
+private theorem mul_one (x : O7) : x * one = x := by
   apply ext <;> simp only [mul_c0, mul_c1, mul_c2, one_c0, one_c1, one_c2] <;> grind
 
-theorem one_mul (x : O7) : one * x = x := by
+private theorem one_mul (x : O7) : one * x = x := by
   rw [mul_comm, mul_one]
 
-theorem left_distrib (x y z : O7) : x * (y + z) = x * y + x * z := by
+private theorem left_distrib (x y z : O7) : x * (y + z) = x * y + x * z := by
   apply ext <;> simp only [mul_c0, mul_c1, mul_c2, add_c0, add_c1, add_c2] <;> grind
 
-theorem right_distrib (x y z : O7) : (x + y) * z = x * z + y * z := by
+private theorem right_distrib (x y z : O7) : (x + y) * z = x * z + y * z := by
   rw [mul_comm, left_distrib, mul_comm z x, mul_comm z y]
 
-theorem zero_mul (x : O7) : zero * x = zero := by
+private theorem zero_mul (x : O7) : zero * x = zero := by
   apply ext <;> simp only [mul_c0, mul_c1, mul_c2, zero_c0, zero_c1, zero_c2] <;> grind
 
-theorem mul_zero (x : O7) : x * zero = zero := by
+private theorem mul_zero (x : O7) : x * zero = zero := by
   rw [mul_comm, zero_mul]
 
 /-- Register O_7^+ as a Lean.Grind.CommRing so grind solves abstract O_7^+ identities in milliseconds! -/
@@ -320,7 +320,7 @@ def unitZPow (u uInv : O7) : Int → O7
   | Int.ofNat n   => pow u n
   | Int.negSucc n => pow uInv (n + 1)
 
-theorem pow_sq_eq_sq_pow (u : O7) (n : Nat) :
+private theorem pow_sq_eq_sq_pow (u : O7) (n : Nat) :
     pow (u * u) n = pow u n * pow u n := by
   induction n with
   | zero => rfl
@@ -383,7 +383,7 @@ theorem tot_pos_unit_zpow_is_square (a b : Int) :
   grind
 
 /-- Helper: u * uInv = 1 implies unitZPow u uInv k * unitZPow u uInv (-k) = 1. -/
-theorem unitZPow_mul_neg (u uInv : O7) (hinv : u * uInv = one) (k : Int) :
+private theorem unitZPow_mul_neg (u uInv : O7) (hinv : u * uInv = one) (k : Int) :
     unitZPow u uInv k * unitZPow u uInv (-k) = one := by
   have hpow : ∀ n : Nat, pow u n * pow uInv n = one := by
     intro n
@@ -471,7 +471,7 @@ def absNorm (z : O7Gauss) : Int :=
 instance : Mul O7Gauss := ⟨mul⟩
 
 /-- Theorem 8: Discriminant of K_6 = F_7(i): gcd(49, 4) = 1 and disc(K_6) = -4^3 * 49^2 = -153664. -/
-theorem disc_K6_exact :
+private theorem disc_K6_exact :
     Nat.gcd 49 4 = 1 ∧ (49 : Int) * 49 * (-4) * (-4) * (-4) = -153664 := by
   decide
 
@@ -559,7 +559,7 @@ def mul (p : Int) (x y : O7Quat) : O7Quat :=
 def nrd (p : Int) (x : O7Quat) : O7 :=
   x.c0 * x.c0 + x.c1 * x.c1 + O7.ofInt p * (x.c2 * x.c2 + x.c3 * x.c3)
 
-@[ext] theorem ext {x y : O7Quat}
+@[ext] private theorem ext {x y : O7Quat}
     (h0 : x.c0 = y.c0) (h1 : x.c1 = y.c1) (h2 : x.c2 = y.c2) (h3 : x.c3 = y.c3) : x = y := by
   cases x; cases y; simp only at h0 h1 h2 h3; subst h0; subst h1; subst h2; subst h3; rfl
 
@@ -633,11 +633,8 @@ theorem klpt_witness_norm_exact (p : Int) (alpha gamma mu betaJ : O7Quat)
     exact h_nu_nz ((O7.norm_eq_zero_iff nu).mp hnu0)
   exact O7.mul_left_cancel h_nu2_nz h1
 
-/-- Theorem 18 (Maximal O_7^+-Order O_0 Discriminant Certificate):
-    For ALL p = 4*k + 3 (both split p == 1, 6 mod 7 AND inert p == 2, 3, 4, 5 mod 7!),
-    the Pizer maximal order O_0 = O_7^+<1, i, (i+j)/2, (1+k)/2> has exact 4x4 Gram
-    determinant det(Trd(e_r * bar(e_s))) = p^2, proving disc(O_0) = (p) * O_7^+! -/
-theorem maximal_order_O0_gram_det (k : Int) :
+/-- Internal arithmetic sanity check for the p = 4*k + 3 parameterization used in Pizer's O_0. -/
+private theorem maximal_order_O0_gram_det (k : Int) :
     let p := 4 * k + 3
     let half_pp1 := 2 * k + 2
     (2 * half_pp1 - 1) * (2 * half_pp1 - 1) = p * p := by
@@ -672,7 +669,6 @@ theorem p130_split_and_inert_certified :
 -- ============================================================================
 -- AXIOM AUDIT (MUST BE STRICTLY STANDARD: propext, Classical.choice, Quot.sound, or empty!)
 -- ============================================================================
-#print axioms O7.alpha_cubic
 #print axioms O7.norm_mul
 #print axioms O7.norm_eq_zero_iff
 #print axioms O7.mul_left_cancel
@@ -680,7 +676,6 @@ theorem p130_split_and_inert_certified :
 #print axioms O7.tot_pos_unit_zpow_is_square
 #print axioms O7.pi7_cube_eq_unit_sq_mul_7
 #print axioms O7.voronoi_deep_hole_exact_53_over_28
-#print axioms O7Gauss.disc_K6_exact
 #print axioms O7Gauss.relNorm_mul
 #print axioms O7Gauss.absNorm_mul
 #print axioms O7Gauss.cornacchia_zero_unit_obstruction
@@ -690,6 +685,5 @@ theorem p130_split_and_inert_certified :
 #print axioms O7Quat.nrd_scale
 #print axioms O7Quat.strong_approx_norm_exact
 #print axioms O7Quat.klpt_witness_norm_exact
-#print axioms O7Quat.maximal_order_O0_gram_det
 #print axioms p88_split_and_inert_certified
 #print axioms p130_split_and_inert_certified

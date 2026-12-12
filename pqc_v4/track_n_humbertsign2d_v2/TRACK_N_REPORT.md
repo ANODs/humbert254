@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-12  
 **Hardware:** Apple M4 Pro (macOS, single-threaded Python 3.13 + zero-dependency Rust `--release`)  
-**Workspace:** `/Users/tim/Documents/GitHub/BTC/research/humbert254_pqc_v4/track_n_humbertsign2d_v2_sqisign_killer/`
+**Workspace:** `pqc_v4/track_n_humbertsign2d_v2/`
 
 ---
 
@@ -131,13 +131,13 @@ Compiled via `/opt/homebrew/bin/lean` — **exit code `0`, zero Mathlib, 0 `sorr
 
 ---
 
-## 6. File Inventory (All Exclusively Inside `track_n_humbertsign2d_v2_sqisign_killer/`)
+## 6. File Inventory (All Exclusively Inside `track_n_humbertsign2d_v2/`)
 
-- [`humbertsign_2d_v2.py`](file:///Users/tim/Documents/GitHub/BTC/research/humbert254_pqc_v4/track_n_humbertsign2d_v2_sqisign_killer/humbertsign_2d_v2.py) — Full 136-bit `P136_C115` zero-`fs_xor_pad` Dual-Challenge `HumbertSign-2D v2` `KeyGen -> Sign -> Verify` (0-loop norm-reduced `fast_cbrt_p136`, Generalized Brahmagupta-$\mathcal{O}_5$ Qlapoti, 1-byte header, canonical non-malleable `dual_ch`, 5/5 PASS Cold & Warm + 25/25 forgery rejections).
-- [`e2e_2d_v2_vectors.json`](file:///Users/tim/Documents/GitHub/BTC/research/humbert254_pqc_v4/track_n_humbertsign2d_v2_sqisign_killer/e2e_2d_v2_vectors.json) — 5 exported verified real 136-bit zero-`fs_xor_pad` Dual-Challenge signatures (`e_ver = 71`, `pk = 68 B`, `sig = 139 B`, `pk + sig = 207 B`) + real 136-bit `P136_C115` signer benchmark ideals.
-- [`rust_humbertsign_2d_v2/`](file:///Users/tim/Documents/GitHub/BTC/research/humbert254_pqc_v4/track_n_humbertsign2d_v2_sqisign_killer/rust_humbertsign_2d_v2/Cargo.toml) — Zero-dependency, zero-warning native Rust `--release` crate (`fp136_c115.rs` with branchless zero-mul Montgomery + 4-way ILP `sqrt_batch_4` + 0-loop `148S+14M` norm-reduced `cbrt`, `h5_jac_weil.rs` with $\Phi$-shortcut basis + Clebsch inversion, `kani4d_verifier.rs` with 1-inv-per-step 4D-Kani + 1-pass Dual-Challenge verifier + cached-`pk` support, `o5_signer_core.rs` with Knuth Algorithm D base-$2^{64}$ division + in-place $\mu$ 8D LLL + 53-prime trial division + 129-step 4D-Kani benchmark, `vectors_2d_v2.rs`, `main.rs`).
-- [`HumbertSign2Dv2.lean`](file:///Users/tim/Documents/GitHub/BTC/research/humbert254_pqc_v4/track_n_humbertsign2d_v2_sqisign_killer/HumbertSign2Dv2.lean) — Standalone zero-Mathlib Lean 4.36 formalization (10 theorems, exit code `0`, 0 `sorry`, 0 `native_decide`, 0 warnings).
-- [`TRACK_N_REPORT.md`](file:///Users/tim/Documents/GitHub/BTC/research/humbert254_pqc_v4/track_n_humbertsign2d_v2_sqisign_killer/TRACK_N_REPORT.md) — This report.
+- [`humbertsign_2d_v2.py`](./humbertsign_2d_v2.py) — Full 136-bit `P136_C115` zero-`fs_xor_pad` Dual-Challenge `HumbertSign-2D v2` `KeyGen -> Sign -> Verify` (0-loop norm-reduced `fast_cbrt_p136`, Generalized Brahmagupta-$\mathcal{O}_5$ Qlapoti, 1-byte header, canonical non-malleable `dual_ch`, 5/5 PASS Cold & Warm + 25/25 forgery rejections).
+- [`e2e_2d_v2_vectors.json`](./e2e_2d_v2_vectors.json) — 5 exported verified real 136-bit zero-`fs_xor_pad` Dual-Challenge signatures (`e_ver = 71`, `pk = 68 B`, `sig = 139 B`, `pk + sig = 207 B`) + real 136-bit `P136_C115` signer benchmark ideals.
+- [`rust_humbertsign_2d_v2/`](./rust_humbertsign_2d_v2/Cargo.toml) — Zero-dependency, zero-warning native Rust `--release` crate (`fp136_c115.rs`, `h5_jac_weil.rs`, `kani4d_verifier.rs`, `o5_signer_core.rs`, `e2e_rust_signer.rs`, `vectors_2d_v2.rs`, `main.rs`).
+- [`HumbertSign2Dv2.lean`](./HumbertSign2Dv2.lean) — Standalone zero-Mathlib Lean 4.36 formalization (10 public theorems, exit code `0`, 0 `sorry`, 0 `native_decide`, 0 warnings).
+- [`TRACK_N_REPORT.md`](./TRACK_N_REPORT.md) — This report.
 
 ---
 
@@ -190,7 +190,7 @@ Compiled via `/opt/homebrew/bin/lean` — **exit code `0`, zero Mathlib, 0 `sorr
 
 ## 8. Full Standalone Native Rust `keygen` / `sign` / `verify` E2E & Timing Audit
 
-**Module:** [`src/e2e_rust_signer.rs`](file:///Users/tim/Documents/GitHub/BTC/research/humbert254_pqc_v4/track_n_humbertsign2d_v2_sqisign_killer/rust_humbertsign_2d_v2/src/e2e_rust_signer.rs) wired into [`src/main.rs`](file:///Users/tim/Documents/GitHub/BTC/research/humbert254_pqc_v4/track_n_humbertsign2d_v2_sqisign_killer/rust_humbertsign_2d_v2/src/main.rs)  
+**Module:** [`src/e2e_rust_signer.rs`](./rust_humbertsign_2d_v2/src/e2e_rust_signer.rs) wired into [`src/main.rs`](./rust_humbertsign_2d_v2/src/main.rs)  
 **Quality Gates:** **0 `unsafe` blocks** across all `src/*.rs`, **0 external crates** (`Cargo.toml` dependencies empty), **0 compiler warnings** under `RUSTFLAGS="-C target-cpu=native" cargo run --release`, plain `cargo check --release`, and `RUSTFLAGS="-C target-cpu=native" cargo test --release -- --test-threads=1` (`4/4` tests PASS).
 
 ### 8.1 Complete Standalone Native Rust Protocol (ZERO Python)

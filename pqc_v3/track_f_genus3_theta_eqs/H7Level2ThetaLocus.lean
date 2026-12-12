@@ -269,7 +269,7 @@ def P2 {R : Type} [CommRing R] (u : Fin 8 → R) : R :=
   P1 (fun i => u (permGal i))
 
 /-- Helper: evalMon on a composed permutation. -/
-theorem evalMon_map {R : Type} [CommRing R] (m : List (Fin 8)) (p : Fin 8 → Fin 8) (u : Fin 8 → R) :
+private theorem evalMon_map {R : Type} [CommRing R] (m : List (Fin 8)) (p : Fin 8 → Fin 8) (u : Fin 8 → R) :
     evalMon (m.map p) u = evalMon m (fun i => u (p i)) := by
   unfold evalMon
   have h : ∀ (l : List (Fin 8)) (acc : R),
@@ -281,7 +281,7 @@ theorem evalMon_map {R : Type} [CommRing R] (m : List (Fin 8)) (p : Fin 8 → Fi
   exact h m 1
 
 /-- Helper: C_7-orbit sum is invariant under permAlpha over ANY commutative ring R. -/
-theorem evalC7Orbit_permAlpha {R : Type} [CommRing R] (m : List (Fin 8)) (u : Fin 8 → R) :
+private theorem evalC7Orbit_permAlpha {R : Type} [CommRing R] (m : List (Fin 8)) (u : Fin 8 → R) :
     evalC7Orbit m (fun i => u (permAlpha i)) = evalC7Orbit m u := by
   unfold evalC7Orbit
   have hstep : ∀ k : Nat,
@@ -388,7 +388,7 @@ theorem S_on_gammaCurve {R : Type} [CommRing R] (t : R) :
     (simp only [applySRing, wht8Ring, permG, gammaCurve]; grind)
 
 /-- Lemma: Any vector u fixed by permGal automatically satisfies P_0(u) = P_1(u) = P_2(u) over ANY ring R. -/
-theorem p012_equal_of_gal_fixed {R : Type} [CommRing R] (u : Fin 8 → R)
+private theorem p012_equal_of_gal_fixed {R : Type} [CommRing R] (u : Fin 8 → R)
     (hfix : ∀ i : Fin 8, u (permGal i) = u i) :
     P0 u = P1 u ∧ P1 u = P2 u := by
   have hfn : (fun i => u (permGal i)) = u := funext hfix
@@ -475,7 +475,7 @@ def wht16Ring {R : Type} [CommRing R] (a : Fin 16 → R) (s : Fin 16) : R :=
 def signFactor {R : Type} [CommRing R] (s : Fin 16) (k : Nat) (x : R) : R :=
   if popcountParity4 (s.val &&& k) then -x else x
 
-theorem popcountParity4_xor_and (s a b : Nat) (ha : a < 16) (hb : b < 16) (hs : s < 16) :
+private theorem popcountParity4_xor_and (s a b : Nat) (ha : a < 16) (hb : b < 16) (hs : s < 16) :
     popcountParity4 (s &&& (a ^^^ b)) = xor (popcountParity4 (s &&& a)) (popcountParity4 (s &&& b)) := by
   have : ∀ (s' a' b' : Fin 16),
       popcountParity4 (s'.val &&& (a'.val ^^^ b'.val)) =
@@ -483,11 +483,11 @@ theorem popcountParity4_xor_and (s a b : Nat) (ha : a < 16) (hb : b < 16) (hs : 
     decide
   exact this ⟨s, hs⟩ ⟨a, ha⟩ ⟨b, hb⟩
 
-theorem coordSignBit_lt (i : Fin 8) : coordSignBit i < 16 := by
+private theorem coordSignBit_lt (i : Fin 8) : coordSignBit i < 16 := by
   have : ∀ j : Fin 8, coordSignBit j < 16 := by decide
   exact this i
 
-theorem applySignMask_eq_signFactor {R : Type} [CommRing R] (s : Fin 16) (u : Fin 8 → R) (i : Fin 8) :
+private theorem applySignMask_eq_signFactor {R : Type} [CommRing R] (s : Fin 16) (u : Fin 8 → R) (i : Fin 8) :
     applySignMask s u i = signFactor s (coordSignBit i) (u i) := by
   match i with
   | 0 | 1 | 2 | 4 =>

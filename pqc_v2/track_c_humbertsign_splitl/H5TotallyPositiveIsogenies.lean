@@ -84,7 +84,7 @@ def isTotallyPositive (x : ZPhi) : Prop :=
   x.tr > 0 ∧ x.norm > 0
 
 /-- Theorem 1a: phi^2 + phi - 1 = 0 in ZPhi. -/
-theorem phi_quad : sub (add (mul phi phi) phi) one = zero := by
+private theorem phi_quad : sub (add (mul phi phi) phi) one = zero := by
   decide
 
 /-- Theorem 1b: Exact norm multiplicativity N(x * y) = N(x) * N(y) for all x, y in O_5. -/
@@ -488,7 +488,7 @@ theorem humbertsign_walk_norm_coprime (e2 e5 e11 : Nat) :
 
 /-- Theorem 13 (Exact Eichler mass integrality samples for split superspecial primes p == 1, 4 mod 5):
     Certifies 60 * M = (p - 1)^2 at p = 19, 29, 59, 61. -/
-theorem humbertsign_eichler_mass_samples :
+private theorem humbertsign_eichler_mass_samples :
     (19 - 1) ^ 2 * 5 = 60 * 27 ∧
     (29 - 1) ^ 2 * 15 = 60 * 196 ∧
     (59 - 1) ^ 2 * 15 = 60 * 841 ∧
@@ -498,7 +498,6 @@ theorem humbertsign_eichler_mass_samples :
 end H5TotallyPositiveIsogenies
 
 -- Axiom audit: strictly standard axioms only, ZERO sorryAx, ZERO native_decide!
-#print axioms ZPhi.phi_quad
 #print axioms ZPhi.norm_mul
 #print axioms ZPhi.conj_mul_and_add
 #print axioms ZPhi.conj_props
@@ -513,4 +512,3 @@ end H5TotallyPositiveIsogenies
 #print axioms h5_tau_mod_ws_invariants
 #print axioms h5_tau_mod_fixed_locus_iff
 #print axioms humbertsign_walk_norm_coprime
-#print axioms humbertsign_eichler_mass_samples

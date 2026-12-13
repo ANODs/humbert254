@@ -1,0 +1,31 @@
+================================================================================
+libh7 — Standalone Safe-Rust Benchmark Suite (#![forbid(unsafe_code)], 0 crates)
+================================================================================
+
+[1] o7.rs (O_7^+ = Z[alpha], Q_0 <= 3/4 norm-Euclidean, F_8, 135 -> 9)
+  O7::mul = 7.38 ns | O7::div_rem(Q_0<=3/4) = 41.17 ns | F8::mul = 5.13 ns | 135->9 enum = 312.8 us
+
+[2] quartic.rs (Q_{E,T}, 9-term Phi_7 syzygy, Hasse-Weil seed p = 29)
+  syzygy check = 2393.7 ns | Cartier-Manin(p=29) = 771.3 us | p=29 (#Fp=30, #Fp2=1016, 180 Phi_7 imgs) = 216.10 ms
+
+[3] theta_h7.rs (P_0..P_2, F_1..F_4, O(1) WHT-16 (2,2,2)-isogeny step)
+  p88  (2-limb, 88b)  | eval_p012 =  7.20 us | check_4eq = 14.34 us | WHT-16 step =  24.76 us (86-step hash = 2.129 ms)
+  p130 (3-limb, 130b) | eval_p012 = 12.60 us | check_4eq = 25.31 us | WHT-16 step =  42.84 us (128-step hash = 5.483 ms)
+
+[4] klpt.rs (Voronoi R_3^2 = 53/28, O_7^+[i]-Cornacchia, O_0 RepresentInteger)
+  Voronoi CVP = 35.4 ns | 30b O_7^+[i]-Cornacchia = 1.55 us (avg 4.1 GCD steps) | ideal_reduce = 344.7 ns | RepInt(p=83,2^12) = 10.2 us
+
+[5] kani6d.rs (WHT-64, P^63 doubling, WHT-4096 split, 6D-Kani core)
+  P130_C11 (3L,130b) | WHT-64 =  1624.3 ns | dbl6(P^63) =   4.90 us | e_ver=67 core =  12.19 ms
+  P192_C69 (3L,192b) | WHT-64 =  1240.7 ns | dbl6(P^63) =   4.56 us | e_ver=98 core =  17.03 ms
+  P194_C19 (4L,194b) | WHT-64 =  2146.3 ns | dbl6(P^63) =   8.35 us | e_ver=99 core =  30.05 ms
+  WHT-4096 splitting detector (P130, n_van=784/2080) = 0.27 ms
+
+[6] Tier-3 (3-coord) vs Tier-4 (4-coord) Decompression Primitives (M4 Pro)
+  P130_C11 (3L,130b) | Fp2::mul=30.3ns | inv=1.71us | Tier4(1.21M)= 44.9ms | Tier3(15.77M)= 594.5ms | deg64 X^(p^2)= 43.8ms
+  P192_C69 (3L,192b) | Fp2::mul=26.8ns | inv=2.01us | Tier4(1.21M)= 41.1ms | Tier3(15.77M)= 506.0ms | deg64 X^(p^2)= 52.2ms
+  P194_C19 (4L,194b) | Fp2::mul=41.6ns | inv=3.23us | Tier4(1.21M)= 63.3ms | Tier3(15.77M)= 799.6ms | deg64 X^(p^2)= 85.3ms
+
+================================================================================
+ALL libh7 BENCHMARKS & SELF-CHECKS PASSED!
+================================================================================

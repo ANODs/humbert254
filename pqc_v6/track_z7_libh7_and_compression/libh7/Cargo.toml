@@ -1,0 +1,13 @@
+[package]
+name = "libh7"
+version = "0.1.0"
+edition = "2024"
+description = "Self-contained safe-Rust library for genus-3 cubic-RM Hilbert modular threefold H_7 (O_7^+, plane quartics Q_{E,T}, degree-10 level-(2,4) theta isogenies, cubic O_7^+-KLPT, and 6D-Kani P^63)."
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

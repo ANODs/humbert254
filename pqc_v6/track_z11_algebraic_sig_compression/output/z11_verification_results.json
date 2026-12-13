@@ -1,0 +1,195 @@
+{
+  "exp1a_p15_east_and_break": {
+    "p": 20479,
+    "e_ver": 9,
+    "l_ch": 5,
+    "q1": [
+      92,
+      -3,
+      1
+    ],
+    "q2": [
+      420,
+      3,
+      -1
+    ],
+    "two_ideal_direct_lll_hit_e10": false,
+    "n_van": 784,
+    "a_com_bytes_transmitted": 0,
+    "a_com_recovered_bit_exact": true,
+    "shake256_match": true,
+    "kani6d_east_ms": 941.1,
+    "attack1_theta_ch_sq_neg_I6": true,
+    "attack1_key_recovery_broken": true,
+    "attack2_non_scalar_end_v2_odd": 5
+  },
+  "exp1b_p130_east_crypto": {
+    "p_bits": 130,
+    "e_ver": 67,
+    "a_com_bytes_transmitted": 0,
+    "psl2_m_bits_exact": 601.9773,
+    "n_van": 784,
+    "check_full10": true,
+    "vid_com_match": true,
+    "shake256_match": true,
+    "py_basis_ach_ms": 4211.4,
+    "py_kani6d_ms": 13666.5,
+    "py_align_ms": 2.34,
+    "theorem1_leaked_theta_sq_neg_I6": true
+  },
+  "exp2_real_vectors_psl2": {
+    "P130_C11": {
+      "e_ver": 67,
+      "old_piv": 0,
+      "old_u2": 1,
+      "z8_m_bits": 617,
+      "z11_psl2_bits": 601.9773,
+      "bits_saved_on_M": 15.0227,
+      "pos_verify": {
+        "n_van": 784,
+        "ch_factor": 1,
+        "vid_match": true,
+        "ms": 12024.8
+      },
+      "neg_verify": {
+        "n_van": 784,
+        "ch_factor": 1,
+        "vid_match": true,
+        "ms": 11849.3
+      }
+    },
+    "P194_C19": {
+      "e_ver": 99,
+      "old_piv": 0,
+      "old_u2": 1,
+      "z8_m_bits": 905,
+      "z11_psl2_bits": 889.9773,
+      "bits_saved_on_M": 15.0227,
+      "pos_verify": {
+        "n_van": 784,
+        "ch_factor": 0,
+        "vid_match": true,
+        "ms": 21117.2
+      },
+      "neg_verify": {
+        "n_van": 784,
+        "ch_factor": 0,
+        "vid_match": true,
+        "ms": 21198.7
+      }
+    }
+  },
+  "exp3_flipped_west_zk_safe": {
+    "honest_accept": true,
+    "wrong_msg_reason": "hash mismatch on both factors",
+    "tampered_m_reason": "no 784 split",
+    "tampered_ch_reason": "no 784 split",
+    "forgeries_rejected": "3/3",
+    "e_ver": 9,
+    "psl2_bits": 79.9773
+  },
+  "exp4_codec_and_tables": {
+    "empirical_min_e_ver_10trials": {
+      "P130_C11": [
+        67,
+        66,
+        66,
+        67,
+        66,
+        66,
+        65,
+        66,
+        66,
+        66
+      ],
+      "P194_C19": [
+        98,
+        98,
+        97,
+        99,
+        98,
+        98,
+        98,
+        98,
+        98,
+        97
+      ]
+    },
+    "P130_C11": {
+      "log2_p": 129.4594,
+      "pk_tag_B": 98,
+      "pk_t0_B": 98,
+      "pk_ssp_entropy_B": 47.75,
+      "pk_ssp_c3_entropy_B": 47.55,
+      "z8_tot_B": 290,
+      "z8_sig_B": 192,
+      "z11_safe_sig_B": 190,
+      "z11_safe_tot_B": 288,
+      "z11_safe_bits": 1515.9,
+      "z11_t0_sig_B": 189,
+      "z11_t0_tot_B": 287,
+      "z11_t0_bits": 1508.9,
+      "z11_tight_sig_B": 188,
+      "z11_tight_tot_B": 286,
+      "z11_tight_bits": 1497.73,
+      "hd_12d_sig_B": 164,
+      "hd_12d_tot_B": 262,
+      "hd_f1": 36,
+      "klpt_1d_k35_tot_B": 285,
+      "klpt_1d_k375_tot_B": 297,
+      "east_broken_esafe_tot_B": 190,
+      "east_broken_eqlap_tot_B": 255
+    },
+    "P192_C69": {
+      "log2_p": 191.1085,
+      "pk_tag_B": 145,
+      "pk_t0_B": 144,
+      "pk_ssp_entropy_B": 70.87,
+      "pk_ssp_c3_entropy_B": 70.67,
+      "z8_tot_B": 419,
+      "z8_sig_B": 274,
+      "z11_safe_sig_B": 271,
+      "z11_safe_tot_B": 416,
+      "z11_safe_bits": 2164.8,
+      "z11_t0_sig_B": 270,
+      "z11_t0_tot_B": 414,
+      "z11_t0_bits": 2157.8,
+      "z11_tight_sig_B": 269,
+      "z11_tight_tot_B": 413,
+      "z11_tight_bits": 2146.63,
+      "hd_12d_sig_B": 239,
+      "hd_12d_tot_B": 384,
+      "hd_f1": 51,
+      "klpt_1d_k35_tot_B": 412,
+      "klpt_1d_k375_tot_B": 430,
+      "east_broken_esafe_tot_B": 272,
+      "east_broken_eqlap_tot_B": 372
+    },
+    "P194_C19": {
+      "log2_p": 193.2479,
+      "pk_tag_B": 146,
+      "pk_t0_B": 145,
+      "pk_ssp_entropy_B": 71.67,
+      "pk_ssp_c3_entropy_B": 71.47,
+      "z8_tot_B": 422,
+      "z8_sig_B": 276,
+      "z11_safe_sig_B": 274,
+      "z11_safe_tot_B": 420,
+      "z11_safe_bits": 2186.63,
+      "z11_t0_sig_B": 273,
+      "z11_t0_tot_B": 418,
+      "z11_t0_bits": 2179.63,
+      "z11_tight_sig_B": 272,
+      "z11_tight_tot_B": 417,
+      "z11_tight_bits": 2168.46,
+      "hd_12d_sig_B": 242,
+      "hd_12d_tot_B": 388,
+      "hd_f1": 52,
+      "klpt_1d_k35_tot_B": 416,
+      "klpt_1d_k375_tot_B": 434,
+      "east_broken_esafe_tot_B": 274,
+      "east_broken_eqlap_tot_B": 375
+    }
+  },
+  "total_elapsed_s": 294.48
+}

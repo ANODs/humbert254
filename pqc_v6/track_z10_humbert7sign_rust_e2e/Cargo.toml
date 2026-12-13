@@ -1,0 +1,13 @@
+[package]
+name = "rust_humbert7sign_e2e"
+version = "0.1.0"
+edition = "2024"
+description = "Track Z10: Zero-dependency safe-Rust end-to-end Humbert7Sign-2D Signer & Verifier with Tier-4 (366/530 B) and Z8 Mixed-Radix Tier-3 (290/422 B) wire formats, pure-Rust SHA-256, canonical O_7^+-symplectic basis, and 6D-Kani P^63."
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

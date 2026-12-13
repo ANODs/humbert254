@@ -1,0 +1,118 @@
+{
+  "table_bytes": 685245,
+  "n_fmons": 419,
+  "total_terms": 97306,
+  "max_abs_coeff": 8729341,
+  "curves": [
+    {
+      "curve": "F131_pt0",
+      "bit_exact": true,
+      "tag": 0,
+      "valid_h7": 4,
+      "elim_muls": 1372894,
+      "elim_invs": 133,
+      "rat_roots": 2,
+      "py_s": 0.493
+    },
+    {
+      "curve": "F131_pt1",
+      "bit_exact": true,
+      "tag": 0,
+      "valid_h7": 2,
+      "elim_muls": 1372619,
+      "elim_invs": 133,
+      "rat_roots": 2,
+      "py_s": 0.466
+    },
+    {
+      "curve": "F131_pt2",
+      "bit_exact": true,
+      "tag": 0,
+      "valid_h7": 6,
+      "elim_muls": 1372894,
+      "elim_invs": 133,
+      "rat_roots": 4,
+      "py_s": 0.508
+    },
+    {
+      "curve": "P88_path1",
+      "bit_exact": true,
+      "tag": 0,
+      "valid_h7": 2,
+      "elim_muls": 1373086,
+      "elim_invs": 133,
+      "rat_roots": 1,
+      "py_s": 2.26
+    },
+    {
+      "curve": "P88_path2",
+      "bit_exact": true,
+      "tag": 1,
+      "valid_h7": 4,
+      "elim_muls": 1373086,
+      "elim_invs": 133,
+      "rat_roots": 6,
+      "py_s": 2.596
+    },
+    {
+      "curve": "P130_C11_u_pk",
+      "bit_exact": true,
+      "tag": 1,
+      "valid_h7": 2,
+      "elim_muls": 1373086,
+      "elim_invs": 133,
+      "rat_roots": 2,
+      "py_s": 3.749
+    },
+    {
+      "curve": "P130_C11_u_auxp",
+      "bit_exact": true,
+      "tag": 1,
+      "valid_h7": 2,
+      "elim_muls": 1373086,
+      "elim_invs": 133,
+      "rat_roots": 1,
+      "py_s": 3.653
+    },
+    {
+      "curve": "P130_C11_u_ch_aligned",
+      "bit_exact": true,
+      "tag": 1,
+      "valid_h7": 2,
+      "elim_muls": 1373086,
+      "elim_invs": 133,
+      "rat_roots": 1,
+      "py_s": 3.722
+    },
+    {
+      "curve": "P194_C19_u_pk",
+      "bit_exact": true,
+      "tag": 0,
+      "valid_h7": 2,
+      "elim_muls": 1373086,
+      "elim_invs": 133,
+      "rat_roots": 2,
+      "py_s": 6.142
+    },
+    {
+      "curve": "P194_C19_u_auxp",
+      "bit_exact": true,
+      "tag": 0,
+      "valid_h7": 2,
+      "elim_muls": 1373086,
+      "elim_invs": 133,
+      "rat_roots": 1,
+      "py_s": 6.065
+    },
+    {
+      "curve": "P194_C19_u_ch_aligned",
+      "bit_exact": true,
+      "tag": 1,
+      "valid_h7": 2,
+      "elim_muls": 1373086,
+      "elim_invs": 133,
+      "rat_roots": 1,
+      "py_s": 6.085
+    }
+  ]
+}

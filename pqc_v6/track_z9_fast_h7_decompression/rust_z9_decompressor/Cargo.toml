@@ -1,0 +1,12 @@
+[package]
+name = "rust_z9_decompressor"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+libh7 = { path = "../../track_z7_libh7_and_compression/libh7" }
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1

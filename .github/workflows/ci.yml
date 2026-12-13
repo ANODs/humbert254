@@ -107,11 +107,14 @@ jobs:
           c++ -std=c++17 -O3 -DMODULUS=65537 -DTARGET_DEG=10 -DCUTOFF_N=144 -DNUM_RUNS=19 h7_rank_d11_12.cpp -o /tmp/r10 && /tmp/r10 | grep -E "^SUMMARY"
           c++ -std=c++17 -O3 -DMODULUS=65537 -DTARGET_DEG=11 -DCUTOFF_N=196 -DNUM_RUNS=24 h7_rank_d11_12.cpp -o /tmp/r11 && /tmp/r11 | grep -E "^SUMMARY"
           python3 verify_h7_ideal_d9_d12.py
-      - name: Run Track T+X v3, Track U 6D-Kani, Track V WASM & Track Z7 libh7 crate tests
+      - name: Run Track T+X v3, Track U 6D-Kani, Track V WASM & Track Z7-Z10 Rust crates
         run: |
           (cd pqc_v5/track_t_humbertsign2d_v3_p200_p251/rust_humbertsign_2d_v3 && cargo test --release -- --test-threads=1)
           (cd pqc_v5/track_u_genus3_6dkani_and_higher_g/rust_kani6d && cargo test --release && cargo run --release)
           (cd pqc_v5/track_v_wasm_wallet_v3/rust_wallet_wasm_v3 && cargo test --release)
           (cd pqc_v6/track_z7_libh7_and_compression/libh7 && cargo test --release)
+          (cd pqc_v6/track_z8_mixed_radix_wire && python3 check.py)
+          (cd pqc_v6/track_z9_fast_h7_decompression/rust_z9_decompressor && cargo run --release)
+          (cd pqc_v6/track_z10_humbert7sign_rust_e2e && cargo test --release)
       - name: Run Track Z2 Constant-Time Signer correctness & dudect audit
         run: (cd pqc_v6/track_z2_constant_time_signer/rust_ct_signer_audit && cargo test --release -- --test-threads=1)

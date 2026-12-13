@@ -1,0 +1,47 @@
+===================================================================================================
+Track Z9 — Fast Safe-Rust H_7 Tier-3 Decompressor (#![forbid(unsafe_code)], 0 external crates)
+Algebraic Formulation: Exact-Z 133 x 197 ODD cap<=7 (132 I_13 + 1 P_14^(u4^7), ZERO Stage-1!)
+===================================================================================================
+
+[1] Self-tests PASSED (WideFp2Acc + Barrett Karatsuba poly64 on P130_C11, P192_C69, P194_C19) in 74.2 ms
+[2] Loaded embedded Z9 exact-Z table (669.2 KB: 419 fmons, 132 I_13 + 1 P_14 rows) in 0.91 ms
+
+[3] SINGLE-CORE (1 thread, 2x2-Tiled Blocked LU) — ALL 6 Real Curves + P192 (median of 7 runs):
+  Curve                  | Exact | elim_muls |  invs |  build |   elim | krylov |  roots |  recov |    TOTAL
+  --------------------------------------------------------------------------------------------------------
+  P130_C11_u_pk          |  1/2  |   1390114 |   133 |  1.54m | 20.32m |  3.22m | 10.91m |  3.33m |  39.32ms
+  P130_C11_u_auxp        |  1/2  |   1390114 |   133 |  1.57m | 19.62m |  3.28m | 10.77m |  1.73m |  36.97ms
+  P130_C11_u_ch_aligned  |  1/2  |   1390114 |   133 |  1.52m | 19.23m |  3.16m | 10.94m |  1.90m |  36.75ms
+  P192_C69_smooth        |  0/2  |   1390114 |   133 |  1.36m | 20.27m |  3.44m | 14.86m |  1.72m |  41.65ms
+  P194_C19_u_pk          |  0/2  |   1390114 |   133 |  2.33m | 31.22m |  5.46m | 23.00m |  5.05m |  67.06ms
+  P194_C19_u_auxp        |  0/2  |   1390114 |   133 |  2.27m | 31.14m |  4.96m | 24.03m |  3.18m |  65.58ms
+  P194_C19_u_ch_aligned  |  1/2  |   1390114 |   133 |  2.67m | 31.37m |  5.34m | 23.61m |  2.69m |  65.68ms
+
+[4] SINGLE-CORE (1 thread, 2-Level Strassen-LU) — Exact Muls & Timings (median of 7 runs):
+  Curve                  | Exact | elim_muls |  invs |  build |   elim | krylov |  roots |  recov |    TOTAL
+  --------------------------------------------------------------------------------------------------------
+  P130_C11_u_pk          |  1/2  |   1264258 |   133 |  1.60m | 25.46m |  3.24m | 10.84m |  3.21m |  44.35ms
+  P130_C11_u_auxp        |  1/2  |   1264258 |   133 |  1.95m | 24.71m |  3.39m | 10.37m |  1.64m |  42.06ms
+  P130_C11_u_ch_aligned  |  1/2  |   1264258 |   133 |  1.53m | 24.81m |  3.46m | 10.90m |  1.72m |  42.42ms
+  P192_C69_smooth        |  0/2  |   1264258 |   133 |  1.34m | 24.34m |  3.27m | 15.34m |  2.00m |  46.28ms
+  P194_C19_u_pk          |  0/2  |   1264258 |   133 |  2.27m | 35.34m |  5.31m | 25.39m |  5.70m |  74.00ms
+  P194_C19_u_auxp        |  0/2  |   1264258 |   133 |  2.19m | 36.09m |  4.95m | 23.77m |  2.65m |  69.64ms
+  P194_C19_u_ch_aligned  |  1/2  |   1264258 |   133 |  2.26m | 35.63m |  5.10m | 23.72m |  2.80m |  69.50ms
+
+[5] MULTI-CORE (4 threads, 2x2-Tiled Blocked LU) — End-to-End Timings (median of 7 runs):
+  Curve                  | Exact |  build |   elim | krylov |  roots |  recov |    TOTAL
+  --------------------------------------------------------------------------------------
+  P130_C11_u_pk          |  1/2  |  1.59m | 14.42m |  3.20m | 10.18m |  2.96m |  32.35ms
+  P130_C11_u_auxp        |  1/2  |  1.54m | 14.37m |  3.51m | 10.43m |  1.65m |  31.50ms
+  P130_C11_u_ch_aligned  |  1/2  |  1.54m | 14.57m |  3.02m | 10.49m |  1.73m |  31.33ms
+  P192_C69_smooth        |  0/2  |  1.29m | 13.69m |  3.23m | 15.13m |  1.94m |  35.29ms
+  P194_C19_u_pk          |  0/2  |  2.40m | 20.76m |  5.24m | 24.66m |  4.87m |  57.93ms
+  P194_C19_u_auxp        |  0/2  |  2.33m | 22.15m |  5.25m | 23.86m |  2.65m |  56.24ms
+  P194_C19_u_ch_aligned  |  1/2  |  2.22m | 21.17m |  5.12m | 25.09m |  2.76m |  56.36ms
+
+===================================================================================================
+HEADLINE SUMMARY (SINGLE-CORE SAFE RUST, APPLE M4 PRO, 6/6 REAL CURVES 100% BIT-EXACT):
+  P130_C11 (130b, 3L): Tiled = 37.68 ms | Strassen = 42.94 ms (vs Z7 638 ms arith floor -> 16.9x speedup!)
+  P192_C69 (192b, 3L): Tiled = 41.65 ms | Strassen = 46.28 ms (vs Z7 558 ms arith floor -> 13.4x speedup!)
+  P194_C19 (194b, 4L): Tiled = 66.10 ms | Strassen = 71.05 ms (vs Z7 885 ms arith floor -> 13.4x speedup!)
+===================================================================================================

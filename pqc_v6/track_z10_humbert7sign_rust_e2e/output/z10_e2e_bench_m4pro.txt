@@ -1,0 +1,150 @@
+Host CPU : Apple M4 Pro
+OS       : macOS 27.2.1 (arm64)
+rustc    : rustc 1.99.1 (58cf8f9c3 2026-10-13)
+cargo    : cargo 1.99.1 (5f94df478 2026-08-27)
+Flags    : RUSTFLAGS="-C target-cpu=native" cargo run --release --example bench_z10_e2e
+Date UTC : 2026-12-13T16:58:13Z
+
+================================================================================
+TRACK Z10 — FULL END-TO-END SAFE-RUST `Humbert7Sign-2D` BENCHMARK (Apple M4 Pro)
+Crate: rust_humbert7sign_e2e | #![forbid(unsafe_code)] | 0 external crates
+================================================================================
+
+[0] One-time I_10(H_7) + Tier-4 + Tier-3 Two-Stage Markowitz table init + first solve: 1384.02 ms
+[1] Pure-Rust O_7^+-KLPT self-check (0.026 ms): CVP=[-1, 1, 1], red=[-5, 10, 5], RepInt(2^12)=OK, Cornacchia=1 primes OK
+
+[2] Track Z8 Mixed-Radix JSONL Byte-Exact Decompression Replay (6/6 Track U points):
+  P130_C11 u_pk         | 98 B | BYTE-EXACT=true | unpack=0.048 ms | Tier-3 decomp=777.33 ms
+  P130_C11 u_auxp       | 98 B | BYTE-EXACT=true | unpack=0.034 ms | Tier-3 decomp=755.23 ms
+  P130_C11 u_ch_aligned | 98 B | BYTE-EXACT=true | unpack=0.040 ms | Tier-3 decomp=757.36 ms
+  P194_C19 u_pk         | 146 B | BYTE-EXACT=true | unpack=0.053 ms | Tier-3 decomp=1046.75 ms
+  P194_C19 u_auxp       | 146 B | BYTE-EXACT=true | unpack=0.053 ms | Tier-3 decomp=1034.77 ms
+  P194_C19 u_ch_aligned | 146 B | BYTE-EXACT=true | unpack=0.074 ms | Tier-3 decomp=1037.35 ms
+
+[3] Original Track U / Z3 6D-Kani Diamonds (Zero-Oracle Pure-Rust Wire Verification):
+  P130_C11 (e_ver=67, piv=0, u2'=1): Tier-4 136/230=366 B (933.3 ms cold) | Z8 Tier-3 98/192=290 B (2373.8 ms cold) | n_van=784/2080 OK
+  P194_C19 (e_ver=99, piv=0, u2'=1): Tier-4 200/330=530 B (2184.4 ms cold) | Z8 Tier-3 146/276=422 B (4102.2 ms cold) | n_van=784/2080 OK
+
+================================================================================
+PROFILE: P130_C11 (130b, 3-limb) — FULL END-TO-END REAL SHA-256 (L_ch = 43) BENCHMARK
+================================================================================
+  [Online KeyGen WHT-16 (120 steps)] walk=5.73 ms | Tier-4 pk enc=0.002 ms (136 B) | Z8 Tier-3 pk enc+tag=761.08 ms (98 B, tag=0) | canon basis=255.93 ms
+  [Raw 43-step WHT-16 walk (no 9-nb sort)] 2.137 ms (49.70 us/step)
+  [Online SHA-256 43-step Walk (9-nb sorted)] fwd=25.34 ms | dual_ch=24.63 ms | sum=49.97 ms
+  [Wire Sizes (e_ver=67, L_ch=43)]
+    Tier-4 (Track Z3)        : pk = 136 B, sig = 230 B, total = 366 B  (piv=0, u2'=1, cf=0)
+    Z8 Mixed-Radix Tier-3    : pk =  98 B, sig = 192 B, total = 290 B  (pk_tag=3, aux_tag=0)
+  [Signer Rust Sub-Steps] walk_chk=48.82 ms | basis_pk=259.61 ms | basis_aux=258.49 ms | 6D_PH+M_o7=885.60 ms | Kani_chk=316.51 ms
+  [Signer Wire Encode]    Tier-4 sig=0.001 ms | Z8 Tier-3 sig (incl. tag search!)=763.14 ms
+  [Signer Precomputed Python E_0^3 Witness (z10_sha256_vectors.json)]
+    keygen_e0=28735.2 ms | commit_e0=16345.3 ms | ch_walk=2207.9 ms | hensel=1904.3 ms | lll_hnf=1496.3 ms | s4_qlapoti=39659.5 ms | s5_push_e0=20638.8 ms | py_sum=110987.3 ms
+
+  --- VERIFY MEDIANS OVER 5 RUNS (P130_C11 (130b, 3-limb), e_ver=67, L_ch=43) ---
+  [Tier-4 COLD Verify]
+    Wire unpack (strict canon)     :    0.002 ms
+    Point decomp (pk / aux')       :    48.19 ms /    48.06 ms  (sum =    96.26 ms)
+    H_7 membership (4eq+full10 2x) :    0.297 ms
+    Canonical O_7^+ basis (pk/aux) :   259.28 ms /   257.53 ms
+    6D-Kani e_ver chain            :   316.42 ms  [k1=0.05, glue=1.26, init=266.26, tree=49.23]
+    WHT-4096 split (784/2080)      :    0.465 ms
+    Sp_6(F_2) H_7 frame alignment  :    0.163 ms
+    43-step WHT-16 SHA-256 walk    :    49.04 ms
+    Core (Basis + Kani + Walk)     :   882.90 ms
+    ==> TOTAL END-TO-END VERIFY    :   980.31 ms <==
+  [Tier-4 WARM Verify (cached pk)]
+    Wire unpack (strict canon)     :    0.002 ms
+    Point decomp (pk / aux')       :     0.00 ms /    48.09 ms  (sum =    48.09 ms)
+    H_7 membership (4eq+full10 2x) :    0.296 ms
+    Canonical O_7^+ basis (pk/aux) :     0.00 ms /   257.80 ms
+    6D-Kani e_ver chain            :   317.40 ms  [k1=0.05, glue=1.25, init=266.44, tree=49.64]
+    WHT-4096 split (784/2080)      :    0.463 ms
+    Sp_6(F_2) H_7 frame alignment  :    0.163 ms
+    43-step WHT-16 SHA-256 walk    :    49.56 ms
+    Core (Basis + Kani + Walk)     :   625.38 ms
+    ==> TOTAL END-TO-END VERIFY    :   674.27 ms <==
+  [Z8 Mixed-Radix Tier-3 COLD Verify]
+    Wire unpack (strict canon)     :    0.065 ms
+    Point decomp (pk / aux')       :   757.15 ms /   757.29 ms  (sum =  1514.43 ms)
+    H_7 membership (4eq+full10 2x) :    0.312 ms
+    Canonical O_7^+ basis (pk/aux) :   259.85 ms /   258.29 ms
+    6D-Kani e_ver chain            :   317.92 ms  [k1=0.06, glue=1.28, init=267.38, tree=49.17]
+    WHT-4096 split (784/2080)      :    0.466 ms
+    Sp_6(F_2) H_7 frame alignment  :    0.164 ms
+    43-step WHT-16 SHA-256 walk    :    48.93 ms
+    Core (Basis + Kani + Walk)     :   885.62 ms
+    ==> TOTAL END-TO-END VERIFY    :  2402.62 ms <==
+  [Z8 Mixed-Radix Tier-3 WARM Verify (cached pk)]
+    Wire unpack (strict canon)     :    0.030 ms
+    Point decomp (pk / aux')       :     0.00 ms /   761.55 ms  (sum =   761.55 ms)
+    H_7 membership (4eq+full10 2x) :    0.319 ms
+    Canonical O_7^+ basis (pk/aux) :     0.00 ms /   257.13 ms
+    6D-Kani e_ver chain            :   316.65 ms  [k1=0.05, glue=1.27, init=266.08, tree=49.27]
+    WHT-4096 split (784/2080)      :    0.461 ms
+    Sp_6(F_2) H_7 frame alignment  :    0.165 ms
+    43-step WHT-16 SHA-256 walk    :    49.17 ms
+    Core (Basis + Kani + Walk)     :   623.57 ms
+    ==> TOTAL END-TO-END VERIFY    :  1384.59 ms <==
+
+================================================================================
+PROFILE: P194_C19 (194b, 4-limb) — FULL END-TO-END REAL SHA-256 (L_ch = 43) BENCHMARK
+================================================================================
+  [Online KeyGen WHT-16 (180 steps)] walk=13.90 ms | Tier-4 pk enc=0.004 ms (200 B) | Z8 Tier-3 pk enc+tag=1032.07 ms (146 B, tag=1) | canon basis=685.38 ms
+  [Raw 43-step WHT-16 walk (no 9-nb sort)] 3.522 ms (81.91 us/step)
+  [Online SHA-256 43-step Walk (9-nb sorted)] fwd=39.48 ms | dual_ch=38.85 ms | sum=78.33 ms
+  [Wire Sizes (e_ver=98, L_ch=43)]
+    Tier-4 (Track Z3)        : pk = 200 B, sig = 329 B, total = 529 B  (piv=0, u2'=0, cf=0)
+    Z8 Mixed-Radix Tier-3    : pk = 146 B, sig = 275 B, total = 421 B  (pk_tag=1, aux_tag=0)
+  [Signer Rust Sub-Steps] walk_chk=77.16 ms | basis_pk=696.24 ms | basis_aux=688.41 ms | 6D_PH+M_o7=1954.54 ms | Kani_chk=631.65 ms
+  [Signer Wire Encode]    Tier-4 sig=0.000 ms | Z8 Tier-3 sig (incl. tag search!)=1064.83 ms
+  [Signer Precomputed Python E_0^3 Witness (z10_sha256_vectors.json)]
+    keygen_e0=54489.8 ms | commit_e0=33697.2 ms | ch_walk=2959.5 ms | hensel=2283.4 ms | lll_hnf=3552.9 ms | s4_qlapoti=30985.9 ms | s5_push_e0=14322.0 ms | py_sum=142290.7 ms
+
+  --- VERIFY MEDIANS OVER 5 RUNS (P194_C19 (194b, 4-limb), e_ver=98, L_ch=43) ---
+  [Tier-4 COLD Verify]
+    Wire unpack (strict canon)     :    0.003 ms
+    Point decomp (pk / aux')       :    65.07 ms /    64.90 ms  (sum =   129.98 ms)
+    H_7 membership (4eq+full10 2x) :    0.408 ms
+    Canonical O_7^+ basis (pk/aux) :   686.47 ms /   690.30 ms
+    6D-Kani e_ver chain            :   633.60 ms  [k1=0.07, glue=1.75, init=525.05, tree=106.98]
+    WHT-4096 split (784/2080)      :    0.481 ms
+    Sp_6(F_2) H_7 frame alignment  :    0.216 ms
+    43-step WHT-16 SHA-256 walk    :    78.32 ms
+    Core (Basis + Kani + Walk)     :  2089.39 ms
+    ==> TOTAL END-TO-END VERIFY    :  2218.80 ms <==
+  [Tier-4 WARM Verify (cached pk)]
+    Wire unpack (strict canon)     :    0.002 ms
+    Point decomp (pk / aux')       :     0.00 ms /    65.06 ms  (sum =    65.06 ms)
+    H_7 membership (4eq+full10 2x) :    0.412 ms
+    Canonical O_7^+ basis (pk/aux) :     0.00 ms /   692.44 ms
+    6D-Kani e_ver chain            :   628.46 ms  [k1=0.07, glue=1.69, init=519.73, tree=106.62]
+    WHT-4096 split (784/2080)      :    0.478 ms
+    Sp_6(F_2) H_7 frame alignment  :    0.212 ms
+    43-step WHT-16 SHA-256 walk    :    78.21 ms
+    Core (Basis + Kani + Walk)     :  1399.80 ms
+    ==> TOTAL END-TO-END VERIFY    :  1465.03 ms <==
+  [Z8 Mixed-Radix Tier-3 COLD Verify]
+    Wire unpack (strict canon)     :    0.094 ms
+    Point decomp (pk / aux')       :  1028.34 ms /  1055.28 ms  (sum =  2083.62 ms)
+    H_7 membership (4eq+full10 2x) :    0.448 ms
+    Canonical O_7^+ basis (pk/aux) :   684.84 ms /   688.79 ms
+    6D-Kani e_ver chain            :   629.10 ms  [k1=0.07, glue=1.72, init=520.98, tree=106.47]
+    WHT-4096 split (784/2080)      :    0.471 ms
+    Sp_6(F_2) H_7 frame alignment  :    0.210 ms
+    43-step WHT-16 SHA-256 walk    :    77.88 ms
+    Core (Basis + Kani + Walk)     :  2081.29 ms
+    ==> TOTAL END-TO-END VERIFY    :  4175.23 ms <==
+  [Z8 Mixed-Radix Tier-3 WARM Verify (cached pk)]
+    Wire unpack (strict canon)     :    0.048 ms
+    Point decomp (pk / aux')       :     0.00 ms /  1056.90 ms  (sum =  1056.90 ms)
+    H_7 membership (4eq+full10 2x) :    0.455 ms
+    Canonical O_7^+ basis (pk/aux) :     0.00 ms /   692.90 ms
+    6D-Kani e_ver chain            :   629.43 ms  [k1=0.07, glue=1.71, init=520.31, tree=106.13]
+    WHT-4096 split (784/2080)      :    0.464 ms
+    Sp_6(F_2) H_7 frame alignment  :    0.206 ms
+    43-step WHT-16 SHA-256 walk    :    78.08 ms
+    Core (Basis + Kani + Walk)     :  1401.09 ms
+    ==> TOTAL END-TO-END VERIFY    :  2485.12 ms <==
+
+================================================================================
+ALL TRACK Z10 END-TO-END BENCHMARKS & CROSS-VERIFICATIONS COMPLETED CLEANLY!
+================================================================================

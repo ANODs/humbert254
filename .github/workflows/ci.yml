@@ -8,7 +8,7 @@ on:
 
 jobs:
   lean-audit-and-rust-v1-v2:
-    name: Lean Audit (22 Files, 269 Thms) + Rust Classical, PQC v1 & v2
+    name: Lean Audit (22 Files, 270 Thms) + Rust Classical, PQC v1 & v2
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -47,7 +47,7 @@ jobs:
               a = len(re.findall(r'^#print axioms\s+[A-Za-z0-9_.]+', txt, flags=re.M))
               assert p == a, f"Mismatch in {path}: pub={p} vs ax={a}"
               pub_tot += p; ax_tot += a
-          assert len(sys.argv) - 1 == 22 and pub_tot == 269, f"Unexpected counts: {len(sys.argv)-1} files, {pub_tot} thms"
+          assert len(sys.argv) - 1 == 22 and pub_tot == 270, f"Unexpected counts: {len(sys.argv)-1} files, {pub_tot} thms"
           print(f"PASS: 0 sorry, 0 native_decide, 1-to-1 axioms across all 22 Lean 4.36 files ({pub_tot} public theorems).")
           PY
       - name: Run Humbert254 classical constant-time tests & 500-scalar verification

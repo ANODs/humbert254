@@ -2,9 +2,9 @@
   H7SchemeIdeal.lean
   Standalone Lean 4.36 formalization (ZERO Mathlib, 0 sorry, 0 native_decide, 0 warnings, standard axioms only)
 
-  Formally certifies the new scheme-theoretic and extraneous-component theorems on I_10(H_7) subset P^7:
+  Formally certifies the scheme-theoretic and extraneous-component theorems on I_10(H_7) subset P^7:
   1. `quad_weights_36_distinct`: All 36 quadratic monomials u_i u_j (0 <= i <= j <= 7) have pairwise
-     distinct (Z/4Z)^3 translation weights (underlying I_10(H_7) ~= S^2(C^8) tensor V_2).
+     distinct (Z/4Z)^3 translation weights (underlying I_10(H_7) ~= S^2(Q(i)^8) tensor V_2).
   2. `S_conjugation_relations`: Over EVERY commutative ring R, S = P_G * H_8 satisfies
        S(u o permGal) = (S u) o permGal,
        S(u o permAlpha) = (S u) o permAlphaInv,
@@ -15,9 +15,10 @@
      satisfy F_1 = F_2 = F_3 = F_4 = 0 identically.
   4. `piGal_not_in_V_I10_witness`: Explicit integer point u_wit = [1, 1, 2, 1, 2, 0, 2, 1] in Pi_gal^(0)
      where F_1(S T_alpha u_wit) != 0 in Z[i], proving V(I_10(H_7)) subsetneq V(F_1..F_4).
-  5. `Ldiag_in_V_F1234` & `Ldiag_vanishes_all_6_weight_orbit_reps`: Over EVERY commutative ring R,
-     L_diag(a, c) = [a, c, ..., c] is preserved by S and satisfies F_1 = F_2 = F_3 = F_4 = 0, and
-     vanishes on S * T_b for all 6 F_21-orbit representatives of (Z/4Z)^3 in Z[i].
+  5. `Ldiag_in_V_F1234`, `Ldiag_T1_orbits_symbolic`, and `Ldiag_in_V_I10_all64`:
+     Over EVERY commutative ring R (with I^2 = -1 for T_b), L_diag(a, c) = [a, c, ..., c] is
+     preserved by S and vanishes identically on ALL 64 translates S * T_b (b in (Z/4Z)^3,
+     covering all 6 F_21-orbits of sizes 1, 7, 7, 7, 21, 21), certifying L_diag subset V(I_10(H_7)).
 -/
 
 namespace H7SchemeIdeal
@@ -133,13 +134,9 @@ private theorem evalMon_map {R : Type} [CommRing R] (m : List (Fin 8)) (p : Fin 
   exact h m 1
 
 private theorem permAlpha_order7 : ∀ i : Fin 8, iterPerm permAlpha 7 i = i := by decide
+private theorem permGal_order3 : ∀ i : Fin 8, permGal (permGal (permGal i)) = i := by decide
 private theorem permAlpha_gal_1 : ∀ i : Fin 8, permAlpha (permGal i) = permGal (iterPerm permAlpha 2 i) := by decide
 private theorem permAlpha_gal_2 : ∀ i : Fin 8, permAlpha (permGal (permGal i)) = permGal (permGal (iterPerm permAlpha 4 i)) := by decide
-
-private theorem iterPerm_comm (p : Fin 8 → Fin 8) : ∀ (n : Nat) (a : Fin 8), iterPerm p n (p a) = p (iterPerm p n a) := by
-  intro n; induction n with
-  | zero => intro a; rfl
-  | succ m ihm => intro a; simp only [iterPerm, ihm]
 
 private theorem evalC7Orbit_permAlpha {R : Type} [CommRing R] (m : List (Fin 8)) (u : Fin 8 → R) :
     evalC7Orbit m (fun i => u (permAlpha i)) = evalC7Orbit m u := by
@@ -203,6 +200,16 @@ private theorem P012_iterPermAlpha {R : Type} [CommRing R] (k : Nat) (u : Fin 8 
     have ⟨h0, h1, h2⟩ := ih (fun j => u (permAlpha j))
     rw [hfn]
     exact ⟨h0.trans (P0_permAlpha u), h1.trans (P1_permAlpha u), h2.trans (P2_permAlpha u)⟩
+
+private theorem P012_eq_permGal {R : Type} [CommRing R] (u : Fin 8 → R)
+    (h01 : P0 u = P1 u) (h12 : P1 u = P2 u) :
+    P0 (fun i => u (permGal i)) = P1 (fun i => u (permGal i)) ∧
+    P1 (fun i => u (permGal i)) = P2 (fun i => u (permGal i)) := by
+  have h3 : (fun i => u (permGal (permGal (permGal i)))) = u := by
+    funext i; rw [permGal_order3 i]
+  refine ⟨h12, ?_⟩
+  change P2 u = P0 (fun i => u (permGal (permGal (permGal i))))
+  rw [h3, h01, h12]
 
 private theorem p012_equal_of_gal_fixed {R : Type} [CommRing R] (u : Fin 8 → R)
     (hfix : ∀ i : Fin 8, u (permGal i) = u i) :
@@ -294,7 +301,6 @@ def P0Zi (u : Fin 8 → Zi) : Zi :=
     Zi.add acc (smulZi pair.1 orb)) ⟨0, 0⟩
 
 def P1Zi (u : Fin 8 → Zi) : Zi := P0Zi (fun i => u (permGal i))
-def P2Zi (u : Fin 8 → Zi) : Zi := P1Zi (fun i => u (permGal i))
 
 def applySZi (u : Fin 8 → Zi) (a : Fin 8) : Zi :=
   (List.finRange 8).foldl (fun acc b =>
@@ -343,32 +349,6 @@ theorem Ldiag_in_V_F1234 {R : Type} [CommRing R] (a c : R) :
   have hSfn : applySRing (Ldiag a c) = Ldiag (a + 7 * c) (a - c) := funext hS
   exact ⟨hS, h1, h2, by rw [hSfn]; exact h3, by rw [hSfn]; exact h4⟩
 
-def LdiagZi (a c : Int) : Fin 8 → Zi
-  | 0 => ⟨a, 0⟩ | _ => ⟨c, 0⟩
-
-/-- Strict 8-tuple of Gaussian integers to avoid lazy re-evaluation in kernel `decide`. -/
-structure Vec8Zi where
-  v0 : Zi
-  v1 : Zi
-  v2 : Zi
-  v3 : Zi
-  v4 : Zi
-  v5 : Zi
-  v6 : Zi
-  v7 : Zi
-
-def Vec8Zi.get (v : Vec8Zi) : Fin 8 → Zi
-  | 0 => v.v0 | 1 => v.v1 | 2 => v.v2 | 3 => v.v3
-  | 4 => v.v4 | 5 => v.v5 | 6 => v.v6 | 7 => v.v7
-
-def evalSTbLdiag (b0 b1 b2 : Fin 4) (a c : Int) : Vec8Zi :=
-  let f := applySZi (applyTbZi b0 b1 b2 (LdiagZi a c))
-  ⟨f 0, f 1, f 2, f 3, f 4, f 5, f 6, f 7⟩
-
-/-- Theorem 5b (Symbolic over EVERY CommRing R with I^2 = -1):
-    Because T_1 commutes with permGal (qMod4 0 is permGal-invariant), S * T_1^k preserves the
-    permGal-fixed subspace for all k in Fin 4; hence F_1 = F_2 = 0 on S * T_1^k (L_diag(a, c))
-    identically for ALL a, c in R (covering 4 of the 6 F_21-orbits of (Z/4Z)^3!). -/
 def mulIpowRing {R : Type} [CommRing R] (I : R) (q : Fin 4) (x : R) : R :=
   match q with
   | 0 => x | 1 => I * x | 2 => -x | 3 => -(I * x)
@@ -377,8 +357,17 @@ def applyT1PowRing {R : Type} [CommRing R] (I : R) (k : Fin 4) (u : Fin 8 → R)
   let q : Fin 4 := ⟨(k.val * (qMod4 0 a).val) % 4, Nat.mod_lt _ (by decide)⟩
   mulIpowRing I q (u a)
 
+def applyTbRing {R : Type} [CommRing R] (I : R) (b0 b1 b2 : Fin 4) (u : Fin 8 → R) (a : Fin 8) : R :=
+  let q : Fin 4 := ⟨(b0.val * (qMod4 0 a).val + b1.val * (qMod4 1 a).val + b2.val * (qMod4 2 a).val) % 4,
+                    Nat.mod_lt _ (by decide)⟩
+  mulIpowRing I q (u a)
+
 private theorem qMod4_0_permGal_inv : ∀ i : Fin 8, qMod4 0 (permGal i) = qMod4 0 i := by decide
 
+/-- Theorem 5b (Symbolic over EVERY CommRing R):
+    Because T_1 commutes with permGal (qMod4 0 is permGal-invariant), S * T_1^k preserves the
+    permGal-fixed subspace for all k in Fin 4; hence F_1 = F_2 = 0 on S * T_1^k (L_diag(a, c))
+    identically for ALL a, c, I in R (covering 4 of the 6 F_21-orbits, 22/64 translates). -/
 theorem Ldiag_T1_orbits_symbolic {R : Type} [CommRing R] (I a c : R) (k : Fin 4) :
     P0 (applySRing (applyT1PowRing I k (Ldiag a c))) = P1 (applySRing (applyT1PowRing I k (Ldiag a c))) ∧
     P1 (applySRing (applyT1PowRing I k (Ldiag a c))) = P2 (applySRing (applyT1PowRing I k (Ldiag a c))) := by
@@ -395,11 +384,325 @@ theorem Ldiag_T1_orbits_symbolic {R : Type} [CommRing R] (I a c : R) (k : Fin 4)
     rw [hfn]
   exact p012_equal_of_gal_fixed _ hSfix
 
+-- ----------------------------------------------------------------------------
+-- Theorem 5c: Complete symbolic proof over EVERY CommRing R (with I^2 = -1)
+--             that L_diag(a, c) vanishes on ALL 64 translates S * T_b (all 72 eqs!)
+-- ----------------------------------------------------------------------------
+
+def vec4_010 {R : Type} (x0 x1 x2 x3 : R) : Fin 8 → R
+  | 0 => x0 | 1 => x1 | 2 => x1 | 3 => x0 | 4 => x2 | 5 => x3 | 6 => x0 | 7 => x1
+
+def vec4_110 {R : Type} (x0 x1 x2 x3 : R) : Fin 8 → R
+  | 0 => x1 | 1 => x1 | 2 => x2 | 3 => x1 | 4 => x0 | 5 => x0 | 6 => x3 | 7 => x0
+
+private theorem vec4_010_vanishes {R : Type} [CommRing R] (I x0 x1 : R) (hI : I * I = -1) :
+    let x2 : R := (1 - I) * x0 + I * x1
+    let x3 : R := -I * x0 + (1 + I) * x1
+    P0 (vec4_010 x0 x1 x2 x3) = P1 (vec4_010 x0 x1 x2 x3) ∧
+    P1 (vec4_010 x0 x1 x2 x3) = P2 (vec4_010 x0 x1 x2 x3) := by
+  intro x2 x3
+  have h1 : P0 (vec4_010 x0 x1 x2 x3) - P1 (vec4_010 x0 x1 x2 x3) =
+      2 * x0 * (x0^2*x2 - x0*x1*x3 + x1^3 - x1*x2^2) *
+      (x0^5*x1 - x0^4*x2*x3 - 2*x0^3*x1^2*x2 - x0^3*x1*x3^2 + x0^3*x2^3 + 2*x0^2*x1^3*x3
+       - x0^2*x1*x2^2*x3 + x0^2*x2*x3^3 - x0*x1^5 + x0*x1^3*x2^2 + x0*x1^2*x2*x3^2
+       + x1^4*x2*x3 - x1^3*x3^3 - x1^2*x2^3*x3) := by
+    simp only [P0, P1, p0Seeds, evalC7Orbit, evalMon, smulInt, List.foldl, List.map, iterPerm, permAlpha, permGal, vec4_010]
+    grind only
+  have h1z : x0^5*x1 - x0^4*x2*x3 - 2*x0^3*x1^2*x2 - x0^3*x1*x3^2 + x0^3*x2^3 + 2*x0^2*x1^3*x3
+       - x0^2*x1*x2^2*x3 + x0^2*x2*x3^3 - x0*x1^5 + x0*x1^3*x2^2 + x0*x1^2*x2*x3^2
+       + x1^4*x2*x3 - x1^3*x3^3 - x1^2*x2^3*x3 = 0 := by
+    dsimp only [x2, x3]; grind
+  have h2 : P1 (vec4_010 x0 x1 x2 x3) - P2 (vec4_010 x0 x1 x2 x3) =
+      -x0*(x0^9 - 2*x0^7*x1*x2 - 4*x0^6*x1^2*x3 - 2*x0^6*x2^2*x3 + 3*x0^5*x1^4 + 6*x0^5*x1*x2*x3^2
+           - x0^5*x3^4 + 10*x0^4*x1^3*x2*x3 - 10*x0^3*x1^5*x2 - 8*x0^3*x1^4*x3^2 + 4*x0^3*x1^3*x2^3
+           + 10*x0^2*x1^6*x3 - 12*x0^2*x1^4*x2^2*x3 - 2*x0^2*x1^3*x2*x3^3 + 2*x0^2*x1^2*x2^4*x3
+           + 2*x0^2*x1^2*x3^5 - 2*x0^2*x1*x2^3*x3^3 - 3*x0*x1^8 + 10*x0*x1^6*x2^2 - 3*x0*x1^4*x2^4
+           + 2*x0*x1^4*x3^4 + 4*x0*x1^3*x2^3*x3^2 - 2*x0*x1^2*x2^2*x3^4 - 2*x0*x1*x2^5*x3^2
+           + x0*x2^4*x3^4 - 2*x1^6*x3^3 - 6*x1^5*x2^3*x3 + 6*x1^4*x2^2*x3^3 + 2*x1^3*x2^5*x3
+           - 2*x1^3*x2*x3^5) := by
+    simp only [P0, P1, P2, p0Seeds, evalC7Orbit, evalMon, smulInt, List.foldl, List.map, iterPerm, permAlpha, permGal, vec4_010]
+    grind only
+  have h2z : x0^9 - 2*x0^7*x1*x2 - 4*x0^6*x1^2*x3 - 2*x0^6*x2^2*x3 + 3*x0^5*x1^4 + 6*x0^5*x1*x2*x3^2
+           - x0^5*x3^4 + 10*x0^4*x1^3*x2*x3 - 10*x0^3*x1^5*x2 - 8*x0^3*x1^4*x3^2 + 4*x0^3*x1^3*x2^3
+           + 10*x0^2*x1^6*x3 - 12*x0^2*x1^4*x2^2*x3 - 2*x0^2*x1^3*x2*x3^3 + 2*x0^2*x1^2*x2^4*x3
+           + 2*x0^2*x1^2*x3^5 - 2*x0^2*x1*x2^3*x3^3 - 3*x0*x1^8 + 10*x0*x1^6*x2^2 - 3*x0*x1^4*x2^4
+           + 2*x0*x1^4*x3^4 + 4*x0*x1^3*x2^3*x3^2 - 2*x0*x1^2*x2^2*x3^4 - 2*x0*x1*x2^5*x3^2
+           + x0*x2^4*x3^4 - 2*x1^6*x3^3 - 6*x1^5*x2^3*x3 + 6*x1^4*x2^2*x3^3 + 2*x1^3*x2^5*x3
+           - 2*x1^3*x2*x3^5 = 0 := by
+    dsimp only [x2, x3]; grind
+  grind
+
+set_option maxHeartbeats 1000000 in
+private theorem vec4_110_vanishes {R : Type} [CommRing R] (I x0 x1 : R) (hI : I * I = -1) :
+    let x2 : R := (1 - I) * x0 + I * x1
+    let x3 : R := -I * x0 + (1 + I) * x1
+    P0 (vec4_110 x0 x1 x2 x3) = P1 (vec4_110 x0 x1 x2 x3) ∧
+    P1 (vec4_110 x0 x1 x2 x3) = P2 (vec4_110 x0 x1 x2 x3) := by
+  intro x2 x3
+  have h1 : P0 (vec4_110 x0 x1 x2 x3) - P1 (vec4_110 x0 x1 x2 x3) =
+      x1*(3*x0^8*x1 - 10*x0^6*x1^2*x2 - 10*x0^6*x1*x3^2 + 2*x0^6*x2^3 + 10*x0^5*x1^3*x3
+          + 6*x0^5*x2*x3^3 - 3*x0^4*x1^5 + 8*x0^4*x1^3*x2^2 + 12*x0^4*x1^2*x2*x3^2
+          - 2*x0^4*x1*x2^4 + 3*x0^4*x1*x3^4 - 6*x0^4*x2^3*x3^2 - 10*x0^3*x1^4*x2*x3
+          - 4*x0^3*x1^3*x3^3 + 2*x0^3*x1^2*x2^3*x3 - 4*x0^3*x1*x2^2*x3^3 + 2*x0^3*x2^5*x3
+          - 2*x0^3*x2*x3^5 + 4*x0^2*x1^6*x2 - 2*x0^2*x1^2*x2^5 - 2*x0^2*x1^2*x2*x3^4
+          + 2*x0^2*x1*x2^4*x3^2 + 2*x0*x1^7*x3 - 6*x0*x1^5*x2^2*x3 + 2*x0*x1^2*x2^3*x3^3
+          + 2*x0*x1*x2^2*x3^5 - x1^9 + 2*x1^6*x2*x3^2 + x1^5*x2^4 - x1*x2^4*x3^4) := by
+    simp only [P0, P1, p0Seeds, evalC7Orbit, evalMon, smulInt, List.foldl, List.map, iterPerm, permAlpha, permGal, vec4_110]
+    grind only
+  have h1z : 3*x0^8*x1 - 10*x0^6*x1^2*x2 - 10*x0^6*x1*x3^2 + 2*x0^6*x2^3 + 10*x0^5*x1^3*x3
+          + 6*x0^5*x2*x3^3 - 3*x0^4*x1^5 + 8*x0^4*x1^3*x2^2 + 12*x0^4*x1^2*x2*x3^2
+          - 2*x0^4*x1*x2^4 + 3*x0^4*x1*x3^4 - 6*x0^4*x2^3*x3^2 - 10*x0^3*x1^4*x2*x3
+          - 4*x0^3*x1^3*x3^3 + 2*x0^3*x1^2*x2^3*x3 - 4*x0^3*x1*x2^2*x3^3 + 2*x0^3*x2^5*x3
+          - 2*x0^3*x2*x3^5 + 4*x0^2*x1^6*x2 - 2*x0^2*x1^2*x2^5 - 2*x0^2*x1^2*x2*x3^4
+          + 2*x0^2*x1*x2^4*x3^2 + 2*x0*x1^7*x3 - 6*x0*x1^5*x2^2*x3 + 2*x0*x1^2*x2^3*x3^3
+          + 2*x0*x1*x2^2*x3^5 - x1^9 + 2*x1^6*x2*x3^2 + x1^5*x2^4 - x1*x2^4*x3^4 = 0 := by
+    dsimp only [x2, x3]; grind
+  have h2 : P1 (vec4_110 x0 x1 x2 x3) - P2 (vec4_110 x0 x1 x2 x3) =
+      -x1*(x0^8*x1 + 2*x0^7*x2*x3 - 4*x0^6*x1^2*x2 - 6*x0^6*x1*x3^2 + 4*x0^5*x1^3*x3
+           + 2*x0^5*x2*x3^3 - x0^4*x1^5 + 2*x0^4*x1^3*x2^2 + 6*x0^4*x1^2*x2*x3^2 + x0^4*x1*x3^4
+           - 4*x0^4*x2^3*x3^2 - 4*x0^3*x1^4*x2*x3 + 4*x0^3*x1^3*x3^3 - 4*x0^3*x1*x2^2*x3^3
+           + 2*x0^3*x2^5*x3 + 2*x0^2*x1^6*x2 - 6*x0^2*x1^5*x3^2 + 2*x0^2*x1^4*x2^3
+           + 6*x0^2*x1^3*x2^2*x3^2 - 2*x0^2*x1^2*x2^5 - 2*x0^2*x1^2*x2*x3^4 + 2*x0^2*x1*x2^4*x3^2
+           + 4*x0*x1^7*x3 - 6*x0*x1^5*x2^2*x3 - 2*x0*x1^4*x2*x3^3 - 2*x0*x1^3*x2^4*x3
+           - 2*x0*x1^3*x3^5 + 2*x0*x1*x2^2*x3^5 - x1^9 + x1^5*x2^4 + 2*x1^5*x3^4
+           + 2*x1^4*x2^3*x3^2 - x1*x2^4*x3^4) := by
+    simp only [P0, P1, P2, p0Seeds, evalC7Orbit, evalMon, smulInt, List.foldl, List.map, iterPerm, permAlpha, permGal, vec4_110]
+    grind only
+  have h2z : x0^8*x1 + 2*x0^7*x2*x3 - 4*x0^6*x1^2*x2 - 6*x0^6*x1*x3^2 + 4*x0^5*x1^3*x3
+           + 2*x0^5*x2*x3^3 - x0^4*x1^5 + 2*x0^4*x1^3*x2^2 + 6*x0^4*x1^2*x2*x3^2 + x0^4*x1*x3^4
+           - 4*x0^4*x2^3*x3^2 - 4*x0^3*x1^4*x2*x3 + 4*x0^3*x1^3*x3^3 - 4*x0^3*x1*x2^2*x3^3
+           + 2*x0^3*x2^5*x3 + 2*x0^2*x1^6*x2 - 6*x0^2*x1^5*x3^2 + 2*x0^2*x1^4*x2^3
+           + 6*x0^2*x1^3*x2^2*x3^2 - 2*x0^2*x1^2*x2^5 - 2*x0^2*x1^2*x2*x3^4 + 2*x0^2*x1*x2^4*x3^2
+           + 4*x0*x1^7*x3 - 6*x0*x1^5*x2^2*x3 - 2*x0*x1^4*x2*x3^3 - 2*x0*x1^3*x2^4*x3
+           - 2*x0*x1^3*x3^5 + 2*x0*x1*x2^2*x3^5 - x1^9 + x1^5*x2^4 + 2*x1^5*x3^4
+           + 2*x1^4*x2^3*x3^2 - x1*x2^4*x3^4 = 0 := by
+    dsimp only [x2, x3]; grind
+  grind
+
+private theorem Ldiag_rep010_symbolic {R : Type} [CommRing R] (I a c : R) (hI : I * I = -1) :
+    P0 (applySRing (applyTbRing I 0 1 0 (Ldiag a c))) = P1 (applySRing (applyTbRing I 0 1 0 (Ldiag a c))) ∧
+    P1 (applySRing (applyTbRing I 0 1 0 (Ldiag a c))) = P2 (applySRing (applyTbRing I 0 1 0 (Ldiag a c))) := by
+  let x0 : R := a + (1 - 2 * I) * c
+  let x1 : R := a + (1 + 2 * I) * c
+  have hvec : applySRing (applyTbRing I 0 1 0 (Ldiag a c)) =
+              vec4_010 x0 x1 ((1 - I) * x0 + I * x1) (-I * x0 + (1 + I) * x1) := by
+    funext i
+    match i with
+    | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 =>
+      simp only [applySRing, wht8Ring, permG, hTerm, dotParity3, applyTbRing, qMod4, mulIpowRing, Ldiag, vec4_010, x0, x1]
+      grind
+  rw [hvec]
+  exact vec4_010_vanishes I x0 x1 hI
+
+private theorem Ldiag_rep110_symbolic {R : Type} [CommRing R] (I a c : R) (hI : I * I = -1) :
+    P0 (applySRing (applyTbRing I 1 1 0 (Ldiag a c))) = P1 (applySRing (applyTbRing I 1 1 0 (Ldiag a c))) ∧
+    P1 (applySRing (applyTbRing I 1 1 0 (Ldiag a c))) = P2 (applySRing (applyTbRing I 1 1 0 (Ldiag a c))) := by
+  let x0 : R := a + (1 - 2 * I) * c
+  let x1 : R := a + (1 + 2 * I) * c
+  have hvec : applySRing (applyTbRing I 1 1 0 (Ldiag a c)) =
+              vec4_110 x0 x1 ((1 - I) * x0 + I * x1) (-I * x0 + (1 + I) * x1) := by
+    funext i
+    match i with
+    | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 =>
+      simp only [applySRing, wht8Ring, permG, hTerm, dotParity3, applyTbRing, qMod4, mulIpowRing, Ldiag, vec4_110, x0, x1]
+      grind
+  rw [hvec]
+  exact vec4_110_vanishes I x0 x1 hI
+
+-- Induced F_21-action on b = (b0, b1, b2) in (Z/4Z)^3:
+def actAlphaB (b : Fin 4 × Fin 4 × Fin 4) : Fin 4 × Fin 4 × Fin 4 :=
+  (⟨(b.2.1.val + 3 * b.2.2.val) % 4, Nat.mod_lt _ (by decide)⟩,
+   ⟨(2 * b.2.1.val + 3 * b.2.2.val) % 4, Nat.mod_lt _ (by decide)⟩,
+   ⟨(b.1.val + 3 * b.2.1.val + 3 * b.2.2.val) % 4, Nat.mod_lt _ (by decide)⟩)
+
+def actGalB (b : Fin 4 × Fin 4 × Fin 4) : Fin 4 × Fin 4 × Fin 4 :=
+  (⟨(b.1.val + 2 * b.2.1.val + 3 * b.2.2.val) % 4, Nat.mod_lt _ (by decide)⟩,
+   ⟨(3 * b.2.2.val) % 4, Nat.mod_lt _ (by decide)⟩,
+   ⟨(b.2.1.val + 3 * b.2.2.val) % 4, Nat.mod_lt _ (by decide)⟩)
+
+def iterAct {α : Type} (f : α → α) : Nat → α → α
+  | 0, x => x
+  | k + 1, x => f (iterAct f k x)
+
+private theorem q_actAlphaB : ∀ (b0 b1 b2 : Fin 4) (i : Fin 8),
+    (b0.val * (qMod4 0 (permAlpha i)).val + b1.val * (qMod4 1 (permAlpha i)).val + b2.val * (qMod4 2 (permAlpha i)).val) % 4 =
+    ((actAlphaB (b0, b1, b2)).1.val * (qMod4 0 i).val +
+     (actAlphaB (b0, b1, b2)).2.1.val * (qMod4 1 i).val +
+     (actAlphaB (b0, b1, b2)).2.2.val * (qMod4 2 i).val) % 4 := by
+  decide
+
+private theorem q_actGalB : ∀ (b0 b1 b2 : Fin 4) (i : Fin 8),
+    (b0.val * (qMod4 0 (permGal i)).val + b1.val * (qMod4 1 (permGal i)).val + b2.val * (qMod4 2 (permGal i)).val) % 4 =
+    ((actGalB (b0, b1, b2)).1.val * (qMod4 0 i).val +
+     (actGalB (b0, b1, b2)).2.1.val * (qMod4 1 i).val +
+     (actGalB (b0, b1, b2)).2.2.val * (qMod4 2 i).val) % 4 := by
+  decide
+
+private theorem Ldiag_eq_step_alpha {R : Type} [CommRing R] (I a c : R) (b : Fin 4 × Fin 4 × Fin 4)
+    (h : P0 (applySRing (applyTbRing I b.1 b.2.1 b.2.2 (Ldiag a c))) =
+         P1 (applySRing (applyTbRing I b.1 b.2.1 b.2.2 (Ldiag a c))) ∧
+         P1 (applySRing (applyTbRing I b.1 b.2.1 b.2.2 (Ldiag a c))) =
+         P2 (applySRing (applyTbRing I b.1 b.2.1 b.2.2 (Ldiag a c)))) :
+    let b' := actAlphaB b
+    P0 (applySRing (applyTbRing I b'.1 b'.2.1 b'.2.2 (Ldiag a c))) =
+    P1 (applySRing (applyTbRing I b'.1 b'.2.1 b'.2.2 (Ldiag a c))) ∧
+    P1 (applySRing (applyTbRing I b'.1 b'.2.1 b'.2.2 (Ldiag a c))) =
+    P2 (applySRing (applyTbRing I b'.1 b'.2.1 b'.2.2 (Ldiag a c))) := by
+  intro b'
+  have hTb : applyTbRing I b'.1 b'.2.1 b'.2.2 (Ldiag a c) =
+             fun i => applyTbRing I b.1 b.2.1 b.2.2 (Ldiag a c) (permAlpha i) := by
+    funext i
+    unfold applyTbRing
+    have hL : Ldiag a c (permAlpha i) = Ldiag a c i := by match i with | 0|1|2|3|4|5|6|7 => rfl
+    have hq := q_actAlphaB b.1 b.2.1 b.2.2 i
+    have hqFin : (⟨((actAlphaB (b.1, b.2.1, b.2.2)).1.val * (qMod4 0 i).val +
+                   (actAlphaB (b.1, b.2.1, b.2.2)).2.1.val * (qMod4 1 i).val +
+                   (actAlphaB (b.1, b.2.1, b.2.2)).2.2.val * (qMod4 2 i).val) % 4,
+                  Nat.mod_lt _ (by decide)⟩ : Fin 4) =
+                 ⟨(b.1.val * (qMod4 0 (permAlpha i)).val +
+                   b.2.1.val * (qMod4 1 (permAlpha i)).val +
+                   b.2.2.val * (qMod4 2 (permAlpha i)).val) % 4,
+                  Nat.mod_lt _ (by decide)⟩ := Fin.ext hq.symm
+    rw [hL, hqFin]
+  have hS : applySRing (applyTbRing I b'.1 b'.2.1 b'.2.2 (Ldiag a c)) =
+            fun i => applySRing (applyTbRing I b.1 b.2.1 b.2.2 (Ldiag a c)) (iterPerm permAlpha 6 i) := by
+    funext i
+    rw [hTb, (S_conjugation_relations _).2.1 i]
+    have hinv : permAlphaInv i = iterPerm permAlpha 6 i := iterPermAlphaInv_eq_alpha ⟨1, by decide⟩ i
+    rw [hinv]
+  have ⟨h0, h1, h2⟩ := P012_iterPermAlpha 6 (applySRing (applyTbRing I b.1 b.2.1 b.2.2 (Ldiag a c)))
+  rw [hS, h0, h1, h2]
+  exact h
+
+private theorem Ldiag_eq_step_gal {R : Type} [CommRing R] (I a c : R) (b : Fin 4 × Fin 4 × Fin 4)
+    (h : P0 (applySRing (applyTbRing I b.1 b.2.1 b.2.2 (Ldiag a c))) =
+         P1 (applySRing (applyTbRing I b.1 b.2.1 b.2.2 (Ldiag a c))) ∧
+         P1 (applySRing (applyTbRing I b.1 b.2.1 b.2.2 (Ldiag a c))) =
+         P2 (applySRing (applyTbRing I b.1 b.2.1 b.2.2 (Ldiag a c)))) :
+    let b' := actGalB b
+    P0 (applySRing (applyTbRing I b'.1 b'.2.1 b'.2.2 (Ldiag a c))) =
+    P1 (applySRing (applyTbRing I b'.1 b'.2.1 b'.2.2 (Ldiag a c))) ∧
+    P1 (applySRing (applyTbRing I b'.1 b'.2.1 b'.2.2 (Ldiag a c))) =
+    P2 (applySRing (applyTbRing I b'.1 b'.2.1 b'.2.2 (Ldiag a c))) := by
+  intro b'
+  have hTb : applyTbRing I b'.1 b'.2.1 b'.2.2 (Ldiag a c) =
+             fun i => applyTbRing I b.1 b.2.1 b.2.2 (Ldiag a c) (permGal i) := by
+    funext i
+    unfold applyTbRing
+    have hL : Ldiag a c (permGal i) = Ldiag a c i := by match i with | 0|1|2|3|4|5|6|7 => rfl
+    have hq := q_actGalB b.1 b.2.1 b.2.2 i
+    have hqFin : (⟨((actGalB (b.1, b.2.1, b.2.2)).1.val * (qMod4 0 i).val +
+                   (actGalB (b.1, b.2.1, b.2.2)).2.1.val * (qMod4 1 i).val +
+                   (actGalB (b.1, b.2.1, b.2.2)).2.2.val * (qMod4 2 i).val) % 4,
+                  Nat.mod_lt _ (by decide)⟩ : Fin 4) =
+                 ⟨(b.1.val * (qMod4 0 (permGal i)).val +
+                   b.2.1.val * (qMod4 1 (permGal i)).val +
+                   b.2.2.val * (qMod4 2 (permGal i)).val) % 4,
+                  Nat.mod_lt _ (by decide)⟩ := Fin.ext hq.symm
+    rw [hL, hqFin]
+  have hS : applySRing (applyTbRing I b'.1 b'.2.1 b'.2.2 (Ldiag a c)) =
+            fun i => applySRing (applyTbRing I b.1 b.2.1 b.2.2 (Ldiag a c)) (permGal i) := by
+    funext i
+    rw [hTb, (S_conjugation_relations _).1 i]
+  rw [hS]
+  exact P012_eq_permGal _ h.1 h.2
+
+private theorem Ldiag_eq_iter_alpha {R : Type} [CommRing R] (I a c : R) (r : Nat) (b : Fin 4 × Fin 4 × Fin 4)
+    (h : P0 (applySRing (applyTbRing I b.1 b.2.1 b.2.2 (Ldiag a c))) =
+         P1 (applySRing (applyTbRing I b.1 b.2.1 b.2.2 (Ldiag a c))) ∧
+         P1 (applySRing (applyTbRing I b.1 b.2.1 b.2.2 (Ldiag a c))) =
+         P2 (applySRing (applyTbRing I b.1 b.2.1 b.2.2 (Ldiag a c)))) :
+    let b' := iterAct actAlphaB r b
+    P0 (applySRing (applyTbRing I b'.1 b'.2.1 b'.2.2 (Ldiag a c))) =
+    P1 (applySRing (applyTbRing I b'.1 b'.2.1 b'.2.2 (Ldiag a c))) ∧
+    P1 (applySRing (applyTbRing I b'.1 b'.2.1 b'.2.2 (Ldiag a c))) =
+    P2 (applySRing (applyTbRing I b'.1 b'.2.1 b'.2.2 (Ldiag a c))) := by
+  induction r with
+  | zero => exact h
+  | succ k ih => exact Ldiag_eq_step_alpha I a c (iterAct actAlphaB k b) ih
+
+private theorem Ldiag_eq_iter_gal {R : Type} [CommRing R] (I a c : R) (s : Nat) (b : Fin 4 × Fin 4 × Fin 4)
+    (h : P0 (applySRing (applyTbRing I b.1 b.2.1 b.2.2 (Ldiag a c))) =
+         P1 (applySRing (applyTbRing I b.1 b.2.1 b.2.2 (Ldiag a c))) ∧
+         P1 (applySRing (applyTbRing I b.1 b.2.1 b.2.2 (Ldiag a c))) =
+         P2 (applySRing (applyTbRing I b.1 b.2.1 b.2.2 (Ldiag a c)))) :
+    let b' := iterAct actGalB s b
+    P0 (applySRing (applyTbRing I b'.1 b'.2.1 b'.2.2 (Ldiag a c))) =
+    P1 (applySRing (applyTbRing I b'.1 b'.2.1 b'.2.2 (Ldiag a c))) ∧
+    P1 (applySRing (applyTbRing I b'.1 b'.2.1 b'.2.2 (Ldiag a c))) =
+    P2 (applySRing (applyTbRing I b'.1 b'.2.1 b'.2.2 (Ldiag a c))) := by
+  induction s with
+  | zero => exact h
+  | succ k ih => exact Ldiag_eq_step_gal I a c (iterAct actGalB k b) ih
+
+def orbitRep : Fin 6 → Fin 4 × Fin 4 × Fin 4
+  | 0 => (0, 0, 0) | 1 => (1, 0, 0) | 2 => (2, 0, 0)
+  | 3 => (3, 0, 0) | 4 => (0, 1, 0) | 5 => (1, 1, 0)
+
+def orbitWitness (b0 b1 b2 : Fin 4) : Fin 6 × Fin 7 × Fin 3 :=
+  match b0.val, b1.val, b2.val with
+  | 0, 0, 0 => (0, 0, 0) | 0, 0, 1 => (1, 1, 0) | 0, 0, 2 => (2, 1, 0) | 0, 0, 3 => (3, 1, 0)
+  | 0, 1, 0 => (4, 0, 0) | 0, 1, 1 => (5, 5, 1) | 0, 1, 2 => (5, 6, 1) | 0, 1, 3 => (3, 3, 0)
+  | 0, 2, 0 => (2, 4, 0) | 0, 2, 1 => (4, 4, 0) | 0, 2, 2 => (2, 3, 0) | 0, 2, 3 => (5, 5, 2)
+  | 0, 3, 0 => (5, 1, 2) | 0, 3, 1 => (1, 3, 0) | 0, 3, 2 => (4, 2, 2) | 0, 3, 3 => (4, 1, 2)
+  | 1, 0, 0 => (1, 0, 0) | 1, 0, 1 => (4, 4, 1) | 1, 0, 2 => (5, 2, 1) | 1, 0, 3 => (4, 3, 2)
+  | 1, 1, 0 => (5, 0, 0) | 1, 1, 1 => (3, 2, 0) | 1, 1, 2 => (4, 4, 2) | 1, 1, 3 => (5, 3, 0)
+  | 1, 2, 0 => (5, 1, 0) | 1, 2, 1 => (1, 5, 0) | 1, 2, 2 => (4, 3, 0) | 1, 2, 3 => (4, 1, 0)
+  | 1, 3, 0 => (5, 3, 2) | 1, 3, 1 => (4, 5, 0) | 1, 3, 2 => (1, 6, 0) | 1, 3, 3 => (4, 0, 2)
+  | 2, 0, 0 => (2, 0, 0) | 2, 0, 1 => (4, 0, 1) | 2, 0, 2 => (2, 5, 0) | 2, 0, 3 => (5, 2, 0)
+  | 2, 1, 0 => (1, 4, 0) | 2, 1, 1 => (4, 6, 0) | 2, 1, 2 => (5, 5, 0) | 2, 1, 3 => (4, 2, 1)
+  | 2, 2, 0 => (2, 6, 0) | 2, 2, 1 => (4, 6, 2) | 2, 2, 2 => (2, 2, 0) | 2, 2, 3 => (5, 3, 1)
+  | 2, 3, 0 => (3, 4, 0) | 2, 3, 1 => (5, 4, 0) | 2, 3, 2 => (4, 3, 1) | 2, 3, 3 => (5, 0, 2)
+  | 3, 0, 0 => (3, 0, 0) | 3, 0, 1 => (5, 0, 1) | 3, 0, 2 => (4, 5, 2) | 3, 0, 3 => (5, 6, 0)
+  | 3, 1, 0 => (4, 2, 0) | 3, 1, 1 => (5, 4, 1) | 3, 1, 2 => (3, 6, 0) | 3, 1, 3 => (5, 6, 2)
+  | 3, 2, 0 => (4, 6, 1) | 3, 2, 1 => (5, 2, 2) | 3, 2, 2 => (5, 4, 2) | 3, 2, 3 => (3, 5, 0)
+  | 3, 3, 0 => (4, 5, 1) | 3, 3, 1 => (4, 1, 1) | 3, 3, 2 => (5, 1, 1) | 3, 3, 3 => (1, 2, 0)
+  | _, _, _ => (0, 0, 0)
+
+private theorem orbitWitness_correct :
+    ∀ b0 b1 b2 : Fin 4,
+      let w := orbitWitness b0 b1 b2
+      iterAct actAlphaB w.2.1.val (iterAct actGalB w.2.2.val (orbitRep w.1)) = (b0, b1, b2) := by
+  decide
+
+private theorem applyTbRing_T1 {R : Type} [CommRing R] (I : R) (k : Fin 4) (u : Fin 8 → R) :
+    applyTbRing I k 0 0 u = applyT1PowRing I k u := by
+  funext a; unfold applyTbRing applyT1PowRing; simp
+
+/-- Theorem 5c (Complete Symbolic Proof over EVERY CommRing R with I^2 = -1):
+    For ALL 64 elements b = (b0, b1, b2) in (Z/4Z)^3 and ALL a, c in R,
+    L_diag(a, c) = [a, c, ..., c] satisfies F_1(S T_b L_diag) = F_2(S T_b L_diag) = 0 identically,
+    certifying L_diag subset V(I_10(H_7)) across the entire 72-dimensional defining ideal! -/
+theorem Ldiag_in_V_I10_all64 {R : Type} [CommRing R] (I a c : R) (hI : I * I = -1)
+    (b0 b1 b2 : Fin 4) :
+    P0 (applySRing (applyTbRing I b0 b1 b2 (Ldiag a c))) =
+      P1 (applySRing (applyTbRing I b0 b1 b2 (Ldiag a c))) ∧
+    P1 (applySRing (applyTbRing I b0 b1 b2 (Ldiag a c))) =
+      P2 (applySRing (applyTbRing I b0 b1 b2 (Ldiag a c))) := by
+  have heq := orbitWitness_correct b0 b1 b2
+  dsimp only at heq
+  let w := orbitWitness b0 b1 b2
+  have hrep : P0 (applySRing (applyTbRing I (orbitRep w.1).1 (orbitRep w.1).2.1 (orbitRep w.1).2.2 (Ldiag a c))) =
+              P1 (applySRing (applyTbRing I (orbitRep w.1).1 (orbitRep w.1).2.1 (orbitRep w.1).2.2 (Ldiag a c))) ∧
+              P1 (applySRing (applyTbRing I (orbitRep w.1).1 (orbitRep w.1).2.1 (orbitRep w.1).2.2 (Ldiag a c))) =
+              P2 (applySRing (applyTbRing I (orbitRep w.1).1 (orbitRep w.1).2.1 (orbitRep w.1).2.2 (Ldiag a c))) := by
+    generalize w.1 = k
+    match k with
+    | 0 => simp only [orbitRep]; rw [applyTbRing_T1]; exact Ldiag_T1_orbits_symbolic I a c 0
+    | 1 => simp only [orbitRep]; rw [applyTbRing_T1]; exact Ldiag_T1_orbits_symbolic I a c 1
+    | 2 => simp only [orbitRep]; rw [applyTbRing_T1]; exact Ldiag_T1_orbits_symbolic I a c 2
+    | 3 => simp only [orbitRep]; rw [applyTbRing_T1]; exact Ldiag_T1_orbits_symbolic I a c 3
+    | 4 => simp only [orbitRep]; exact Ldiag_rep010_symbolic I a c hI
+    | 5 => simp only [orbitRep]; exact Ldiag_rep110_symbolic I a c hI
+  have hstep := Ldiag_eq_iter_alpha I a c w.2.1.val _ (Ldiag_eq_iter_gal I a c w.2.2.val (orbitRep w.1) hrep)
+  simpa [w, heq] using hstep
+
 #print axioms quad_weights_36_distinct
 #print axioms S_conjugation_relations
 #print axioms seven_piGal_3planes_in_V_F1234
 #print axioms piGal_not_in_V_I10_witness
 #print axioms Ldiag_in_V_F1234
 #print axioms Ldiag_T1_orbits_symbolic
+#print axioms Ldiag_in_V_I10_all64
 
 end H7SchemeIdeal

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark light">
   <title>HumbertSign &amp; Higher-Dimensional RM Isogenies — Post-Quantum Cryptography 2027</title>
-  <meta name="description" content="100% post-quantum comparison for HumbertSign-2D v3/v4 (306 B P208_C3 / 371 B P251_C5; 319 B / 384 B with provable Q_s=2^64 ZK), live Rust-WASM PQ Wallet, Genus-3 Humbert7Sign-2D, and NIST 2026 signature schemes, with 269 audited Lean 4.36 theorems.">
+  <meta name="description" content="100% post-quantum comparison for HumbertSign-2D v3/v4 (306 B P208_C3 / 371 B P251_C5; 319 B / 384 B with provable Q_s=2^64 ZK), live Rust-WASM PQ Wallet, Genus-3 Humbert7Sign-2D, and NIST 2026 signature schemes, with 270 audited Lean 4.36 theorems.">
   <style>
     :root {
       color-scheme: dark;
@@ -930,7 +930,7 @@
               (<code>2,953 B</code>), and hash-based <strong>SLH-DSA-128s</strong> (<code>7,888 B</code>) needs three.
               <strong>HumbertSign-2D v3/v4</strong> are open-source, post-Wesolowski genus-2 isogeny signatures on the Humbert surface
               &#x210B;<sub>5</sub> (<code>306 B</code> at <code>P208_C3</code>, <code>371 B</code> at <code>P251_C5</code>; <code>319 / 384 B</code> with provable <em>Q<sub>s</sub></em>=2<sup>64</sup> R&eacute;nyi HVZK)
-              accompanied by a <a href="../wallet/" style="color: var(--ok); font-weight: 600;">live zero-dep Rust-WASM PQ Wallet</a> and <strong>269 audited standalone Lean&nbsp;4.36 theorems</strong> (22 files, 16,003 lines, zero Mathlib; 177 Tier&nbsp;A).
+              accompanied by a <a href="../wallet/" style="color: var(--ok); font-weight: 600;">live zero-dep Rust-WASM PQ Wallet</a> and <strong>270 audited standalone Lean&nbsp;4.36 theorems</strong> (22 files, 16,306 lines, zero Mathlib; 178 Tier&nbsp;A).
             </p>
 
             <div class="stat-grid">
@@ -939,25 +939,24 @@
                 <div class="stat-lbl">Post-Wesolowski v3 pk+sig (319 / 384 B v4 ZK)</div>
               </div>
               <div class="stat-card">
-                <div class="stat-val">10.7 / 13.8 ms</div>
-                <div class="stat-lbl">v3 Rust Verify Warm (0 unsafe · 1.49 ms HD)</div>
+                <div class="stat-val">13.5 / 17.5 ms</div>
+                <div class="stat-lbl">v3 Rust Cold Verify (10.7 / 13.8 ms cached-pk Warm · 0 unsafe)</div>
               </div>
               <div class="stat-card">
                 <div class="stat-val">757 KB WASM</div>
                 <div class="stat-lbl"><a href="../wallet/" style="color: inherit; text-decoration: underline;">Live Browser PQ Wallet</a> (214 KB gzip · 0 deps)</div>
               </div>
               <div class="stat-card">
-                <div class="stat-val">269 thms</div>
-                <div class="stat-lbl">Audited Lean 4.36 (22 files, 177 Tier A, 0 sorry)</div>
+                <div class="stat-val">270 thms</div>
+                <div class="stat-lbl">Audited Lean 4.36 (22 files, 178 Tier A, 0 sorry)</div>
               </div>
             </div>
 
             <div class="honesty-strip">
-              <strong>Intellectual Honesty &amp; Post-Wesolowski (ePrint 2026/1486) Resolution:</strong> Our Track&nbsp;R+Y analysis proves unconditionally and effectively that generalized Wesolowski scales as <em>p</em><sup><em>g</em>/3+o(1)</sup> classically (<em>p</em><sup>2<em>g</em>/9+o(1)</sup> quantumly under QRAM) on split &#x210B;<sub>5</sub> and &#x210B;<sub>7</sub>.
-              Consequently, our historical <code>207 B</code> <code>P136_C115</code> prototype drops to <code>2<sup>90.7+o(1)</sup></code> classically and is <strong>retired</strong>.
-              Post-Wesolowski <strong>HumbertSign-2D v3</strong> targets <code>P208_C3</code> (<code>306 B</code> / <code>319 B</code> ZK &lt; <code>SQIsign-384</code> <code>~320 B</code>; Cl-Wes <code>2<sup>138.4+o(1)</sup></code>) and <code>P251_C5</code> (<code>371 B</code> / <code>384 B</code> ZK; Cl-Wes <code>2<sup>166.9+o(1)</sup></code>, passing all 4 concrete NIST&nbsp;L1 quantum models in Track&nbsp;Z4).
-              See <a href="../paper/Post_Wesolowski_HigherDim_RM_Paper.pdf">Paper&nbsp;2 (31 pp)</a>, <a href="https://github.com/ANODs/humbert254/blob/main/SECURITY_ANALYSIS.md" target="_blank" rel="noopener"><code>SECURITY_ANALYSIS.md</code></a> &amp; <a href="https://github.com/ANODs/humbert254/blob/main/LEAN_VERIFICATION_GUIDE.md" target="_blank" rel="noopener"><code>LEAN_VERIFICATION_GUIDE.md</code></a>.
-              Strong-Nesting hybrid <strong>ML-DSA-44 + HumbertSign</strong> reduces unforgeability to FIPS&nbsp;204 ML-DSA-44.
+              <strong>Intellectual Honesty &amp; Post-Wesolowski (ePrint 2026/1486) Resolution:</strong> Today's real standardized/R2 isogeny baseline is <strong>NIST SQIsign R2</strong> (<code>213 B = 65 + 148 B</code> at 251b <em>p</em>; Wesolowski's abstract notes that concrete parameter impact of <em>p</em><sup>1/3+o(1)</sup> remains to be determined given the <em>p</em><sup>o(1)</sup> factor and large memory).
+              Our Track&nbsp;R+Y analysis generalizes Wesolowski to <em>p</em><sup><em>g</em>/3+o(1)</sup> classically (<em>p</em><sup>2<em>g</em>/9+o(1)</sup> quantumly under QRAM) as the <strong>best known attack</strong> on split &#x210B;<sub>5</sub>/&#x210B;<sub>7</sub> (not a proven hardness lower bound).
+              Accordingly, our historical <code>207 B</code> <code>P136_C115</code> prototype (best known Cl-Wes <code>2<sup>90.6</sup></code>) is <strong>retired</strong>; <strong>HumbertSign-2D v3</strong> targets <code>P208_C3</code> (<code>306 B</code> / <code>319 B</code> ZK, vs. extrapolated <code>SQIsign-384 ~320 B</code>; best known Cl-Wes <code>~2<sup>138.4</sup></code>, Zero-QRAM Grover <code>2<sup>102.1</sup></code>, asymptotic QRAM Q-TW <code>~2<sup>92.3</sup></code>) and <code>P251_C5</code> (<code>371 B</code> / <code>384 B</code> ZK; Cl-Wes <code>~2<sup>166.9</sup></code>, Grover <code>2<sup>123.5</sup></code>, QRAM Q-TW <code>~2<sup>111.3</sup></code>).
+              See <a href="../paper/Post_Wesolowski_HigherDim_RM_Paper.pdf">Paper&nbsp;2</a>, <a href="https://github.com/ANODs/humbert254/blob/main/SECURITY_ANALYSIS.md" target="_blank" rel="noopener"><code>SECURITY_ANALYSIS.md</code></a> &amp; <a href="https://github.com/ANODs/humbert254/blob/main/LEAN_VERIFICATION_GUIDE.md" target="_blank" rel="noopener"><code>LEAN_VERIFICATION_GUIDE.md</code></a>.
             </div>
           </div>
 
@@ -976,7 +975,7 @@
                 SQIsign R2 <span class="tab-tag">213 B</span>
               </button>
               <button type="button" class="tab-btn" role="tab" id="tab-mayo" aria-selected="false" data-scheme="mayo">
-                MAYO-1 <span class="tab-tag">1,489 B</span>
+                MAYO-1 <span class="tab-tag">1,874 B</span>
               </button>
               <button type="button" class="tab-btn" role="tab" id="tab-falcon" aria-selected="false" data-scheme="falcon">
                 FN-DSA-512 <span class="tab-tag">1,563 B</span>
@@ -1195,10 +1194,10 @@
                 <td class="num">104 / 128</td>
                 <td class="num">202 / 243</td>
                 <td class="num"><strong>306 / 371</strong></td>
-                <td class="num"><strong>10.7 / 13.8 ms</strong></td>
+                <td class="num"><strong>13.5 / 17.5 ms</strong>*</td>
                 <td class="num">102 / 134 ms (4T)</td>
-                <td class="mono">269 thms</td>
-                <td><span class="badge badge-ok">Post-Wesolowski E2E + Live WASM</span></td>
+                <td class="mono">270 thms</td>
+                <td><span class="badge badge-ok">Cold Verify* · Best-Known Cl-Wes 2<sup>138</sup>/2<sup>167</sup></span></td>
               </tr>
               <tr class="row-ours">
                 <th>HumbertSign-2D v4 (ZK-NIST-64)</th>
@@ -1219,7 +1218,7 @@
                 <td class="num">207</td>
                 <td class="num">4.36 ms*</td>
                 <td class="num">221&ndash;624 ms*</td>
-                <td class="mono">269 thms</td>
+                <td class="mono">270 thms</td>
                 <td><span class="badge badge-warn">Retired (Cl-Wes 2<sup>90.7</sup> &lt; 2<sup>128</sup>)</span></td>
               </tr>
               <tr class="row-leader" data-row="sqisign">
@@ -1246,14 +1245,14 @@
               </tr>
               <tr data-row="mayo">
                 <th>NIST R2 MAYO-1</th>
-                <td>Multivariate MQ (Whipping)</td>
-                <td class="num">1,168</td>
-                <td class="num">321</td>
-                <td class="num"><strong>1,489</strong></td>
+                <td>Multivariate MQ (NIST R2 / OQS)</td>
+                <td class="num">1,420</td>
+                <td class="num">454</td>
+                <td class="num"><strong>1,874</strong></td>
                 <td class="num"><strong>~0.10 ms</strong></td>
                 <td class="num">~0.2 ms</td>
                 <td>&mdash;</td>
-                <td><span class="badge badge-warn">Fast Non-Lattice (Fits 1 QR)</span></td>
+                <td><span class="badge badge-warn">Fast Non-Lattice (R2; R1 was 1,489 B)</span></td>
               </tr>
               <tr data-row="falcon">
                 <th>NIST FN-DSA-512 (Falcon)</th>
@@ -1314,17 +1313,17 @@
           </table>
         </div>
         <p style="font-size: 12.5px; color: var(--text-3); margin: 8px 0 0 0;">
-          <sup>*</sup> <strong>HumbertSign-2D v3</strong> (Track&nbsp;T+X, pure safe Rust <code>#![forbid(unsafe_code)]</code>, Apple M4&nbsp;Pro): <code>P208_C3</code> (<code>306 B</code>) = <code>10.73 ms</code> Warm Verify (<code>13.49 ms</code> Cold), <code>101.7 ms</code> 4T / <code>127.6 ms</code> 1T Online Sign, <code>1.49 ms</code> watch-only HD; <code>P251_C5</code> (<code>371 B</code>) = <code>13.78 ms</code> Warm Verify (<code>17.46 ms</code> Cold), <code>134.3 ms</code> 4T / <code>196.1 ms</code> 1T Online Sign, <code>1.73 ms</code> HD. Historical <code>P136_C115</code> v2 (<code>207 B</code>, <code>4.36 ms</code>) is retired following Track&nbsp;R+Y's <em>p</em><sup>2/3+o(1)</sup> proof.
+          <sup>*</sup> <strong>HumbertSign-2D v3</strong> (Track&nbsp;T+X, pure safe Rust <code>#![forbid(unsafe_code)]</code>, Apple M4&nbsp;Pro): <code>P208_C3</code> (<code>306 B</code>) = <code>13.49 ms</code> Cold Verify (<code>10.73 ms</code> public cached-<code>pk</code> Warm), <code>101.7 ms</code> 4T / <code>127.6 ms</code> 1T Online Sign, <code>1.49 ms</code> watch-only HD; <code>P251_C5</code> (<code>371 B</code>) = <code>17.46 ms</code> Cold Verify (<code>13.78 ms</code> Warm), <code>134.3 ms</code> 4T / <code>196.1 ms</code> 1T Online Sign, <code>1.73 ms</code> HD. Quantum best-known attacks: Zero-QRAM Grover <code>2<sup>102.1</sup> / 2<sup>123.5</sup></code>, asymptotic QRAM Q-Tani&ndash;Wesolowski <code>~2<sup>92.3</sup> / ~2<sup>111.3</sup></code>. Historical <code>P136_C115</code> v2 (<code>207 B</code>, <code>4.36 ms</code>) is retired (best-known Cl-Wes <code>2<sup>90.6</sup></code>).
         </p>
 
         <div class="three-col">
           <div class="card">
             <div class="eyebrow">Differentiator 1</div>
-            <h3>269 Audited Lean 4.36 Theorems</h3>
+            <h3>270 Audited Lean 4.36 Theorems</h3>
             <p>
-              22 standalone files (16,003 lines, <strong>zero Mathlib</strong>, <code>0 sorry</code>, <code>0 native_decide</code>, 1-to-1 <code>#print axioms</code>),
+              22 standalone files (16,306 lines, <strong>zero Mathlib</strong>, <code>0 sorry</code>, <code>0 native_decide</code>, 1-to-1 <code>#print axioms</code>),
               honestly stratified in <a href="https://github.com/ANODs/humbert254/blob/main/LEAN_VERIFICATION_GUIDE.md" target="_blank" rel="noopener"><code>LEAN_VERIFICATION_GUIDE.md</code></a>
-              into <strong>177 Tier&nbsp;A</strong> algebraic/geometric/distribution/ZK theorems, 79 Tier&nbsp;B protocol checks, and 13 Tier&nbsp;C sanity checks.
+              into <strong>178 Tier&nbsp;A</strong> algebraic/geometric/distribution/ZK theorems, 79 Tier&nbsp;B protocol checks, and 13 Tier&nbsp;C sanity checks.
             </p>
           </div>
           <div class="card">
@@ -1350,7 +1349,7 @@
           <div class="card ok-card">
             <h3>What Is Directly Verified Today</h3>
             <ul>
-              <li><strong>Post-Wesolowski Safe Rust &amp; Browser WASM:</strong> <code>HumbertSign-2D v3</code> (<code>P208_C3</code> <code>306 B</code> &amp; <code>P251_C5</code> <code>371 B</code>, <code>0 unsafe</code>, <code>10.7 / 13.8 ms</code> Verify Warm, <code>1.49 / 1.73 ms</code> HD, <code>100%</code> forgery rejection) running natively and live in browser WASM (<code>wallet/</code>).</li>
+              <li><strong>Post-Wesolowski Safe Rust &amp; Browser WASM:</strong> <code>HumbertSign-2D v3</code> (<code>P208_C3</code> <code>306 B</code> &amp; <code>P251_C5</code> <code>371 B</code>, <code>0 unsafe</code>, <code>13.5 / 17.5 ms</code> Cold Verify, <code>10.7 / 13.8 ms</code> cached-<code>pk</code> Warm, <code>1.49 / 1.73 ms</code> HD, <code>100%</code> forgery rejection) running natively and live in browser WASM (<code>wallet/</code>).</li>
               <li><strong>Formal ZK &amp; Constant-Time Kernels:</strong> Track&nbsp;Z1 eliminates LLL's <code>&minus;11&sigma;</code> leak across 4,000 real ideals (<code>|t| &le; 0.52</code>, KS <code>p = 0.888</code>); Track&nbsp;Z2 passes <code>9/9</code> <code>dudect</code> checks (<code>|t<sub>crop95</sub>| &lt; 4.5</code>) with Gaussian <code>divstep</code> Cornacchia (<code>30.1 &mu;s</code>, <code>1.88&times;</code> faster than VT).</li>
               <li><strong>Single-Command Reproduction:</strong> <code>./verify_all.sh --fast</code> verifies all Rust crates, 22 Lean&nbsp;4.36 files, Genus-3 math, concrete quantum cost model, and 7 PDFs cleanly.</li>
             </ul>
@@ -1373,7 +1372,7 @@
         <div class="eyebrow">Open Preprint Series &amp; Reproducible Artifact</div>
         <h2>Flagship Preprints, Historical Series &amp; 2-Page Technical Brief</h2>
         <p class="lead">
-          Both flagship preprints (ANTS Genus-3 &amp; Post-Wesolowski Higher-Dim RM), the 5 historical manuscripts, the 2-page technical brief, all 22 standalone Lean&nbsp;4.36 files (269 audited public theorems, 16,003 lines), and all zero-dependency Rust &amp; WASM crates
+          Both flagship preprints (ANTS Genus-3 &amp; Post-Wesolowski Higher-Dim RM), the 5 historical manuscripts, the 2-page technical brief, all 22 standalone Lean&nbsp;4.36 files (270 audited public theorems, 16,306 lines), and all zero-dependency Rust &amp; WASM crates
           are packaged for independent inspection.
         </p>
 
@@ -1382,7 +1381,7 @@
             <div class="paper-num">F2</div>
             <div>
               <div style="font-weight: 600;">Higher-Dimensional Frobenius-Lattice Scaling, Effective Lower Bounds (<em>P<sub>g</sub></em> &ge; <em>p</em><sup>&minus;o(1)</sup>) &amp; Post-Wesolowski RM Signatures (Tracks R+T+U+X+Y)</div>
-              <div class="mono" style="font-size: 12px; color: var(--text-3);">Post_Wesolowski_HigherDim_RM_Paper.pdf · 31 pages · 0 LaTeX warnings · 31 Tier-A Lean thms · Stark mult-g &amp; 56D Voronoi</div>
+              <div class="mono" style="font-size: 12px; color: var(--text-3);">Post_Wesolowski_HigherDim_RM_Paper.pdf · 33 pages · 0 LaTeX warnings · 31 Tier-A Lean thms · Stark mult-g, 56D Voronoi &amp; Bruhat&ndash;Tits sat.</div>
             </div>
             <a class="btn-sm" href="../paper/Post_Wesolowski_HigherDim_RM_Paper.pdf">Open PDF</a>
           </div>
@@ -1391,7 +1390,7 @@
             <div class="paper-num">F1</div>
             <div>
               <div style="font-weight: 600;">Explicit Cubic RM on Genus-3 Smooth Plane Quartics, Degree-10 &#x210B;<sub>7</sub> Equations &amp; &#x1D4AA;<sub>7</sub><sup>+</sup>-Isogeny Walks (Track S, ANTS style)</div>
-              <div class="mono" style="font-size: 12px; color: var(--text-3);">Genus3_H7_ANTS_Standalone.pdf · 18 pages · zero hype · LCI rank-4 &amp; I<sub>10</sub> &cong; S<sup>2</sup>(C<sup>8</sup>)&otimes;V<sub>2</sub></div>
+              <div class="mono" style="font-size: 12px; color: var(--text-3);">Genus3_H7_ANTS_Standalone.pdf · 22 pages · zero hype · deterministic S<sup>2</sup>(Q(i)<sup>8</sup>)&otimes;V<sub>2</sub> (10 &equiv; 2 mod 8) &amp; 64/64 Lean L<sub>diag</sub></div>
             </div>
             <a class="btn-sm" href="../paper/Genus3_H7_ANTS_Standalone.pdf">Open PDF</a>
           </div>
@@ -1951,17 +1950,17 @@
       },
       mayo: {
         name: "NIST R2 MAYO-1 (Fast Multivariate MQ)",
-        pk: 1168,
-        sig: 321,
-        total: 1489,
+        pk: 1420,
+        sig: 454,
+        total: 1874,
         verify: "~0.10 ms (fast MQ)",
         fits: true,
         rawOnly: true,
         badgeClass: "badge-warn",
-        badgeText: "FITS RAW ONLY · 50.4% OF MAX QR · 7.2× LARGER THAN HUMBERTSIGN",
-        desc: "Leading compact multivariate (MQ) NIST Round 2 candidate. Very fast (~0.1 ms), fits in 1 dense V28-L binary QR (1,489 B raw), though ASCII hex (2,978 ch) overflows V40-L.",
+        badgeText: "FITS RAW ONLY · 63.5% OF MAX QR · 6.1× LARGER THAN P208 v3",
+        desc: "Leading compact multivariate (MQ) NIST Round 2 candidate (1,420 B pk + 454 B sig = 1,874 B; R1 was 1,489 B). Very fast (~0.1 ms), fits in 1 dense binary QR (1,874 B raw), though ASCII hex (3,748 ch) overflows V40-L.",
         hexPayload: "",
-        rawBytes: makeDetBytes(0x4d41594f, 1489)
+        rawBytes: makeDetBytes(0x4d41594f, 1874)
       },
       falcon: {
         name: "NIST FN-DSA-512 / Falcon (Compact Lattice)",
@@ -2349,24 +2348,24 @@
     // 6. INTERACTIVE 2026 PQC PARETO FRONTIER CHART (Wire Size vs Verify Speed)
     // =========================================================================
     const PARETO_SCHEMES = [
-      { id: "hs2dv3_208", name: "HumbertSign-2D v3 (P208)", family: "H_5 Post-Wesolowski (Ours)", bytes: 306, verMs: 10.73, signStr: "102–138 ms (4T Rust)", color: "#10b981", r: 8.5, dx: 12, dy: -16, anchor: "start",
-        superpower: "Post-Wesolowski E2E safe Rust + live WASM (306 B < SQIsign-384 ~320 B; 319 B w/ v4 ZK; 1.49 ms watch-only HD; 269 Lean thms)",
-        tradeoff: "Needs external cryptanalysis and full-pipeline Z1+Z2 integration before standalone production." },
-      { id: "hs2dv3_251", name: "HumbertSign-2D v3 (P251)", family: "H_5 Full NIST-L1 (Ours)", bytes: 371, verMs: 13.78, signStr: "134–184 ms (4T Rust)", color: "#34d399", r: 7.5, dx: 12, dy: 14, anchor: "start",
-        superpower: "Exact SQIsign-I 251b prime (371 B / 384 B w/ v4 ZK); passes all 4 concrete NIST L1 quantum models in Track Z4 (2^136 Free-QRAM ops)",
-        tradeoff: "10.1× smaller than ML-DSA-44; slower signing than lattices (134 ms 4T online)." },
-      { id: "hs2dv2", name: "HumbertSign-2D v2 (P136 Ret.)", family: "H_5 Historical Bench", bytes: 207, verMs: 4.36, signStr: "221–624 ms (Rust)", color: "#64748b", r: 5.5, dx: 12, dy: -16, anchor: "start",
-        superpower: "Historical 136b pure safe Rust benchmark (207 B, 4.36 ms Verify)",
-        tradeoff: "RETIRED after Track R+Y proved p^{2/3+o(1)} = 2^{90.7} classical attack; superseded by v3/v4 above." },
-      { id: "sqisign", name: "SQIsign R2 (pre-Wes.)", family: "g=1 Isogeny (NIST R2)", bytes: 213, verMs: 2.5, signStr: "~20–30 ms (C/asm)", color: "#3b82f6", r: 7.5, dx: 12, dy: 16, anchor: "start",
-        superpower: "NIST R2 isogeny baseline (213 B at 251b; post-Wesolowski SQIsign-384 scales to ~320 B, ~8–15 ms Verify)",
-        tradeoff: "At 251b drops to p^{1/3} ~ 2^{84} under Wesolowski 2026/1486; NIST spec omits watch-only HD." },
+      { id: "hs2dv3_208", name: "HumbertSign-2D v3 (P208)", family: "H_5 Post-Wesolowski (Ours)", bytes: 306, verMs: 13.49, signStr: "102–138 ms (4T Rust)", color: "#10b981", r: 8.5, dx: 12, dy: -16, anchor: "start",
+        superpower: "Post-Wesolowski E2E safe Rust + live WASM (306 B, 13.5 ms Cold / 10.7 ms Warm; 319 B w/ v4 ZK; 1.49 ms HD; 270 Lean thms)",
+        tradeoff: "Best-known attacks: Cl-Wes ~2^138.4, Zero-QRAM Grover 2^102.1, asymptotic QRAM Q-TW ~2^92.3 (not a proven lower bound; needs external audit)." },
+      { id: "hs2dv3_251", name: "HumbertSign-2D v3 (P251)", family: "H_5 Full NIST-L1 (Ours)", bytes: 371, verMs: 17.46, signStr: "134–184 ms (4T Rust)", color: "#34d399", r: 7.5, dx: 12, dy: 14, anchor: "start",
+        superpower: "Exact SQIsign-I 251b prime (371 B, 17.5 ms Cold / 13.8 ms Warm; 384 B w/ v4 ZK); best-known Cl-Wes ~2^166.9, Grover 2^123.5, QRAM Q-TW ~2^111.3",
+        tradeoff: "10.1× smaller than ML-DSA-44; slower signing than lattices (134 ms 4T online); needs external cryptanalysis & full Z1+Z2 integration." },
+      { id: "hs2dv2", name: "HumbertSign-2D v2 (P136 Ret.)", family: "H_5 Historical Bench", bytes: 207, verMs: 5.73, signStr: "221–624 ms (Rust)", color: "#64748b", r: 5.5, dx: 12, dy: -16, anchor: "start",
+        superpower: "Historical 136b pure safe Rust benchmark (207 B, 5.73 ms Cold / 4.36 ms Warm Verify)",
+        tradeoff: "RETIRED after Track R+Y gave best-known p^{2/3+o(1)} = 2^{90.6} classical attack; superseded by v3/v4 above." },
+      { id: "sqisign", name: "SQIsign R2 (Real 213 B)", family: "g=1 Isogeny (NIST R2)", bytes: 213, verMs: 2.5, signStr: "~20–30 ms (C/asm)", color: "#3b82f6", r: 7.5, dx: 12, dy: 16, anchor: "start",
+        superpower: "Real NIST R2 isogeny leader (213 B = 65 + 148 B at 251b; extrapolated post-Wesolowski 384b ~320 B is not yet an official SQIsign spec)",
+        tradeoff: "Wesolowski 2026/1486 notes concrete impact on 251b parameters remains open (p^{o(1)} factor & memory); NIST spec omits watch-only HD." },
       { id: "prism", name: "PRISM", family: "g=1 Prime Isogeny", bytes: 255, verMs: 4.0, signStr: "~15–40 ms (C)", color: "#60a5fa", r: 6, dx: 12, dy: 4, anchor: "start",
         superpower: "Simpler prime-degree isogeny identification protocol (255 B total)",
-        tradeoff: "Slightly larger than SQIsign R2 / HumbertSign-2D v2; newer cryptanalysis." },
-      { id: "mayo", name: "MAYO-1", family: "Multivariate MQ (NIST R2)", bytes: 1489, verMs: 0.10, signStr: "~0.2 ms", color: "#f59e0b", r: 6.5, dx: -12, dy: -12, anchor: "end",
-        superpower: "Very fast (~0.1 ms) non-lattice NIST R2 candidate that fits in 1 raw QR (1,489 B)",
-        tradeoff: "7.2× larger wire size than HumbertSign-2D v2; ASCII hex overflows 1 QR." },
+        tradeoff: "Slightly larger than SQIsign R2; newer cryptanalysis." },
+      { id: "mayo", name: "MAYO-1 (R2)", family: "Multivariate MQ (NIST R2)", bytes: 1874, verMs: 0.10, signStr: "~0.2 ms", color: "#f59e0b", r: 6.5, dx: -12, dy: -12, anchor: "end",
+        superpower: "Very fast (~0.1 ms) non-lattice NIST R2 candidate (1,420 B pk + 454 B sig = 1,874 B; R1 was 1,489 B) that fits in 1 raw QR",
+        tradeoff: "6.1× larger wire size than P208 v3; ASCII hex (3,748 ch) overflows 1 QR." },
       { id: "falcon", name: "FN-DSA-512", family: "NTRU Lattice (NIST)", bytes: 1563, verMs: 0.04, signStr: "~0.2 ms", color: "#a855f7", r: 7, dx: 12, dy: -10, anchor: "start",
         superpower: "Smallest standardized lattice signature (1,563 B, blazing 0.04 ms Verify)",
         tradeoff: "Requires delicate IEEE-754 floating-point Gaussian sampling during signing." },

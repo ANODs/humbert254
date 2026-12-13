@@ -202,7 +202,7 @@ fn sub_wide_8_cond_rp(p0: [u64; 8], p1: [u64; 8], p: [u64; 4]) -> [u64; 8] {
         out[i] = d as u64;
         borrow = d >> 127;
     }
-    let mask = (borrow as u64).wrapping_neg();
+    let mask = core::hint::black_box((borrow as u64).wrapping_neg());
     let s4 = (out[4] as u128) + ((p[0] & mask) as u128);
     let s5 = (out[5] as u128) + ((p[1] & mask) as u128) + (s4 >> 64);
     let s6 = (out[6] as u128) + ((p[2] & mask) as u128) + (s5 >> 64);
@@ -320,9 +320,9 @@ impl<S: Fp4Spec> Fp4<S> {
         let d1 = (r[1] as u128) + (d0 >> 64);
         let d2 = (r[2] as u128) + (d1 >> 64);
         let d3 = (r[3] as u128) + (d2 >> 64);
-        let ge = d3 >= (S::P3_P1 as u128);
-        let mask = (ge as u64).wrapping_neg();
-        let d3_sub = (d3 as u64).wrapping_sub(S::P3_P1);
+        let diff = d3.wrapping_sub(S::P3_P1 as u128);
+        let mask = core::hint::black_box(((diff >> 127) as u64).wrapping_sub(1));
+        let d3_sub = diff as u64;
         Self::from_mont_limbs([
             ((d0 as u64) & mask) | (r[0] & !mask),
             ((d1 as u64) & mask) | (r[1] & !mask),
@@ -446,7 +446,7 @@ impl<S: Fp4Spec> Fp4<S> {
         let d1 = (self.limbs[1] as u128).wrapping_sub(rhs.limbs[1] as u128).wrapping_sub(d0 >> 127);
         let d2 = (self.limbs[2] as u128).wrapping_sub(rhs.limbs[2] as u128).wrapping_sub(d1 >> 127);
         let d3 = (self.limbs[3] as u128).wrapping_sub(rhs.limbs[3] as u128).wrapping_sub(d2 >> 127);
-        let mask = ((d3 >> 127) as u64).wrapping_neg();
+        let mask = core::hint::black_box(((d3 >> 127) as u64).wrapping_neg());
         // d + P = (d - 1) + P3_P1 * 2^192
         let r0 = (d0 as u64 as u128).wrapping_sub(1);
         let r1 = (d1 as u64 as u128).wrapping_sub(r0 >> 127);
@@ -464,7 +464,7 @@ impl<S: Fp4Spec> Fp4<S> {
     #[inline(always)]
     pub fn neg(self) -> Self {
         let nz = self.limbs[0] | self.limbs[1] | self.limbs[2] | self.limbs[3];
-        let mask = ((nz != 0) as u64).wrapping_neg();
+        let mask = core::hint::black_box(((nz | nz.wrapping_neg()) >> 63).wrapping_neg());
         Self::from_mont_limbs([
             (!self.limbs[0]) & mask,
             (!self.limbs[1]) & mask,

@@ -136,7 +136,7 @@ else
   for f in "${LEAN_FILES[@]}"; do
     check_lean "$f"
   done
-  echo "  PASS: ALL 22/22 Lean 4.36 files (269 public theorems) compiled with exit 0, 0 sorryAx, 0 warnings!"
+  echo "  PASS: ALL 22/22 Lean 4.36 files (270 public theorems) compiled with exit 0, 0 sorryAx, 0 warnings!"
 fi
 
 echo "[11/11] Checking all precompiled manuscripts in paper/..."

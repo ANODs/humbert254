@@ -17,6 +17,7 @@ pub trait FieldExt2: Copy + Clone + Debug + PartialEq + Eq + Default + 'static {
     const E_COM: usize;
     const E_VER_BASE: usize;
     const NU_RATIO_CAP: f64;
+    const PUSH_LAZY: bool;
     const P_LIMBS: [u64; 4];
     const P_DEC: &'static str;
 
@@ -58,11 +59,44 @@ pub trait FieldExt2: Copy + Clone + Debug + PartialEq + Eq + Default + 'static {
     fn sqrt_batch_2(vals: [Self; 2]) -> Option<[Self; 2]> {
         Some([vals[0].sqrt()?, vals[1].sqrt()?])
     }
+    /// Computes `[sqrt(vals[0]), sqrt(vals[1])]` AND `(w0 * w1)^{-1}` in one fused 3-way ILP pass!
+    #[inline]
+    fn sqrt_batch_2_with_prod_inv(vals: [Self; 2]) -> Option<([Self; 2], Self)> {
+        let ws = Self::sqrt_batch_2(vals)?;
+        let prod = ws[0].mul(ws[1]);
+        if prod.is_zero() {
+            return None;
+        }
+        Some((ws, prod.inv()))
+    }
     #[inline]
     fn sqrt_batch_4(vals: [Self; 4]) -> Option<[Self; 4]> {
         Some([vals[0].sqrt()?, vals[1].sqrt()?, vals[2].sqrt()?, vals[3].sqrt()?])
     }
+    /// Computes `sqrt_batch_4(vals)` AND `to_inv.inv()` in one fused 5-way ILP pass!
+    #[inline]
+    fn sqrt_batch_4_plus_inv(vals: [Self; 4], to_inv: Self) -> Option<([Self; 4], Self)> {
+        let ws = Self::sqrt_batch_4(vals)?;
+        if to_inv.is_zero() {
+            return None;
+        }
+        Some((ws, to_inv.inv()))
+    }
     fn cbrt(self) -> Option<Self>;
+    /// Computes `(r, r^{-1})` where `r^3 == self` (ZERO extra F_{p^2} inversion!).
+    #[inline]
+    fn cbrt_with_inv(self) -> Option<(Self, Self)> {
+        if self.is_zero() {
+            return None;
+        }
+        let r = self.cbrt()?;
+        Some((r, r.inv()))
+    }
+    /// Cyclotomic squaring for norm-1 elements in G_{p+1} (c0^2 + c1^2 == 1).
+    #[inline]
+    fn sqr_cyc(self) -> Self {
+        self.sqr()
+    }
 
     fn omega() -> Self;
     fn omega2() -> Self;

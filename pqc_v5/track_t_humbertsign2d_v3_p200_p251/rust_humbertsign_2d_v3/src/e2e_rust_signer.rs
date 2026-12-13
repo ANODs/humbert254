@@ -14,17 +14,18 @@ use super::h5_jac_weil::{
     CanonicalBasis, CanonicalParams, Div, H5Jac, Poly,
 };
 use super::kani4d_verifier::{
-    apply_u_phases, apply_weil_sp8, batch_inv_16, batch_inv_32,
+    apply_u_phases, apply_weil_sp8, batch_inv_7, batch_inv_16, batch_inv_32,
     build_symp_matrix_for_kernel, decompose_sp8_f2, extract_product_factors,
     fiat_shamir_challenge_2d_v2, find_splitting_sp8, hadamard_16, hadamard_16_lazy,
-    mat4_trans_f2, mul_16, mul_16_lazy_canon, norm_proj_16, optimal_tree_split,
-    precompute_u_phases, run_4d_kani_product_ver, solve_f2_linear_u64, solve_f2_linear_u64_stack,
-    sqr_16, theta4_double_fast, Mat4F2, Sig2Dv2, Theta4D, WeilOp, E_VER_BASE,
+    hadamard_16_push, mat4_trans_f2, mul_16, mul_16_lazy_canon, norm_proj_16, optimal_tree_split,
+    precompute_diag_phases, precompute_u_phases, run_4d_kani_product_ver, solve_f2_linear_u64,
+    solve_f2_linear_u64_stack, sqr_16, sqr_16_push, theta4_double_fast, Mat4F2, Sig2Dv2, Theta4D,
+    WeilOp, E_VER_BASE,
 };
 use crate::o5_signer_core::{
     fast_fp_lll_8d, find_short_resp_and_aux_prime_rs, hnf_z8, o0_to_2x, q_conj_2x,
     q_gram_entry_2x, q_mul_2x, q_nrd_2x, q_scale_o5_2x, solve_s2s_o5_prime, tonelli_shanks,
-    x2_to_o0, Vec8, BI, O5,
+    x2_to_o0, HnfZ8Inc, Vec8, BI, O5,
 };
 use crate::shake256::shake256;
 use crate::t2_ferrari::{
@@ -270,8 +271,7 @@ fn left_ideal_mul_right_elt(h: &[Vec8; 8], beta_2x: &Vec8, den_o5: &O5, p: &BI) 
 // Fractional lattice (H, den) representing (1 / den) * span_Z(H) in Q * O_0.
 type Lat = ([Vec8; 8], BI);
 
-fn lat_normalize(rows: &[Vec8], den: BI) -> Lat {
-    let mut h = hnf_z8(rows);
+fn lat_normalize_hnf(mut h: [Vec8; 8], den: BI) -> Lat {
     let mut g = den.abs();
     'outer: for row in &h {
         for x in row {
@@ -294,6 +294,10 @@ fn lat_normalize(rows: &[Vec8], den: BI) -> Lat {
     } else {
         (h, den)
     }
+}
+
+fn lat_normalize(rows: &[Vec8], den: BI) -> Lat {
+    lat_normalize_hnf(hnf_z8(rows), den)
 }
 
 fn lat_contains(elem_o0: &Vec8, elem_den: &BI, lat: &Lat) -> bool {
@@ -336,127 +340,159 @@ fn lat_conj(lat: &Lat) -> Lat {
     lat_normalize(&rows, lat.1.clone())
 }
 
-fn lat_mul(lat1: &Lat, lat2: &Lat, p: &BI) -> Lat {
+/// Streaming early-stop lattice product with exact known Z-index `target_det`!
+/// Stops immediately once all 8 HNF pivots are populated and `prod(diag) == target_det`
+/// (typically 10-16 products instead of all 64, 100% mathematically exact!).
+fn lat_mul_target_det(lat1: &Lat, lat2: &Lat, target_det: &BI, p: &BI) -> Lat {
     let v1: [Vec8; 8] = std::array::from_fn(|i| o0_to_2x(&lat1.0[i]));
     let v2: [Vec8; 8] = std::array::from_fn(|i| o0_to_2x(&lat2.0[i]));
-    let mut rows = Vec::with_capacity(64);
-    for a in &v1 {
-        for b in &v2 {
-            rows.push(x2_to_o0(&q_mul_2x(a, b, p)).unwrap());
+    let mut h = HnfZ8Inc::new();
+    'outer: for d in 0..8 {
+        for i in 0..8 {
+            let j = (i + d) % 8;
+            h.push_row(x2_to_o0(&q_mul_2x(&v1[i], &v2[j], p)).unwrap());
+            if h.has_full_rank() {
+                if let Some(det) = h.det_if_full() {
+                    if det == *target_det {
+                        break 'outer;
+                    }
+                }
+            }
         }
     }
-    lat_normalize(&rows, lat1.1.mul(&lat2.1))
+    lat_normalize_hnf(h.finish(), lat1.1.mul(&lat2.1))
 }
 
-fn lat_mul_right_elt(lat: &Lat, elt_2x: &Vec8, elt_den_o5: &O5, p: &BI) -> Lat {
-    let mut q_den = elt_den_o5.norm();
-    let mut c_den = elt_den_o5.gal();
-    if q_den.neg {
-        q_den = q_den.neg();
-        c_den = o5_neg(&c_den);
-    }
-    let elt_scaled = q_scale_o5_2x(&c_den, elt_2x);
-    let mut rows = Vec::with_capacity(8);
-    for r in &lat.0 {
-        let prod = q_mul_2x(&o0_to_2x(r), &elt_scaled, p);
-        rows.push(x2_to_o0(&prod).unwrap());
-    }
-    lat_normalize(&rows, lat.1.mul(&q_den))
-}
-
-fn right_order_of_o0_ideal(h_i: &[Vec8; 8], norm_i: &O5, p: &BI) -> Lat {
+fn right_order_of_2pow_ideal(h_i: &[Vec8; 8], bar_h_i: &Lat, e_i: usize, p: &BI) -> Lat {
     let lat_i = (h_i.clone(), BI::one());
-    let lat_bar_i = lat_conj(&lat_i);
-    let prod = lat_mul(&lat_bar_i, &lat_i, p);
-    let one_2x = o5_quat_to_2x(&O5::of_bi(BI::one()), &O5::zero(), &O5::zero(), &O5::zero());
-    lat_mul_right_elt(&prod, &one_2x, norm_i, p)
+    let target_det = BI::pow2(8 * e_i);
+    let prod = lat_mul_target_det(bar_h_i, &lat_i, &target_det, p);
+    // Dividing by rational integer 2^{e_i} simply scales the denominator (ZERO extra HNF or q_mul!).
+    lat_normalize_hnf(prod.0, prod.1.shl(e_i))
 }
 
 /// Direct 16-row construction of H'_aux_0 = H_ch * I'_aux = H_ch * q_o5 + H_ch * (delta_2x / den_o)!
-/// Exploits H_ch * O_ch == H_ch to eliminate I'_aux HNF AND 64-product lat_mul (~10x faster per trial!).
-fn build_h_auxp_0_direct(
-    h_ch: &[Vec8; 8],
-    e_ch: usize,
-    o_ch: &Lat,
-    q_o5: &O5,
-    q_rat: &BI,
-    p: &BI,
-    rng: &mut ShakeRng,
-) -> Option<[Vec8; 8]> {
-    let (h_o, den_o) = o_ch;
-    let inv_b = q_o5.b.mod_inv(q_rat)?;
-    let phi_q = q_o5.a.neg().mul(&inv_b).rem_pos(q_rat);
-    let o5_mod_q = |v: &O5| -> BI { v.a.add(&v.b.mul(&phi_q)).rem_pos(q_rat) };
-    let o_2x: [Vec8; 8] = std::array::from_fn(|i| o0_to_2x(&h_o[i]));
-    let h_ch_2x: [Vec8; 8] = std::array::from_fn(|i| o0_to_2x(&h_ch[i]));
-    let four = BI::from_u64(4);
-    let target_idx = BI::pow2(4 * e_ch).mul(&q_rat.sqr());
-    let den_o_o5 = O5::of_bi(den_o.clone());
+/// Hoisted `AuxpPrecomp` exploits H_ch * O_ch == H_ch to eliminate I'_aux HNF, 64-product lat_mul,
+/// AND repeated `phi_q / o_2x / h_ch_2x / base_q_rows` setup across S4 trials!
+struct AuxpPrecomp {
+    phi_q: BI,
+    q_rat: BI,
+    four: BI,
+    o_2x: [Vec8; 8],
+    h_ch_2x: [Vec8; 8],
+    target_idx: BI,
+    den_o_o5: O5,
+    base_q_rows: Vec<Vec8>,
+}
 
-    let mut base_q_rows = Vec::with_capacity(8);
-    for v_ch in &h_ch_2x {
-        base_q_rows.push(x2_to_o0(&q_scale_o5_2x(q_o5, v_ch))?);
+impl AuxpPrecomp {
+    fn new(
+        h_ch: &[Vec8; 8],
+        e_ch: usize,
+        o_ch: &Lat,
+        q_o5: &O5,
+        q_rat: &BI,
+    ) -> Option<Self> {
+        let (h_o, den_o) = o_ch;
+        let inv_b = q_o5.b.mod_inv(q_rat)?;
+        let phi_q = q_o5.a.neg().mul(&inv_b).rem_pos(q_rat);
+        let o_2x: [Vec8; 8] = std::array::from_fn(|i| o0_to_2x(&h_o[i]));
+        let h_ch_2x: [Vec8; 8] = std::array::from_fn(|i| o0_to_2x(&h_ch[i]));
+        let four = BI::from_u64(4);
+        let target_idx = BI::pow2(4 * e_ch).mul(&q_rat.sqr());
+        let den_o_o5 = O5::of_bi(den_o.clone());
+
+        let mut base_q_rows = Vec::with_capacity(8);
+        for v_ch in &h_ch_2x {
+            base_q_rows.push(x2_to_o0(&q_scale_o5_2x(q_o5, v_ch))?);
+        }
+        Some(Self {
+            phi_q,
+            q_rat: q_rat.clone(),
+            four,
+            o_2x,
+            h_ch_2x,
+            target_idx,
+            den_o_o5,
+            base_q_rows,
+        })
     }
 
-    for _ in 0..100 {
-        let c1: [BI; 8] = std::array::from_fn(|_| BI::from_u64(rng.next_u64() & 0xffff));
-        let c2: [BI; 8] = std::array::from_fn(|_| BI::from_u64(rng.next_u64() & 0xffff));
-        let mut x: Vec8 = std::array::from_fn(|_| BI::zero());
-        let mut y: Vec8 = std::array::from_fn(|_| BI::zero());
-        for i in 0..8 {
-            for k in 0..8 {
-                x[k] = x[k].add(&c1[i].mul(&o_2x[i][k]));
-                y[k] = y[k].add(&c2[i].mul(&o_2x[i][k]));
-            }
-        }
-        let nx = o5_mod_q(&q_nrd_2x(&x, p));
-        let delta = if nx.is_zero() {
-            x
-        } else {
-            let ny = o5_mod_q(&q_nrd_2x(&y, p));
-            let xpy: Vec8 = std::array::from_fn(|k| x[k].add(&y[k]));
-            let nxy = o5_mod_q(&q_nrd_2x(&xpy, p)).sub(&nx).sub(&ny).rem_pos(q_rat);
-            let disc = nxy.sqr().sub(&four.mul(&nx).mul(&ny)).rem_pos(q_rat);
-            let Some(sd) = tonelli_shanks(&disc, q_rat) else { continue };
-            let Some(inv_2nx) = nx.shl(1).mod_inv(q_rat) else { continue };
-            let u = nxy.neg().add(&sd).mul(&inv_2nx).rem_pos(q_rat);
-            let mut cand: Vec8 = std::array::from_fn(|_| BI::zero());
+    fn sample(&self, p: &BI, rng: &mut ShakeRng) -> Option<[Vec8; 8]> {
+        let o5_mod_q = |v: &O5| -> BI { v.a.add(&v.b.mul(&self.phi_q)).rem_pos(&self.q_rat) };
+        for _ in 0..100 {
+            let c1: [BI; 8] = std::array::from_fn(|_| BI::from_u64(rng.next_u64() & 0xffff));
+            let c2: [BI; 8] = std::array::from_fn(|_| BI::from_u64(rng.next_u64() & 0xffff));
+            let mut x: Vec8 = std::array::from_fn(|_| BI::zero());
+            let mut y: Vec8 = std::array::from_fn(|_| BI::zero());
             for i in 0..8 {
-                let wi = u.mul(&c1[i]).add(&c2[i]).rem_pos(q_rat);
+                let c1_zero = c1[i].is_zero();
+                let c2_zero = c2[i].is_zero();
                 for k in 0..8 {
-                    cand[k] = cand[k].add(&wi.mul(&o_2x[i][k]));
+                    if !self.o_2x[i][k].is_zero() {
+                        if !c1_zero {
+                            x[k] = x[k].add(&c1[i].mul(&self.o_2x[i][k]));
+                        }
+                        if !c2_zero {
+                            y[k] = y[k].add(&c2[i].mul(&self.o_2x[i][k]));
+                        }
+                    }
                 }
             }
-            if !o5_mod_q(&q_nrd_2x(&cand, p)).is_zero() {
+            let nx = o5_mod_q(&q_nrd_2x(&x, p));
+            let delta = if nx.is_zero() {
+                x
+            } else {
+                let ny = o5_mod_q(&q_nrd_2x(&y, p));
+                let xpy: Vec8 = std::array::from_fn(|k| x[k].add(&y[k]));
+                let nxy = o5_mod_q(&q_nrd_2x(&xpy, p)).sub(&nx).sub(&ny).rem_pos(&self.q_rat);
+                let disc = nxy.sqr().sub(&self.four.mul(&nx).mul(&ny)).rem_pos(&self.q_rat);
+                let Some(sd) = tonelli_shanks(&disc, &self.q_rat) else { continue };
+                let Some(inv_2nx) = nx.shl(1).mod_inv(&self.q_rat) else { continue };
+                let u = nxy.neg().add(&sd).mul(&inv_2nx).rem_pos(&self.q_rat);
+                let mut cand: Vec8 = std::array::from_fn(|_| BI::zero());
+                for i in 0..8 {
+                    let wi = u.mul(&c1[i]).add(&c2[i]).rem_pos(&self.q_rat);
+                    if wi.is_zero() {
+                        continue;
+                    }
+                    for k in 0..8 {
+                        if !self.o_2x[i][k].is_zero() {
+                            cand[k] = cand[k].add(&wi.mul(&self.o_2x[i][k]));
+                        }
+                    }
+                }
+                if !o5_mod_q(&q_nrd_2x(&cand, p)).is_zero() {
+                    continue;
+                }
+                cand
+            };
+
+            let mut rows = Vec::with_capacity(16);
+            rows.extend_from_slice(&self.base_q_rows);
+            let mut ok = true;
+            for v_ch in &self.h_ch_2x {
+                let prod = q_mul_2x(v_ch, &delta, p);
+                let Some(q_v) = q_div_o5_exact_2x(&prod, &self.den_o_o5) else {
+                    ok = false;
+                    break;
+                };
+                let Some(r_o0) = x2_to_o0(&q_v) else {
+                    ok = false;
+                    break;
+                };
+                rows.push(r_o0);
+            }
+            if !ok {
                 continue;
             }
-            cand
-        };
-
-        let mut rows = Vec::with_capacity(16);
-        rows.extend_from_slice(&base_q_rows);
-        let mut ok = true;
-        for v_ch in &h_ch_2x {
-            let prod = q_mul_2x(v_ch, &delta, p);
-            let Some(q_v) = q_div_o5_exact_2x(&prod, &den_o_o5) else {
-                ok = false;
-                break;
-            };
-            let Some(r_o0) = x2_to_o0(&q_v) else {
-                ok = false;
-                break;
-            };
-            rows.push(r_o0);
+            let h_auxp_0 = hnf_z8(&rows);
+            if hnf_index(&h_auxp_0) == self.target_idx {
+                return Some(h_auxp_0);
+            }
         }
-        if !ok {
-            continue;
-        }
-        let h_auxp_0 = hnf_z8(&rows);
-        if hnf_index(&h_auxp_0) == target_idx {
-            return Some(h_auxp_0);
-        }
+        None
     }
-    None
 }
 
 // ---- O_5[i] Arithmetic & Enhanced Sum-of-Two-Squares Solver ----
@@ -521,6 +557,18 @@ impl SmallSplitPrimeCache {
     }
 }
 
+#[inline]
+fn bi_mod4(x: &BI) -> u64 {
+    let r = if x.d.is_empty() { 0 } else { x.d[0] & 3 };
+    if !x.neg || r == 0 { r } else { 4 - r }
+}
+
+#[inline]
+fn bi_mod5(x: &BI) -> u64 {
+    let r = x.rem_u64(5);
+    if !x.neg || r == 0 { r } else { 5 - r }
+}
+
 fn solve_s2s_o5_enhanced(r_in: &O5, cache: &SmallSplitPrimeCache) -> Option<(O5, O5)> {
     if !r_in.is_tot_pos() {
         return None;
@@ -534,6 +582,14 @@ fn solve_s2s_o5_enhanced(r_in: &O5, cache: &SmallSplitPrimeCache) -> Option<(O5,
         cur = O5 { a: cur.a.shr_mag(1), b: cur.b.shr_mag(1) };
         z_acc = o5i_mul(&z_acc, &z_2);
     }
+
+    // Immediate mod-4 check after stripping 2 (N(cur) = a^2 - a*b - b^2 must be 1 mod 4).
+    let a4 = bi_mod4(&cur.a);
+    let b4 = bi_mod4(&cur.b);
+    if ((a4 * a4 + 32 - a4 * b4 - b4 * b4) & 3) != 1 {
+        return None;
+    }
+
     // Strip 3 = (1+phi)^2 + phi^2
     let three = BI::from_u64(3);
     let z_3: O5I = [BI::one(), BI::one(), BI::zero(), BI::one()];
@@ -541,12 +597,12 @@ fn solve_s2s_o5_enhanced(r_in: &O5, cache: &SmallSplitPrimeCache) -> Option<(O5,
         cur = O5 { a: cur.a.div_exact(&three).unwrap(), b: cur.b.div_exact(&three).unwrap() };
         z_acc = o5i_mul(&z_acc, &z_3);
     }
-    // Strip pi_5 = (3, 1) and bar(pi_5) = (2, -1)
+    // Strip pi_5 = (3, 1) and bar(pi_5) = (2, -1) via exact linear mod-5 identity: 5 | N(a+b*phi) <=> 5 | (2a - b).
     let pi5 = O5 { a: BI::from_u64(3), b: BI::one() };
     let pi5_bar = O5 { a: BI::from_u64(2), b: BI::from_i64(-1) };
     let z_pi5: O5I = [BI::one(), BI::one(), BI::one(), BI::zero()];
     let z_pi5b: O5I = [BI::zero(), BI::one(), BI::one(), BI::zero()];
-    while cur.norm().rem_u64(5) == 0 {
+    while (2 * bi_mod5(&cur.a) + 5 - bi_mod5(&cur.b)) % 5 == 0 {
         if let Some(nxt) = cur.div_exact(&pi5) {
             cur = nxt;
             z_acc = o5i_mul(&z_acc, &z_pi5);
@@ -557,55 +613,47 @@ fn solve_s2s_o5_enhanced(r_in: &O5, cache: &SmallSplitPrimeCache) -> Option<(O5,
     }
 
     let mut q_cur = cur.norm();
-    for &q in &[11u64, 19, 31, 59, 71, 79] {
-        if q_cur.rem_u64(q) == 0 {
-            let mut v = 0usize;
-            let mut tmp = q_cur.clone();
-            let qb = BI::from_u64(q);
-            while tmp.rem_u64(q) == 0 {
-                tmp = tmp.div_exact(&qb).unwrap();
-                v += 1;
-            }
-            if (v & 1) == 1 {
-                return None;
-            }
-        }
-    }
-
-    for (q, o5_pis, rat_ab) in &cache.entries {
-        let q2_bi = BI::from_u64(q * q);
-        if q_cur.cmp_mag(&q2_bi) == Ordering::Less {
-            break;
-        }
-        if q_cur.rem_u64(*q) != 0 {
-            continue;
-        }
-        let qb = BI::from_u64(*q);
-        while q_cur.rem_u64(*q) == 0 {
-            if cur.a.rem_u64(*q) == 0 && cur.b.rem_u64(*q) == 0 {
-                if let Some((ra, rb)) = rat_ab {
-                    cur = O5 { a: cur.a.div_exact(&qb).unwrap(), b: cur.b.div_exact(&qb).unwrap() };
-                    let zq: O5I = [BI::from_u64(*ra), BI::zero(), BI::from_u64(*rb), BI::zero()];
-                    z_acc = o5i_mul(&z_acc, &zq);
-                    q_cur = q_cur.div_exact(&q2_bi).unwrap();
-                    continue;
-                }
-            }
-            if o5_pis.is_empty() {
+    const CACHE_CHUNKS: [u64; 3] = [0x1bc40158160748e9, 0x034f86f3f3fd11b5, 0x00000000000000c5];
+    let has_cached_split = q_cur != BI::one()
+        && CACHE_CHUNKS
+            .iter()
+            .any(|&c| crate::o5_signer_core::gcd_u64(q_cur.rem_u64(c), c) > 1);
+    if has_cached_split {
+        for (q, o5_pis, rat_ab) in &cache.entries {
+            let q2_bi = BI::from_u64(q * q);
+            if q_cur.cmp_mag(&q2_bi) == Ordering::Less {
                 break;
             }
-            let mut hit = false;
-            for (pi_q, z_pi) in o5_pis {
-                if let Some(nxt) = cur.div_exact(pi_q) {
-                    cur = nxt;
-                    z_acc = o5i_mul(&z_acc, z_pi);
-                    q_cur = q_cur.div_exact(&qb).unwrap();
-                    hit = true;
+            if q_cur.rem_u64(*q) != 0 {
+                continue;
+            }
+            let qb = BI::from_u64(*q);
+            while q_cur.rem_u64(*q) == 0 {
+                if cur.a.rem_u64(*q) == 0 && cur.b.rem_u64(*q) == 0 {
+                    if let Some((ra, rb)) = rat_ab {
+                        cur = O5 { a: cur.a.div_exact(&qb).unwrap(), b: cur.b.div_exact(&qb).unwrap() };
+                        let zq: O5I = [BI::from_u64(*ra), BI::zero(), BI::from_u64(*rb), BI::zero()];
+                        z_acc = o5i_mul(&z_acc, &zq);
+                        q_cur = q_cur.div_exact(&q2_bi).unwrap();
+                        continue;
+                    }
+                }
+                if o5_pis.is_empty() {
                     break;
                 }
-            }
-            if !hit {
-                break;
+                let mut hit = false;
+                for (pi_q, z_pi) in o5_pis {
+                    if let Some(nxt) = cur.div_exact(pi_q) {
+                        cur = nxt;
+                        z_acc = o5i_mul(&z_acc, z_pi);
+                        q_cur = q_cur.div_exact(&qb).unwrap();
+                        hit = true;
+                        break;
+                    }
+                }
+                if !hit {
+                    break;
+                }
             }
         }
     }
@@ -782,90 +830,174 @@ fn exact_integer_lll_4d(mut b: [Vec4; 4]) -> [Vec4; 4] {
     b
 }
 
-/// Iterated Babai nearest-plane reduction in Z^4 (exact convergence for arbitrary bit-lengths!).
-fn babai_z4(b: &[Vec4; 4], target: &Vec4) -> Vec4 {
-    let fdot = |u: &[f64; 4], v: &[f64; 4]| -> f64 {
-        (2.0 * u[0] * v[0] - u[0] * v[1] - u[1] * v[0] + 3.0 * u[1] * v[1])
-            + (2.0 * u[2] * v[2] - u[2] * v[3] - u[3] * v[2] + 3.0 * u[3] * v[3])
-    };
-    let bf: [[f64; 4]; 4] = std::array::from_fn(|i| std::array::from_fn(|j| b[i][j].to_f64()));
-    let mut b_star = [[0.0f64; 4]; 4];
-    let mut b_norm = [0.0f64; 4];
-    for i in 0..4 {
-        let mut v = bf[i];
-        for j in 0..i {
-            let mu = fdot(&bf[i], &b_star[j]) / b_norm[j];
-            for k in 0..4 {
-                v[k] -= mu * b_star[j][k];
-            }
-        }
-        b_star[i] = v;
-        b_norm[i] = fdot(&v, &v);
-    }
-
-    let mut w = target.clone();
-    for _pass in 0..6 {
-        let mut moved = false;
-        for i in (0..4).rev() {
-            let wf: [f64; 4] = std::array::from_fn(|k| w[k].to_f64());
-            let m = fdot(&wf, &b_star[i]) / b_norm[i];
-            if m.abs() < 0.5 {
-                continue;
-            }
-            let q = if m.abs() < 4.5e15 {
-                BI::from_i64(m.round() as i64)
-            } else {
-                let neg = m < 0.0;
-                let am = m.abs();
-                let exp = am.log2().floor() as usize;
-                let mant = (am / 2.0f64.powi(exp as i32 - 50)).round() as u64;
-                let bi = BI::from_u64(mant).shl(exp - 50);
-                if neg { bi.neg() } else { bi }
-            };
-            if !q.is_zero() {
-                for k in 0..4 {
-                    w[k] = w[k].sub(&q.mul(&b[i][k]));
-                }
-                moved = true;
-            }
-        }
-        if !moved {
-            break;
-        }
-    }
-    w
+/// Precomputed Babai nearest-plane reduction in Z^4 (hoisted outside m_int loop!).
+#[inline]
+fn fdot4(u: &[f64; 4], v: &[f64; 4]) -> f64 {
+    (2.0 * u[0] * v[0] - u[0] * v[1] - u[1] * v[0] + 3.0 * u[1] * v[1])
+        + (2.0 * u[2] * v[2] - u[2] * v[3] - u[3] * v[2] + 3.0 * u[3] * v[3])
 }
 
-fn solve_linear_mod_o5(a_a: &O5, b_a: &O5, rhs: &O5, nu: &O5) -> Option<(Vec4, [Vec4; 4])> {
-    let q_nu = nu.norm();
-    let inv_nu_b = nu.b.mod_inv(&q_nu)?;
-    let phi_q = nu.a.neg().mul(&inv_nu_b).rem_pos(&q_nu);
-    let a_q = a_a.a.add(&a_a.b.mul(&phi_q)).rem_pos(&q_nu);
-    let b_q = b_a.a.add(&b_a.b.mul(&phi_q)).rem_pos(&q_nu);
-    let r_q = rhs.a.add(&rhs.b.mul(&phi_q)).rem_pos(&q_nu);
-    let c_vec = [
-        a_q.clone(),
-        a_q.mul(&phi_q).rem_pos(&q_nu),
-        b_q.clone(),
-        b_q.mul(&phi_q).rem_pos(&q_nu),
-    ];
-    let (piv_i, inv_p, part) = if let Some(inv_a) = a_q.mod_inv(&q_nu) {
-        (0usize, inv_a.clone(), [r_q.mul(&inv_a).rem_pos(&q_nu), BI::zero(), BI::zero(), BI::zero()])
-    } else if let Some(inv_b) = b_q.mod_inv(&q_nu) {
-        (2usize, inv_b.clone(), [BI::zero(), BI::zero(), r_q.mul(&inv_b).rem_pos(&q_nu), BI::zero()])
-    } else {
-        return None;
-    };
-    let mut rows: [Vec4; 4] = std::array::from_fn(|_| std::array::from_fn(|_| BI::zero()));
-    for j in 0..4 {
-        if j == piv_i {
-            rows[j][j] = q_nu.clone();
-        } else {
-            rows[j][j] = BI::one();
-            rows[j][piv_i] = c_vec[j].neg().mul(&inv_p).rem_pos(&q_nu);
+struct BabaiZ4Pre {
+    b: [Vec4; 4],
+    b_star: [[f64; 4]; 4],
+    b_norm: [f64; 4],
+}
+
+impl BabaiZ4Pre {
+    fn new(b: [Vec4; 4]) -> Self {
+        let bf: [[f64; 4]; 4] = std::array::from_fn(|i| std::array::from_fn(|j| b[i][j].to_f64()));
+        let mut b_star = [[0.0f64; 4]; 4];
+        let mut b_norm = [0.0f64; 4];
+        for i in 0..4 {
+            let mut v = bf[i];
+            for j in 0..i {
+                let mu = fdot4(&bf[i], &b_star[j]) / b_norm[j];
+                for k in 0..4 {
+                    v[k] -= mu * b_star[j][k];
+                }
+            }
+            b_star[i] = v;
+            b_norm[i] = fdot4(&v, &v);
         }
+        Self { b, b_star, b_norm }
     }
-    Some((part, hnf_z4(rows)))
+
+    fn reduce(&self, target: &Vec4) -> Vec4 {
+        let mut w = target.clone();
+        for _pass in 0..6 {
+            let mut moved = false;
+            for i in (0..4).rev() {
+                let wf: [f64; 4] = std::array::from_fn(|k| w[k].to_f64());
+                let m = fdot4(&wf, &self.b_star[i]) / self.b_norm[i];
+                if m.abs() < 0.5 {
+                    continue;
+                }
+                let q = if m.abs() < 4.5e15 {
+                    BI::from_i64(m.round() as i64)
+                } else {
+                    let neg = m < 0.0;
+                    let am = m.abs();
+                    let exp = am.log2().floor() as usize;
+                    let mant = (am / 2.0f64.powi(exp as i32 - 50)).round() as u64;
+                    let bi = BI::from_u64(mant).shl(exp - 50);
+                    if neg { bi.neg() } else { bi }
+                };
+                if !q.is_zero() {
+                    for k in 0..4 {
+                        w[k] = w[k].sub(&q.mul(&self.b[i][k]));
+                    }
+                    moved = true;
+                }
+            }
+            if !moved {
+                break;
+            }
+        }
+        w
+    }
+}
+
+struct AlphaLinearKernelPre {
+    piv_i: usize,
+    inv_p: BI,
+    babai: BabaiZ4Pre,
+    b4_s: [O5; 4],
+    b4_t: [O5; 4],
+    dqw: [O5; 4],
+    bs1: [f64; 4],
+    bt1: [f64; 4],
+    bdqw1: [f64; 4],
+    bs2: [f64; 4],
+    bt2: [f64; 4],
+    bdqw2: [f64; 4],
+}
+
+// O_5 = Z[w] with w^2 = 1 - w: real embeddings are w_1 = (-1 + sqrt(5))/2 and w_2 = (-1 - sqrt(5))/2.
+const O5_W1: f64 = 0.6180339887498949;
+const O5_W2: f64 = -1.6180339887498949;
+
+#[inline]
+fn o5_sigma1(x: &O5) -> f64 {
+    x.a.to_f64() + O5_W1 * x.b.to_f64()
+}
+
+#[inline]
+fn o5_sigma2(x: &O5) -> f64 {
+    x.a.to_f64() + O5_W2 * x.b.to_f64()
+}
+
+#[inline]
+fn o5_lin_comb_small(base: &O5, d: [i64; 4], basis: &[O5; 4]) -> O5 {
+    let mut acc = base.clone();
+    for i in 0..4 {
+        let c = d[i];
+        if c == 0 {
+            continue;
+        }
+        let v = match c {
+            1 => basis[i].clone(),
+            -1 => o5_neg(&basis[i]),
+            2 => O5 { a: basis[i].a.shl(1), b: basis[i].b.shl(1) },
+            -2 => O5 { a: basis[i].a.shl(1).neg(), b: basis[i].b.shl(1).neg() },
+            _ => o5_scale_i64(c, &basis[i]),
+        };
+        acc = acc.add(&v);
+    }
+    acc
+}
+
+impl AlphaLinearKernelPre {
+    fn new(a_a: &O5, b_a: &O5, nu: &O5, q_nu: &BI, phi_q: &BI) -> Option<Self> {
+        let a_q = a_a.a.add(&a_a.b.mul(phi_q)).rem_pos(q_nu);
+        let b_q = b_a.a.add(&b_a.b.mul(phi_q)).rem_pos(q_nu);
+        let c_vec = [
+            a_q.clone(),
+            a_q.mul(phi_q).rem_pos(q_nu),
+            b_q.clone(),
+            b_q.mul(phi_q).rem_pos(q_nu),
+        ];
+        let (piv_i, inv_p) = if let Some(inv_a) = a_q.mod_inv(q_nu) {
+            (0usize, inv_a)
+        } else if let Some(inv_b) = b_q.mod_inv(q_nu) {
+            (2usize, inv_b)
+        } else {
+            return None;
+        };
+        let mut rows: [Vec4; 4] = std::array::from_fn(|_| std::array::from_fn(|_| BI::zero()));
+        for j in 0..4 {
+            if j == piv_i {
+                rows[j][j] = q_nu.clone();
+            } else {
+                rows[j][j] = BI::one();
+                rows[j][piv_i] = c_vec[j].neg().mul(&inv_p).rem_pos(q_nu);
+            }
+        }
+        let b4 = exact_integer_lll_4d(hnf_z4(rows));
+        let b4_s: [O5; 4] = std::array::from_fn(|i| O5 { a: b4[i][0].clone(), b: b4[i][1].clone() });
+        let b4_t: [O5; 4] = std::array::from_fn(|i| O5 { a: b4[i][2].clone(), b: b4[i][3].clone() });
+        let mut dqw_vec = Vec::with_capacity(4);
+        for i in 0..4 {
+            let term = a_a.mul(&b4_s[i]).add(&b_a.mul(&b4_t[i])).div_exact(nu)?;
+            dqw_vec.push(o5_neg(&term));
+        }
+        let dqw: [O5; 4] = dqw_vec.try_into().ok()?;
+        let bs1 = std::array::from_fn(|i| o5_sigma1(&b4_s[i]));
+        let bt1 = std::array::from_fn(|i| o5_sigma1(&b4_t[i]));
+        let bdqw1 = std::array::from_fn(|i| o5_sigma1(&dqw[i]));
+        let bs2 = std::array::from_fn(|i| o5_sigma2(&b4_s[i]));
+        let bt2 = std::array::from_fn(|i| o5_sigma2(&b4_t[i]));
+        let bdqw2 = std::array::from_fn(|i| o5_sigma2(&dqw[i]));
+        let babai = BabaiZ4Pre::new(b4);
+        Some(Self { piv_i, inv_p, babai, b4_s, b4_t, dqw, bs1, bt1, bdqw1, bs2, bt2, bdqw2 })
+    }
+
+    #[inline]
+    fn part_for_rhs(&self, rhs: &O5, phi_q: &BI, q_nu: &BI) -> Vec4 {
+        let r_q = rhs.a.add(&rhs.b.mul(phi_q)).rem_pos(q_nu);
+        let mut part = [BI::zero(), BI::zero(), BI::zero(), BI::zero()];
+        part[self.piv_i] = r_q.mul(&self.inv_p).rem_pos(q_nu);
+        part
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -1020,32 +1152,59 @@ fn qlapoti_o5_brahmagupta_on_nu(
         }
     }
 
+    let q_nu = nu.norm();
+    let inv_nu_b = nu.b.mod_inv(&q_nu)?;
+    let phi_q = nu.a.neg().mul(&inv_nu_b).rem_pos(&q_nu);
     let pow2e = O5::of_bi(BI::pow2(e));
     for alpha in alphas.iter().take(max_alphas) {
         let Some(r) = q_nrd_2x(alpha, p).div_exact(nu) else { continue };
         let a_a = O5 { a: alpha[0].clone(), b: alpha[1].clone() };
         let b_a = O5 { a: alpha[2].clone(), b: alpha[3].clone() };
+        let Some(kpre) = AlphaLinearKernelPre::new(&a_a, &b_a, nu, &q_nu, &phi_q) else { continue };
         for &m_int in &m_list {
             let m_bi = BI::from_i64(m_int);
+            let m_f = m_int as f64;
             let reps = brahma_reps(m_int);
             let rhs = pow2e.sub(&o5_scale_i64(m_int, &r));
-            let Some((part, h4)) = solve_linear_mod_o5(&a_a, &b_a, &rhs, nu) else { continue };
-            let b4 = exact_integer_lll_4d(h4);
-            let st_base = babai_z4(&b4, &part);
+            let part = kpre.part_for_rhs(&rhs, &phi_q, &q_nu);
+            let st_base = kpre.babai.reduce(&part);
+            let s_base = O5 { a: st_base[0].clone(), b: st_base[1].clone() };
+            let t_base = O5 { a: st_base[2].clone(), b: st_base[3].clone() };
+            let Some(qw_base) = rhs.sub(&a_a.mul(&s_base).add(&b_a.mul(&t_base))).div_exact(nu) else { continue };
+
+            let sb1 = o5_sigma1(&s_base);
+            let tb1 = o5_sigma1(&t_base);
+            let qb1 = o5_sigma1(&qw_base);
+            let sb2 = o5_sigma2(&s_base);
+            let tb2 = o5_sigma2(&t_base);
+            let qb2 = o5_sigma2(&qw_base);
 
             for &(d0, d1, d2, d3) in brahma_offs {
-                let d_bi = [BI::from_i64(d0), BI::from_i64(d1), BI::from_i64(d2), BI::from_i64(d3)];
-                let st: Vec4 = std::array::from_fn(|k| {
-                    st_base[k]
-                        .add(&d_bi[0].mul(&b4[0][k]))
-                        .add(&d_bi[1].mul(&b4[1][k]))
-                        .add(&d_bi[2].mul(&b4[2][k]))
-                        .add(&d_bi[3].mul(&b4[3][k]))
-                });
-                let s = O5 { a: st[0].clone(), b: st[1].clone() };
-                let t = O5 { a: st[2].clone(), b: st[3].clone() };
-                let w = rhs.sub(&a_a.mul(&s).add(&b_a.mul(&t)));
-                let Some(qw) = w.div_exact(nu) else { continue };
+                let fd0 = d0 as f64;
+                let fd1 = d1 as f64;
+                let fd2 = d2 as f64;
+                let fd3 = d3 as f64;
+                let s1 = sb1 + fd0 * kpre.bs1[0] + fd1 * kpre.bs1[1] + fd2 * kpre.bs1[2] + fd3 * kpre.bs1[3];
+                let t1 = tb1 + fd0 * kpre.bt1[0] + fd1 * kpre.bt1[1] + fd2 * kpre.bt1[2] + fd3 * kpre.bt1[3];
+                let q1 = qb1 + fd0 * kpre.bdqw1[0] + fd1 * kpre.bdqw1[1] + fd2 * kpre.bdqw1[2] + fd3 * kpre.bdqw1[3];
+                let z1_est = m_f * q1 - (s1 * s1 + t1 * t1);
+                let sc1 = (m_f * q1).abs() + s1 * s1 + t1 * t1 + 1.0;
+                if z1_est <= -1e-9 * sc1 {
+                    continue;
+                }
+                let s2 = sb2 + fd0 * kpre.bs2[0] + fd1 * kpre.bs2[1] + fd2 * kpre.bs2[2] + fd3 * kpre.bs2[3];
+                let t2 = tb2 + fd0 * kpre.bt2[0] + fd1 * kpre.bt2[1] + fd2 * kpre.bt2[2] + fd3 * kpre.bt2[3];
+                let q2 = qb2 + fd0 * kpre.bdqw2[0] + fd1 * kpre.bdqw2[1] + fd2 * kpre.bdqw2[2] + fd3 * kpre.bdqw2[3];
+                let z2_est = m_f * q2 - (s2 * s2 + t2 * t2);
+                let sc2 = (m_f * q2).abs() + s2 * s2 + t2 * t2 + 1.0;
+                if z2_est <= -1e-9 * sc2 {
+                    continue;
+                }
+
+                let d_arr = [d0, d1, d2, d3];
+                let s = o5_lin_comb_small(&s_base, d_arr, &kpre.b4_s);
+                let t = o5_lin_comb_small(&t_base, d_arr, &kpre.b4_t);
+                let qw = o5_lin_comb_small(&qw_base, d_arr, &kpre.dqw);
                 let z = o5_scale_i64(m_int, &qw).sub(&s.mul(&s).add(&t.mul(&t)));
                 if !z.is_tot_pos() {
                     continue;
@@ -1355,6 +1514,28 @@ impl Fp4Ctx {
         c0 = hadamard_16(c0);
         c1 = hadamard_16(c1);
         std::array::from_fn(|i| Fp4 { c0: c0[i], c1: c1[i] })
+    }
+    /// Fused zero-reduction lazy WHT-16 + `mul_lazy_canon(inv_tilde_phased)` in F_{p^4}:
+    /// eliminates 256 `reduce_4limb` calls AND `apply_u_phases` per 4D-Kani step!
+    #[inline(never)]
+    fn push_step_fp4(&self, hj: Theta4DFp4, inv_tilde_phased: &Theta4D) -> Theta4DFp4 {
+        let sq = self.sqr_16(hj);
+        let mut c0 = [F2::ZERO; 16];
+        let mut c1 = [F2::ZERO; 16];
+        for i in 0..16 {
+            c0[i] = sq[i].c0;
+            c1[i] = sq[i].c1;
+        }
+        let h0 = hadamard_16_lazy(c0);
+        let h1 = hadamard_16_lazy(c1);
+        let mut t_orig = [self.zero(); 16];
+        for i in 0..16 {
+            t_orig[i] = Fp4 {
+                c0: h0[i].mul_lazy_canon(inv_tilde_phased[i]),
+                c1: h1[i].mul_lazy_canon(inv_tilde_phased[i]),
+            };
+        }
+        self.hadamard_16(t_orig)
     }
     fn sqr_16(&self, x: Theta4DFp4) -> Theta4DFp4 {
         std::array::from_fn(|i| self.sqr(x[i]))
@@ -2191,26 +2372,34 @@ impl Kani4DEngine {
         for &i in &st.nonzero_indices {
             t_orig[i] = h_p[i].mul(st.inv_tilde_nz[i]);
         }
+        // Cache (h_pm, inv_mu) per shift m so all vanishing indices sharing m reuse 1 recursive pair!
+        let mut m_cache: [Option<(Theta4D, F2)>; 16] = [None; 16];
         for &z_idx in &st.zero_indices {
             let mut filled = false;
             for m in 1usize..16 {
                 if st.nz_pos[z_idx ^ m].is_none() {
                     continue;
                 }
-                let Some(&i0) = st.nonzero_indices.iter().find(|&&ii| st.nz_pos[ii ^ m].is_some() && !t_orig[ii].is_zero()) else {
-                    continue;
-                };
-                let pm = Self::add_e0_4(surf, p, &st.r_combos[m]);
-                let mm = Self::sub_e0_4(surf, p, &st.r_combos[m]);
-                let th_pm = self.eval_glue_chain_fp2(surf, ops_m_glue, prev, &pm);
-                let th_mm = self.eval_glue_chain_fp2(surf, ops_m_glue, prev, &mm);
-                let h_pm = hadamard_16(mul_16(th_pm, th_mm));
                 let denom_at = |idx: usize| -> F2 {
                     let v = st.tilde_a_orig[idx ^ m];
                     if st.bm_dot_i(m, idx) { v.neg() } else { v }
                 };
-                let mu = h_pm[i0].mul(t_orig[i0].mul(denom_at(i0)).inv());
-                t_orig[z_idx] = h_pm[z_idx].mul(mu.mul(denom_at(z_idx)).inv());
+                if m_cache[m].is_none() {
+                    let Some(&i0) = st.nonzero_indices.iter().find(|&&ii| st.nz_pos[ii ^ m].is_some() && !t_orig[ii].is_zero()) else {
+                        continue;
+                    };
+                    let pm = Self::add_e0_4(surf, p, &st.r_combos[m]);
+                    let mm = Self::sub_e0_4(surf, p, &st.r_combos[m]);
+                    let th_pm = self.eval_glue_chain_fp2(surf, ops_m_glue, prev, &pm);
+                    let th_mm = self.eval_glue_chain_fp2(surf, ops_m_glue, prev, &mm);
+                    let h_pm = hadamard_16(mul_16(th_pm, th_mm));
+                    let inv_mu = t_orig[i0].mul(denom_at(i0)).mul(h_pm[i0].inv());
+                    m_cache[m] = Some((h_pm, inv_mu));
+                }
+                let (ref h_pm, inv_mu) = m_cache[m].as_ref().unwrap();
+                let inv_d = st.inv_tilde_nz[z_idx ^ m];
+                let inv_d_signed = if st.bm_dot_i(m, z_idx) { inv_d.neg() } else { inv_d };
+                t_orig[z_idx] = h_pm[z_idx].mul(*inv_mu).mul(inv_d_signed);
                 filled = true;
                 break;
             }
@@ -2237,26 +2426,34 @@ impl Kani4DEngine {
         for &i in &st.nonzero_indices {
             t_orig[i] = self.f4.mul_fp2(h_p[i], st.inv_tilde_nz[i]);
         }
+        // Cache (h_pm, inv_mu) per shift m: slashes branching factor from 17^depth down to 3^depth!
+        let mut m_cache: [Option<(Theta4DFp4, Fp4)>; 16] = [None; 16];
         for &z_idx in &st.zero_indices {
             let mut filled = false;
             for m in 1usize..16 {
                 if st.nz_pos[z_idx ^ m].is_none() {
                     continue;
                 }
-                let Some(&i0) = st.nonzero_indices.iter().find(|&&ii| st.nz_pos[ii ^ m].is_some() && !self.f4.is_zero(t_orig[ii])) else {
-                    continue;
-                };
-                let pm = self.add_e0_4_fp4(p4, &st.r_combos_fp4[m]);
-                let mm = self.sub_e0_4_fp4(p4, &st.r_combos_fp4[m]);
-                let th_pm = self.eval_glue_chain_fp4(ops_m_glue, prev, &pm);
-                let th_mm = self.eval_glue_chain_fp4(ops_m_glue, prev, &mm);
-                let h_pm = self.f4.hadamard_16(self.f4.mul_16(th_pm, th_mm));
                 let denom_at = |idx: usize| -> F2 {
                     let v = st.tilde_a_orig[idx ^ m];
                     if st.bm_dot_i(m, idx) { v.neg() } else { v }
                 };
-                let mu = self.f4.div(h_pm[i0], self.f4.mul_fp2(t_orig[i0], denom_at(i0)));
-                t_orig[z_idx] = self.f4.div(h_pm[z_idx], self.f4.mul_fp2(mu, denom_at(z_idx)));
+                if m_cache[m].is_none() {
+                    let Some(&i0) = st.nonzero_indices.iter().find(|&&ii| st.nz_pos[ii ^ m].is_some() && !self.f4.is_zero(t_orig[ii])) else {
+                        continue;
+                    };
+                    let pm = self.add_e0_4_fp4(p4, &st.r_combos_fp4[m]);
+                    let mm = self.sub_e0_4_fp4(p4, &st.r_combos_fp4[m]);
+                    let th_pm = self.eval_glue_chain_fp4(ops_m_glue, prev, &pm);
+                    let th_mm = self.eval_glue_chain_fp4(ops_m_glue, prev, &mm);
+                    let h_pm = self.f4.hadamard_16(self.f4.mul_16(th_pm, th_mm));
+                    let inv_mu = self.f4.div(self.f4.mul_fp2(t_orig[i0], denom_at(i0)), h_pm[i0]);
+                    m_cache[m] = Some((h_pm, inv_mu));
+                }
+                let (ref h_pm, inv_mu) = m_cache[m].as_ref().unwrap();
+                let inv_d = st.inv_tilde_nz[z_idx ^ m];
+                let inv_d_signed = if st.bm_dot_i(m, z_idx) { inv_d.neg() } else { inv_d };
+                t_orig[z_idx] = self.f4.mul_fp2(self.f4.mul(h_pm[z_idx], *inv_mu), inv_d_signed);
                 filled = true;
                 break;
             }
@@ -2422,11 +2619,6 @@ impl Kani4DEngine {
 
         let p_push_e0: Vec<EcPt4> = push_a0_pts.iter().map(|&(p, q)| [p, q, None, None]).collect();
         let last_fp2_step = e_kani - 1; // 128
-        const SYM_PAIRS: [(usize, usize); 10] = [
-            (0, 0), (0, 1), (0, 2), (0, 3),
-            (1, 1), (1, 2), (1, 3),
-            (2, 2), (2, 3), (3, 3),
-        ];
 
         let mut min_g = 1usize;
         let (null_final, p_final) = loop {
@@ -2462,153 +2654,262 @@ impl Kani4DEngine {
 
             let mut fail_s = 0usize;
             for s in (step + 1)..=last_fp2_step {
+                let is_last = s == last_fp2_step;
                 let a_cur = hadamard_16(sqr_16(null_c));
                 if a_cur.iter().any(|x| x.is_zero()) {
                     fail_s = s;
                     break;
                 }
-                let cur_dbls = stack.last().unwrap().1;
-                let inv_a_cur = if cur_dbls > 0 {
-                    let (inv_a, inv_null) = batch_inv_32(a_cur, null_c)?;
-                    let mut cur_t = stack.last().unwrap().0;
-                    let mut rem = cur_dbls;
-                    while rem > 0 {
-                        let k_dbl = optimal_tree_split(rem);
-                        for _ in 0..k_dbl {
-                            for j in 0..4 {
-                                cur_t[j] = theta4_double_fast(&inv_null, &inv_a, cur_t[j]);
-                            }
-                        }
-                        rem -= k_dbl;
-                        stack.push((cur_t, rem));
-                    }
-                    inv_a
-                } else {
-                    batch_inv_16(a_cur)?
-                };
-                let (r_cur, rem_d) = stack.pop().unwrap();
-                debug_assert_eq!(rem_d, 0);
-
-                // Fast 4-sqrt + 1-inv generic step (identical to kani4d_verifier.rs!)
-                let u_arr_g: [Theta4D; 4] = [
-                    hadamard_16(sqr_16(r_cur[0])),
-                    hadamard_16(sqr_16(r_cur[1])),
-                    hadamard_16(sqr_16(r_cur[2])),
-                    hadamard_16(sqr_16(r_cur[3])),
-                ];
+                let a0 = a_cur[0];
                 let mut s_root_g = [F2::ZERO; 16];
                 let mut inv_s_root = [F2::ZERO; 16];
                 s_root_g[0] = F2::ONE;
                 inv_s_root[0] = F2::ONE;
-                let a0 = a_cur[0];
-                let inv_a0 = inv_a_cur[0];
-                let sq_out = F2::sqrt_batch_4([
-                    a_cur[1].mul(inv_a0),
-                    a_cur[2].mul(inv_a0),
-                    a_cur[4].mul(inv_a0),
-                    a_cur[8].mul(inv_a0),
-                ])?;
-                let mut u0s = [F2::ZERO; 4];
-                for j in 0..4 {
-                    let bit = 1usize << j;
-                    s_root_g[bit] = sq_out[j];
-                    inv_s_root[bit] = sq_out[j].mul(a0).mul(inv_a_cur[bit]);
-                    u0s[j] = u_arr_g[j][0];
-                }
-                let p01 = u0s[0].mul(u0s[1]);
-                let p23 = u0s[2].mul(u0s[3]);
-                let inv_all = p01.mul(p23).inv();
-                let inv_01 = inv_all.mul(p23);
-                let inv_23 = inv_all.mul(p01);
-                let inv_cj = [
-                    s_root_g[1].mul(inv_01.mul(u0s[1])),
-                    s_root_g[2].mul(inv_01.mul(u0s[0])),
-                    s_root_g[4].mul(inv_23.mul(u0s[3])),
-                    s_root_g[8].mul(inv_23.mul(u0s[2])),
-                ];
-                for &i in &[3usize, 5, 6, 9, 10, 12, 7, 11, 13, 14, 15] {
-                    let j = i.trailing_zeros() as usize;
-                    let prev = i ^ (1 << j);
-                    let sr = u_arr_g[j][prev].mul(inv_cj[j]).mul(inv_s_root[prev]);
-                    s_root_g[i] = sr;
-                    inv_s_root[i] = sr.mul(a0).mul(inv_a_cur[i]);
-                }
+                let mut lam_neg = [false; 4];
 
-                let mut eq_g = [(0u64, 0u8); 64];
-                let mut eq_len = 0usize;
-                for j in 0..4 {
-                    let uj = u_arr_g[j];
-                    let bit = 1usize << j;
-                    let mut c_j: Option<F2> = None;
-                    for i in 0..16 {
-                        let t = i ^ bit;
-                        if i > t {
-                            continue;
-                        }
-                        let inv_pair = inv_s_root[i].mul(inv_s_root[t]);
-                        for &idx in &[i, t] {
-                            let r_val = uj[idx].mul(inv_pair);
-                            let sig = if let Some(cj) = c_j {
-                                if r_val == cj { 0u8 } else if r_val == cj.neg() { 1u8 } else { return None }
-                            } else {
-                                c_j = Some(r_val);
-                                0u8
-                            };
-                            let mut row = (1u64 << i) ^ (1u64 << t);
-                            for (b_idx, &(r, ss)) in SYM_PAIRS.iter().enumerate() {
-                                let cond = if r == ss {
-                                    r == j && ((idx >> r) & 1) != 0
-                                } else {
-                                    (ss == j && ((idx >> r) & 1) != 0) ^ (r == j && ((idx >> ss) & 1) != 0)
-                                };
-                                if cond {
-                                    row ^= 1u64 << (16 + b_idx);
+                if !is_last {
+                    let (inv_a_cur, inv_null) = batch_inv_32(a_cur, null_c)?;
+                    let inv_a0 = inv_a_cur[0];
+                    let cur_dbls = stack.last().unwrap().1;
+                    if cur_dbls > 1 {
+                        let mut cur_t = stack.last().unwrap().0;
+                        let mut rem = cur_dbls;
+                        while rem > 1 {
+                            let k_dbl = optimal_tree_split(rem - 1);
+                            for _ in 0..k_dbl {
+                                for j in 0..4 {
+                                    cur_t[j] = theta4_double_fast(&inv_null, &inv_a_cur, cur_t[j]);
                                 }
                             }
-                            row |= 1u64 << (16 + 10 + j);
-                            eq_g[eq_len] = (row, sig);
-                            eq_len += 1;
+                            rem -= k_dbl;
+                            stack.push((cur_t, rem));
                         }
                     }
-                }
-                let sol_g = solve_f2_linear_u64_stack(eq_g, eq_len, 30)?;
-                let mut tilde_orig = [F2::ZERO; 16];
-                let mut inv_tilde_g = [F2::ZERO; 16];
-                for i in 0..16 {
-                    if ((sol_g >> i) & 1) != 0 {
-                        tilde_orig[i] = s_root_g[i].neg();
-                        inv_tilde_g[i] = inv_s_root[i].neg();
+                    let q_cur = if s + 1 < last_fp2_step {
+                        let (q, rem_d) = stack.pop().unwrap();
+                        debug_assert_eq!(rem_d, 1);
+                        q
                     } else {
-                        tilde_orig[i] = s_root_g[i];
-                        inv_tilde_g[i] = inv_s_root[i];
+                        let (q, rem_d) = stack.last().unwrap();
+                        debug_assert_eq!(*rem_d, 1);
+                        *q
+                    };
+
+                    // Zero-Sqrt + Zero-`eq_g` Closed-Form 8-Torsion Step:
+                    //   j = 3 skips 2nd half of doubling, r_cur[3], and u_arr_g[3];
+                    //   j = 0..3 computes r_cur[j]^2 ONLY on the 8 nonzero indices;
+                    //   ONE batch_inv_7 recovers s_root_g[1,2,4,8] + inv_u0s[0..3]!
+                    let mut w0 = [F2::ZERO; 4];
+                    let mut wb = [F2::ZERO; 4];
+                    let mut fast_ok = true;
+                    {
+                        let w3 = hadamard_16_lazy(sqr_16_push(q_cur[3]));
+                        let w0_c = w3[0].mul_lazy_canon(F2::ONE);
+                        let wb_c = w3[8].mul_lazy_canon(F2::ONE);
+                        let z0 = w3[0].sqr_lazy().mul_lazy_canon(inv_a_cur[0]);
+                        let z8 = w3[8].sqr_lazy().mul_lazy_canon(inv_a_cur[8]);
+                        if w0_c.is_zero() || wb_c.is_zero() {
+                            fast_ok = false;
+                        } else if z8 == z0 {
+                            w0[3] = w0_c;
+                            wb[3] = wb_c;
+                            lam_neg[3] = false;
+                        } else if z8 == z0.neg() {
+                            w0[3] = w0_c;
+                            wb[3] = wb_c;
+                            lam_neg[3] = true;
+                        } else {
+                            fast_ok = false;
+                        }
+                    }
+                    let mut u_arr_g_lazy = [[F2::ZERO; 16]; 3];
+                    if fast_ok {
+                        for j in 0..3 {
+                            let bit = 1usize << j;
+                            let w_lazy = hadamard_16_lazy(sqr_16_push(q_cur[j]));
+                            let mut z = [F2::ZERO; 16];
+                            for i in 0..16 {
+                                z[i] = w_lazy[i].sqr_lazy().mul_lazy_canon(inv_a_cur[i]);
+                            }
+                            let w0_c = w_lazy[0].mul_lazy_canon(F2::ONE);
+                            let wb_c = w_lazy[bit].mul_lazy_canon(F2::ONE);
+                            if w0_c.is_zero() || wb_c.is_zero() {
+                                fast_ok = false;
+                                break;
+                            } else if z[bit] == z[0] {
+                                w0[j] = w0_c;
+                                wb[j] = wb_c;
+                                lam_neg[j] = false;
+                            } else if z[bit] == z[0].neg() {
+                                w0[j] = w0_c;
+                                wb[j] = wb_c;
+                                lam_neg[j] = true;
+                            } else {
+                                fast_ok = false;
+                                break;
+                            }
+                            let h_lazy = hadamard_16_lazy(z);
+                            let target_bit = lam_neg[j] as usize;
+                            let mut r_sq = [F2::ZERO; 16];
+                            for i in 0..16 {
+                                if ((i >> j) & 1) == target_bit {
+                                    r_sq[i] = h_lazy[i].mul_lazy_canon(inv_null[i]).sqr();
+                                }
+                            }
+                            u_arr_g_lazy[j] = hadamard_16_lazy(r_sq);
+                        }
+                    }
+
+                    if fast_ok {
+                        let u0s = [
+                            u_arr_g_lazy[0][0].mul_lazy_canon(F2::ONE),
+                            u_arr_g_lazy[1][0].mul_lazy_canon(F2::ONE),
+                            u_arr_g_lazy[2][0].mul_lazy_canon(F2::ONE),
+                        ];
+                        let inv7 = batch_inv_7([
+                            u0s[0], u0s[1], u0s[2],
+                            w0[0], w0[1], w0[2], w0[3],
+                        ])?;
+                        for j in 0..4 {
+                            let bit = 1usize << j;
+                            let mut sr = wb[j].mul(inv7[3 + j]);
+                            if lam_neg[j] {
+                                sr = sr.mul_imag_unit();
+                            }
+                            s_root_g[bit] = sr;
+                            inv_s_root[bit] = sr.mul(a0).mul(inv_a_cur[bit]);
+                        }
+                        let inv_cj = [
+                            s_root_g[1].mul(inv7[0]),
+                            s_root_g[2].mul(inv7[1]),
+                            s_root_g[4].mul(inv7[2]),
+                        ];
+                        for &i in &[3usize, 5, 6, 9, 10, 12, 7, 11, 13, 14, 15] {
+                            let j = i.trailing_zeros() as usize;
+                            let prev = i ^ (1 << j);
+                            let sr = u_arr_g_lazy[j][prev].mul_lazy_canon(inv_cj[j]).mul(inv_s_root[prev]);
+                            s_root_g[i] = sr;
+                            inv_s_root[i] = sr.mul(a0).mul(inv_a_cur[i]);
+                        }
+                    } else {
+                        let r_cur = [
+                            theta4_double_fast(&inv_null, &inv_a_cur, q_cur[0]),
+                            theta4_double_fast(&inv_null, &inv_a_cur, q_cur[1]),
+                            theta4_double_fast(&inv_null, &inv_a_cur, q_cur[2]),
+                            theta4_double_fast(&inv_null, &inv_a_cur, q_cur[3]),
+                        ];
+                        let u4: [Theta4D; 4] = [
+                            hadamard_16_lazy(sqr_16(r_cur[0])),
+                            hadamard_16_lazy(sqr_16(r_cur[1])),
+                            hadamard_16_lazy(sqr_16(r_cur[2])),
+                            hadamard_16_lazy(sqr_16(r_cur[3])),
+                        ];
+                        let u0s = [
+                            u4[0][0].mul_lazy_canon(F2::ONE),
+                            u4[1][0].mul_lazy_canon(F2::ONE),
+                            u4[2][0].mul_lazy_canon(F2::ONE),
+                            u4[3][0].mul_lazy_canon(F2::ONE),
+                        ];
+                        let p01 = u0s[0].mul(u0s[1]);
+                        let p23 = u0s[2].mul(u0s[3]);
+                        let (sq_out, inv_all) = F2::sqrt_batch_4_plus_inv(
+                            [
+                                a_cur[1].mul(inv_a0),
+                                a_cur[2].mul(inv_a0),
+                                a_cur[4].mul(inv_a0),
+                                a_cur[8].mul(inv_a0),
+                            ],
+                            p01.mul(p23),
+                        )?;
+                        for j in 0..4 {
+                            let bit = 1usize << j;
+                            s_root_g[bit] = sq_out[j];
+                            inv_s_root[bit] = sq_out[j].mul(a0).mul(inv_a_cur[bit]);
+                            lam_neg[j] = u4[j][bit].mul_lazy_canon(F2::ONE) == u0s[j].neg();
+                        }
+                        let inv_01 = inv_all.mul(p23);
+                        let inv_23 = inv_all.mul(p01);
+                        let inv_cj = [
+                            s_root_g[1].mul(inv_01.mul(u0s[1])),
+                            s_root_g[2].mul(inv_01.mul(u0s[0])),
+                            s_root_g[4].mul(inv_23.mul(u0s[3])),
+                        ];
+                        for &i in &[3usize, 5, 6, 9, 10, 12, 7, 11, 13, 14, 15] {
+                            let j = i.trailing_zeros() as usize;
+                            let prev = i ^ (1 << j);
+                            let sr = u4[j][prev].mul_lazy_canon(inv_cj[j]).mul(inv_s_root[prev]);
+                            s_root_g[i] = sr;
+                            inv_s_root[i] = sr.mul(a0).mul(inv_a_cur[i]);
+                        }
+                    }
+                } else {
+                    // Single final F_{p^2} step (`s == last_fp2_step`): sqrt_batch_4_plus_inv + closed-form diag_phases!
+                    let inv_a_cur = batch_inv_16(a_cur)?;
+                    let inv_a0 = inv_a_cur[0];
+                    let (r_cur, rem_d) = stack.pop().unwrap();
+                    debug_assert_eq!(rem_d, 0);
+                    let u4: [Theta4D; 4] = [
+                        hadamard_16_lazy(sqr_16_push(r_cur[0])),
+                        hadamard_16_lazy(sqr_16_push(r_cur[1])),
+                        hadamard_16_lazy(sqr_16_push(r_cur[2])),
+                        hadamard_16_lazy(sqr_16_push(r_cur[3])),
+                    ];
+                    let u0s = [
+                        u4[0][0].mul_lazy_canon(F2::ONE),
+                        u4[1][0].mul_lazy_canon(F2::ONE),
+                        u4[2][0].mul_lazy_canon(F2::ONE),
+                        u4[3][0].mul_lazy_canon(F2::ONE),
+                    ];
+                    let p01 = u0s[0].mul(u0s[1]);
+                    let p23 = u0s[2].mul(u0s[3]);
+                    let (sq_out, inv_all) = F2::sqrt_batch_4_plus_inv(
+                        [
+                            a_cur[1].mul(inv_a0),
+                            a_cur[2].mul(inv_a0),
+                            a_cur[4].mul(inv_a0),
+                            a_cur[8].mul(inv_a0),
+                        ],
+                        p01.mul(p23),
+                    )?;
+                    for j in 0..4 {
+                        let bit = 1usize << j;
+                        s_root_g[bit] = sq_out[j];
+                        inv_s_root[bit] = sq_out[j].mul(a0).mul(inv_a_cur[bit]);
+                        lam_neg[j] = u4[j][bit].mul_lazy_canon(F2::ONE) == u0s[j].neg();
+                    }
+                    let inv_01 = inv_all.mul(p23);
+                    let inv_23 = inv_all.mul(p01);
+                    let inv_cj = [
+                        s_root_g[1].mul(inv_01.mul(u0s[1])),
+                        s_root_g[2].mul(inv_01.mul(u0s[0])),
+                        s_root_g[4].mul(inv_23.mul(u0s[3])),
+                    ];
+                    for &i in &[3usize, 5, 6, 9, 10, 12, 7, 11, 13, 14, 15] {
+                        let j = i.trailing_zeros() as usize;
+                        let prev = i ^ (1 << j);
+                        let sr = u4[j][prev].mul_lazy_canon(inv_cj[j]).mul(inv_s_root[prev]);
+                        s_root_g[i] = sr;
+                        inv_s_root[i] = sr.mul(a0).mul(inv_a_cur[i]);
                     }
                 }
-                let mut b_mat_g = [[0u8; 4]; 4];
-                for (b_idx, &(r, ss)) in SYM_PAIRS.iter().enumerate() {
-                    let bit = ((sol_g >> (16 + b_idx)) & 1) as u8;
-                    b_mat_g[r][ss] = bit;
-                    b_mat_g[ss][r] = bit;
-                }
-                let u_phases = precompute_u_phases(&b_mat_g);
-                null_c = hadamard_16(apply_u_phases(&u_phases, tilde_orig));
+
+                let diag_phases = precompute_diag_phases(lam_neg);
+                null_c = hadamard_16(apply_u_phases(&diag_phases, s_root_g));
+                let inv_tilde_phased = apply_u_phases(&diag_phases, inv_s_root);
 
                 for node in stack.iter_mut() {
                     for j in 0..4 {
-                        let h_lazy = hadamard_16_lazy(sqr_16(node.0[j]));
-                        let t_orig = mul_16_lazy_canon(h_lazy, inv_tilde_g);
-                        node.0[j] = hadamard_16(apply_u_phases(&u_phases, t_orig));
+                        let h_lazy = hadamard_16_lazy(sqr_16_push(node.0[j]));
+                        node.0[j] = hadamard_16_push(mul_16_lazy_canon(h_lazy, inv_tilde_phased));
                     }
                     node.1 -= 1;
                 }
                 for pt in p_c.iter_mut() {
-                    let h_lazy = hadamard_16_lazy(sqr_16(*pt));
-                    let t_orig = mul_16_lazy_canon(h_lazy, inv_tilde_g);
-                    *pt = hadamard_16(apply_u_phases(&u_phases, t_orig));
+                    let h_lazy = hadamard_16_lazy(sqr_16_push(*pt));
+                    *pt = hadamard_16_push(mul_16_lazy_canon(h_lazy, inv_tilde_phased));
                 }
                 for hj in h_c.iter_mut() {
-                    let hp = self.f4.hadamard_16(self.f4.sqr_16(*hj));
-                    let t_orig: Theta4DFp4 = std::array::from_fn(|i| self.f4.mul_fp2(hp[i], inv_tilde_g[i]));
-                    *hj = self.f4.hadamard_16(self.f4.apply_u_phases(&u_phases, t_orig));
+                    *hj = self.f4.push_step_fp4(*hj, &inv_tilde_phased);
                 }
             }
 
@@ -2679,7 +2980,7 @@ impl Kani4DEngine {
             let p_end: Vec<Theta4D> = p_c
                 .into_iter()
                 .map(|pt| {
-                    let h_lazy = hadamard_16_lazy(sqr_16(pt));
+                    let h_lazy = hadamard_16_lazy(sqr_16_push(pt));
                     norm_proj_16(hadamard_16(mul_16_lazy_canon(h_lazy, inv_tilde)))
                 })
                 .collect();
@@ -2711,6 +3012,8 @@ impl Kani4DEngine {
 // 8. Forward Challenge Walk + Dual_Ch Packing + Twist-Safe IsogenyToIdeal
 // ============================================================================
 
+/// 1-Pass Forward Challenge Walk + Direct Dual_Ch Recovery!
+/// Computes all 64 dual indices in ONE forward pass (eliminates 64 backward Ferrari solves + 1 CZ at X_ch!).
 fn forward_challenge_walk_with_dual(
     a_com: F2,
     b_com: F2,
@@ -2725,57 +3028,46 @@ fn forward_challenge_walk_with_dual(
     let t0 = r5_sorted[(raw_c[0] % 5) as usize];
     let (mut fa, mut fb, mut ftb) = t2_step_with_back(a_com, b_com, t0)?;
     let mut ch_roots = Vec::with_capacity(l_ch);
-    let mut verts = Vec::with_capacity(l_ch + 1);
-    let mut t_backs = Vec::with_capacity(l_ch + 1);
     ch_roots.push(t0);
-    verts.push((a_com, b_com));
-    verts.push((fa, fb));
-    t_backs.push(F2::ZERO);
-    t_backs.push(ftb);
+    let mut dual_indices = vec![0u8; l_ch];
 
     for st_i in 1..l_ch {
         let cands = ferrari_sorted_branches(fa, fb, ftb)?;
-        let tf = cands[(raw_c[st_i] & 3) as usize];
+        let idx_fwd = (raw_c[st_i] & 3) as usize;
+        // Exact dual index at verts[st_i] = position of ftb among sorted({ftb} U (cands \ {cands[idx_fwd]})):
+        let mut dual_idx = 0u8;
+        for m in 0..4 {
+            if m != idx_fwd && cands[m].cmp_canonical(ftb).is_lt() {
+                dual_idx += 1;
+            }
+        }
+        dual_indices[l_ch - st_i] = dual_idx;
+        let tf = cands[idx_fwd];
         let (an, bn, tbn) = t2_step_with_back(fa, fb, tf)?;
         ch_roots.push(tf);
         fa = an;
         fb = bn;
         ftb = tbn;
-        verts.push((fa, fb));
-        t_backs.push(ftb);
     }
 
-    let (a_ch, b_ch) = verts[l_ch];
-    let r5_ch = r5_coeffs(a_ch, b_ch);
-    let r5_ch_sorted = find_all_roots_fp2_safe(&Poly::from_slice(&r5_ch), 40)?;
-    if r5_ch_sorted.len() != 5 {
-        return None;
+    // At X_ch = (fa, fb), ftb is t_backs[l_ch]: find its index among all 5 sorted roots of R_5(X_ch)
+    // using ONE Ferrari call (ZERO Cantor-Zassenhaus at X_ch!)
+    let cands_ch = ferrari_sorted_branches(fa, fb, ftb)?;
+    let mut idx0 = 0usize;
+    for m in 0..4 {
+        if cands_ch[m].cmp_canonical(ftb).is_lt() {
+            idx0 += 1;
+        }
     }
-    let idx0 = r5_ch_sorted.iter().position(|&x| x == t_backs[l_ch])?;
     let dual_step0_is4 = idx0 == 4;
-    let mut dual_indices = Vec::with_capacity(l_ch);
-    dual_indices.push(if dual_step0_is4 { 0u8 } else { idx0 as u8 });
-
-    let (mut cur_a, mut cur_b, mut cur_tb) = t2_step_with_back(a_ch, b_ch, t_backs[l_ch])?;
-    debug_assert_eq!((cur_a, cur_b), verts[l_ch - 1]);
-    for j in 1..l_ch {
-        let k_vert = l_ch - j;
-        let cands_b = ferrari_sorted_branches(cur_a, cur_b, cur_tb)?;
-        let idx_j = cands_b.iter().position(|&x| x == t_backs[k_vert])?;
-        dual_indices.push(idx_j as u8);
-        let (an, bn, tbn) = t2_step_with_back(cur_a, cur_b, t_backs[k_vert])?;
-        cur_a = an;
-        cur_b = bn;
-        cur_tb = tbn;
-    }
-    debug_assert_eq!((cur_a, cur_b), (a_com, b_com));
+    dual_indices[0] = if dual_step0_is4 { 0u8 } else { idx0 as u8 };
 
     let mut dual_ch_bytes = vec![0u8; (2 * l_ch + 7) / 8];
     for (j, &idx) in dual_indices.iter().enumerate() {
         let bit_pos = 2 * j;
         dual_ch_bytes[bit_pos >> 3] |= (idx & 3) << (bit_pos & 7);
     }
-    Some((a_ch, b_ch, ch_roots, dual_step0_is4, dual_ch_bytes))
+    Some((fa, fb, ch_roots, dual_step0_is4, dual_ch_bytes))
 }
 
 fn inv_u64_mod_2_64(a: u64) -> u64 {
@@ -2938,11 +3230,16 @@ fn challenge_walk_to_ideal_from_state(
 
     let mut phi_chain = Vec::with_capacity(l_ch);
     let (mut ac, mut bc) = (a_com, b_com);
-    for &t_s in ch_roots {
+    let (mut mid_a, mut mid_b) = (a_com, b_com);
+    for (s_idx, &t_s) in ch_roots.iter().enumerate() {
         let (ap, bp, _, phi) = PhiStep::from_step(ac, bc, t_s).expect("PhiStep on ch_roots");
         phi_chain.push(phi);
         ac = ap;
         bc = bp;
+        if s_idx == 31 {
+            mid_a = ap;
+            mid_b = bp;
+        }
     }
 
     let is_killed_by_prefix = |d_pt: &Div, n_steps: usize| -> bool {
@@ -2976,7 +3273,16 @@ fn challenge_walk_to_ideal_from_state(
     let (base_idx, shft_idx) = if case_b1 { (0usize, (2usize, 3usize)) } else { (2usize, (0usize, 1usize)) };
     let h0 = &pows[shft_idx.0][l_ch - 1];
     let h1 = &pows[shft_idx.1][l_ch - 1];
-    for k in 1..l_ch {
+    let mut k_cur_div = pows[base_idx][0].clone();
+    if lam_a == 1 {
+        k_cur_div = jac.add(&k_cur_div, &pows[shft_idx.0][0]);
+    }
+    if lam_b == 1 {
+        k_cur_div = jac.add(&k_cur_div, &pows[shft_idx.1][0]);
+    }
+
+    // Stage 1 (k = 1..32) on X_0 with (1, 1) elimination (only max 3 evals/step!).
+    for k in 1..32 {
         let m_pow = l_ch - 1 - k;
         let q_sh = jac.multi_mul_2(
             U256::from_u64(lam_a),
@@ -2985,21 +3291,142 @@ fn challenge_walk_to_ideal_from_state(
             &pows[shft_idx.1][m_pow],
         );
         let q_base = jac.add(&pows[base_idx][m_pow], &q_sh);
-        let mut found = None;
-        'uv: for u in 0u64..2 {
-            for v in 0u64..2 {
-                let mut cand = q_base.clone();
-                if u == 1 { cand = jac.add(&cand, h0); }
-                if v == 1 { cand = jac.add(&cand, h1); }
-                if is_killed_by_prefix(&cand, k + 1) {
-                    found = Some((u, v));
-                    break 'uv;
-                }
+        let (u, v) = if is_killed_by_prefix(&q_base, k + 1) {
+            (0u64, 0u64)
+        } else if is_killed_by_prefix(&jac.add(&q_base, h1), k + 1) {
+            (0u64, 1u64)
+        } else if is_killed_by_prefix(&jac.add(&q_base, h0), k + 1) {
+            (1u64, 0u64)
+        } else {
+            (1u64, 1u64)
+        };
+        if u == 1 {
+            lam_a |= 1u64 << k;
+            k_cur_div = jac.add(&k_cur_div, &pows[shft_idx.0][k]);
+        }
+        if v == 1 {
+            lam_b |= 1u64 << k;
+            k_cur_div = jac.add(&k_cur_div, &pows[shft_idx.1][k]);
+        }
+    }
+
+    // Stage 2 (k = 32..64): Push 5 points across phi_0..phi_31 onto X_32, lift to H5Jac(mid_a, mid_b),
+    // and evaluate ONLY phi_32..phi_63 (cuts eval_cf calls by 2.5x!), with automatic fallback to X_0!
+    let eval_prefix32 = |d_pt: &Div| -> [F2; 4] {
+        let mut kc = jac.mumford_to_kummer_cf(d_pt);
+        for s_i in 0..32 {
+            kc = phi_chain[s_i].eval_cf(kc);
+        }
+        kc
+    };
+    let s0_mid_src = &pows[shft_idx.0][32];
+    let s1_mid_src = &pows[shft_idx.1][32];
+    let kp_32 = eval_prefix32(&k_cur_div);
+    let ks0_32 = eval_prefix32(s0_mid_src);
+    let ks1_32 = eval_prefix32(s1_mid_src);
+    let kps0_32 = eval_prefix32(&jac.add(&k_cur_div, s0_mid_src));
+    let kps1_32 = eval_prefix32(&jac.add(&k_cur_div, s1_mid_src));
+
+    let try_lift_3 = |j_mid: &H5Jac| -> Option<(Div, Div, Div)> {
+        let p_m = j_mid.kummer_cf_to_mumford(kp_32)?;
+        let s0_raw = j_mid.kummer_cf_to_mumford(ks0_32)?;
+        let s0_m = if proj_eq4(j_mid.mumford_to_kummer_cf(&j_mid.add(&p_m, &s0_raw)), kps0_32) {
+            s0_raw
+        } else {
+            let ns0 = j_mid.neg(&s0_raw);
+            if proj_eq4(j_mid.mumford_to_kummer_cf(&j_mid.add(&p_m, &ns0)), kps0_32) {
+                ns0
+            } else {
+                return None;
+            }
+        };
+        let s1_raw = j_mid.kummer_cf_to_mumford(ks1_32)?;
+        let s1_m = if proj_eq4(j_mid.mumford_to_kummer_cf(&j_mid.add(&p_m, &s1_raw)), kps1_32) {
+            s1_raw
+        } else {
+            let ns1 = j_mid.neg(&s1_raw);
+            if proj_eq4(j_mid.mumford_to_kummer_cf(&j_mid.add(&p_m, &ns1)), kps1_32) {
+                ns1
+            } else {
+                return None;
+            }
+        };
+        Some((p_m, s0_m, s1_m))
+    };
+
+    let mid_lifted = H5Jac::new(mid_a, mid_b, None, None).and_then(|j0| {
+        let r6 = j0.roots6;
+        if let Some(pts) = try_lift_3(&j0) {
+            Some((j0, pts))
+        } else {
+            let j1 = H5Jac::new(mid_a, mid_b, Some(ctx.params.delta_tw), Some(r6))?;
+            let pts = try_lift_3(&j1)?;
+            Some((j1, pts))
+        }
+    });
+
+    if let Some((j_mid, (mut p_mid_cur, s0_mid, s1_mid))) = mid_lifted {
+        let mut s0_pows: Vec<Div> = Vec::with_capacity(32);
+        let mut s1_pows: Vec<Div> = Vec::with_capacity(32);
+        s0_pows.push(s0_mid);
+        s1_pows.push(s1_mid);
+        for _ in 1..32 {
+            let n0 = j_mid.dbl(s0_pows.last().unwrap());
+            let n1 = j_mid.dbl(s1_pows.last().unwrap());
+            s0_pows.push(n0);
+            s1_pows.push(n1);
+        }
+        let h0_m = &s0_pows[31];
+        let h1_m = &s1_pows[31];
+        let is_killed_mid = |d_pt: &Div, m_steps: usize| -> bool {
+            let mut kc = j_mid.mumford_to_kummer_cf(d_pt);
+            for s_i in 0..m_steps {
+                kc = phi_chain[32 + s_i].eval_cf(kc);
+            }
+            is_origin(kc)
+        };
+        for m in 0..32 {
+            let q_base = j_mid.mul_pow2(31 - m, &p_mid_cur);
+            let (u, v) = if is_killed_mid(&q_base, m + 1) {
+                (0u64, 0u64)
+            } else if is_killed_mid(&j_mid.add(&q_base, h1_m), m + 1) {
+                (0u64, 1u64)
+            } else if is_killed_mid(&j_mid.add(&q_base, h0_m), m + 1) {
+                (1u64, 0u64)
+            } else {
+                (1u64, 1u64)
+            };
+            if u == 1 {
+                lam_a |= 1u64 << (32 + m);
+                p_mid_cur = j_mid.add(&p_mid_cur, &s0_pows[m]);
+            }
+            if v == 1 {
+                lam_b |= 1u64 << (32 + m);
+                p_mid_cur = j_mid.add(&p_mid_cur, &s1_pows[m]);
             }
         }
-        let (u, v) = found.expect("Challenge Hensel lift failed");
-        if u == 1 { lam_a |= 1u64 << k; }
-        if v == 1 { lam_b |= 1u64 << k; }
+    } else {
+        for k in 32..l_ch {
+            let m_pow = l_ch - 1 - k;
+            let q_base = jac.mul_pow2(m_pow, &k_cur_div);
+            let (u, v) = if is_killed_by_prefix(&q_base, k + 1) {
+                (0u64, 0u64)
+            } else if is_killed_by_prefix(&jac.add(&q_base, h1), k + 1) {
+                (0u64, 1u64)
+            } else if is_killed_by_prefix(&jac.add(&q_base, h0), k + 1) {
+                (1u64, 0u64)
+            } else {
+                (1u64, 1u64)
+            };
+            if u == 1 {
+                lam_a |= 1u64 << k;
+                k_cur_div = jac.add(&k_cur_div, &pows[shft_idx.0][k]);
+            }
+            if v == 1 {
+                lam_b |= 1u64 << k;
+                k_cur_div = jac.add(&k_cur_div, &pows[shft_idx.1][k]);
+            }
+        }
     }
 
     let coords_4 = if case_b1 { [1, lam_a, 0, lam_b] } else { [lam_a, 1, lam_b, 0] };
@@ -3037,19 +3464,98 @@ fn challenge_walk_to_ideal(
 // ============================================================================
 
 /// Shared O(k log k) divide-and-conquer 4D discrete log in J[2^k] across N target points at once!
-/// Caches 16-entry Shamir LUTs per offset across all targets (~3x faster than rebuilding!).
-fn jac_4d_dlog_2pow_n<const N: usize>(
+/// Uses 4-way batched doubling for `pows` (saves 3*k invs!) + projective `multi_mul_4_lut`!
+fn jac_4d_dlog_2pow_n_with_lut<const N: usize>(
     jac: &H5Jac,
     basis4: &[Div; 4],
     targets: &[Div; N],
     k_exp: usize,
-) -> [[U256; 4]; N] {
+) -> ([[U256; 4]; N], Option<Vec<Div>>) {
     let mut pows: Vec<Vec<Div>> = vec![Vec::with_capacity(k_exp); 4];
     for r in 0..4 {
         pows[r].push(basis4[r].clone());
-        for _ in 1..k_exp {
-            let nxt = jac.dbl(pows[r].last().unwrap());
-            pows[r].push(nxt);
+    }
+    let f4 = jac.g5.c[4];
+    let f3 = jac.g5.c[3];
+    let f2 = jac.g5.c[2];
+    for _ in 1..k_exp {
+        let mut all_deg2 = true;
+        let mut cur = [[F2::ZERO; 4]; 4];
+        for r in 0..4 {
+            let d = pows[r].last().unwrap();
+            if d.u.len == 3 {
+                cur[r] = [d.u.c[0], d.u.c[1], d.v.c[0], if d.v.len > 1 { d.v.c[1] } else { F2::ZERO }];
+            } else {
+                all_deg2 = false;
+                break;
+            }
+        }
+        let mut batched_ok = false;
+        if all_deg2 {
+            let mut prep = [(F2::ZERO, F2::ZERO, F2::ZERO, F2::ZERO); 4];
+            let mut ok = true;
+            for r in 0..4 {
+                let [u0, u1, v0, v1] = cur[r];
+                let tv0 = v0.double();
+                let tv1 = v1.double();
+                let inv1 = tv1.neg();
+                let inv0 = tv0.sub(tv1.mul(u1));
+                let rr = tv0.mul(inv0).add(tv1.sqr().mul(u0));
+                if rr.is_zero() { ok = false; break; }
+                let k2 = f4.sub(u1);
+                let k1 = f3.sub(u0).sub(u1.mul(k2));
+                let k0 = f2.sub(v1.sqr()).sub(u0.mul(k2)).sub(u1.mul(k1));
+                let kp1 = k1.sub(u1.mul(k2)).add(u1.sqr().sub(u0));
+                let kp0 = k0.sub(u0.mul(k2)).add(u1.mul(u0));
+                let w2_v = inv0.mul(kp0);
+                let w3_v = inv1.mul(kp1);
+                let sp1 = inv0.add(inv1).mul(kp0.add(kp1)).sub(w2_v).sub(w3_v).sub(u1.mul(w3_v));
+                let sp0 = w2_v.sub(u0.mul(w3_v));
+                if sp1.is_zero() { ok = false; break; }
+                prep[r] = (rr, sp1, sp0, rr.mul(sp1));
+            }
+            if ok {
+                let p01 = prep[0].3.mul(prep[1].3);
+                let p23 = prep[2].3.mul(prep[3].3);
+                let inv_all = p01.mul(p23).inv();
+                let inv_01 = inv_all.mul(p23);
+                let inv_23 = inv_all.mul(p01);
+                let w1s = [
+                    inv_01.mul(prep[1].3),
+                    inv_01.mul(prep[0].3),
+                    inv_23.mul(prep[3].3),
+                    inv_23.mul(prep[2].3),
+                ];
+                for r in 0..4 {
+                    let [u0, u1, v0, v1] = cur[r];
+                    let (rr, sp1, sp0, _) = prep[r];
+                    let w1 = w1s[r];
+                    let w2 = rr.mul(w1);
+                    let s1 = sp1.sqr().mul(w1);
+                    let w4 = rr.mul(w2);
+                    let w5 = w4.sqr();
+                    let s00 = sp0.mul(w2);
+                    let up1 = s00.double().sub(w5);
+                    let up0 = s00.sqr().add(w4.mul(v1).double()).add(w5.mul(u1.double().sub(f4)));
+                    let l2 = u1.add(s00);
+                    let l1 = u0.add(s00.mul(u1));
+                    let l0 = s00.mul(u0);
+                    let t = l2.sub(up1);
+                    let vp1 = s1.mul(l1.sub(up0).sub(up1.mul(t))).add(v1).neg();
+                    let vp0 = s1.mul(l0.sub(up0.mul(t))).add(v0).neg();
+                    pows[r].push(Div {
+                        u: Poly::from_slice(&[up0, up1, F2::ONE]),
+                        v: Poly::from_slice(&[vp0, vp1]),
+                    });
+                }
+                batched_ok = true;
+            }
+        }
+        if !batched_ok {
+            for r in 0..4 {
+                let nxt = jac.dbl(pows[r].last().unwrap());
+                pows[r].push(nxt);
+            }
         }
     }
     let mut lut_cache: Vec<Option<Vec<Div>>> = vec![None; k_exp];
@@ -3103,7 +3609,60 @@ fn jac_4d_dlog_2pow_n<const N: usize>(
         std::array::from_fn(|r| c_lo[r].wrapping_add(c_hi[r].shl(lo_len)))
     }
 
-    std::array::from_fn(|t| dlog_rec(jac, &pows, &mut lut_cache, k_exp, &targets[t], k_exp))
+    let res = std::array::from_fn(|t| dlog_rec(jac, &pows, &mut lut_cache, k_exp, &targets[t], k_exp));
+    (res, lut_cache[0].take())
+}
+
+fn jac_4d_dlog_2pow_n<const N: usize>(
+    jac: &H5Jac,
+    basis4: &[Div; 4],
+    targets: &[Div; N],
+    k_exp: usize,
+) -> [[U256; 4]; N] {
+    jac_4d_dlog_2pow_n_with_lut(jac, basis4, targets, k_exp).0
+}
+
+/// Fast O_5-equivariant 4D discrete log for `[T0, T1, T2, T3]` where `T2 = ±Phi(T0)` or `±Phi_bar(T0)`
+/// and `T3` follows the same O_5 action from `T1`!
+/// Computes ONLY 2 full 4D dlogs (`T0, T1`), reuses `lut0` (ZERO duplicate `build_lut_4`!),
+/// and returns `(cols, lut0)` so callers can also reuse `lut0` for final MSM!
+fn jac_4d_dlog_o5_fast_with_lut(
+    jac: &H5Jac,
+    basis4: &[Div; 4],
+    targets: &[Div; 4],
+    k_exp: usize,
+) -> ([[U256; 4]; 4], Vec<Div>) {
+    let mask = U256::mask_bits(k_exp);
+    let ([c0, c1], lut0_opt) =
+        jac_4d_dlog_2pow_n_with_lut(jac, basis4, &[targets[0].clone(), targets[1].clone()], k_exp);
+
+    // Action of Phi, -Phi, Phi_bar, -Phi_bar on coords [a0, a1, b0, b1] in basis [P, Phi(P), Q, Phi(Q)]:
+    let apply_mode = |c: [U256; 4], mode: usize| -> [U256; 4] {
+        let phi_pair = |u: U256, v: U256| -> (U256, U256) {
+            match mode {
+                0 => (v.bitand(mask), u.wrapping_sub(v).bitand(mask)),                  // +Phi
+                1 => (v.wrapping_neg().bitand(mask), v.wrapping_sub(u).bitand(mask)),   // -Phi
+                2 => (u.wrapping_add(v).wrapping_neg().bitand(mask), u.wrapping_neg().bitand(mask)), // +Phi_bar
+                _ => (u.wrapping_add(v).bitand(mask), u.bitand(mask)),                  // -Phi_bar
+            }
+        };
+        let (p0, p1) = phi_pair(c[0], c[1]);
+        let (q0, q1) = phi_pair(c[2], c[3]);
+        [p0, p1, q0, q1]
+    };
+
+    let lut0 = lut0_opt.unwrap_or_else(|| jac.build_lut_4(basis4));
+    for mode in 0..4 {
+        let c2 = apply_mode(c0, mode);
+        if jac.multi_mul_4_lut(c2, &lut0) == targets[2] {
+            let c3 = apply_mode(c1, mode);
+            if jac.multi_mul_4_lut(c3, &lut0) == targets[3] {
+                return ([c0, c1, c2, c3], lut0);
+            }
+        }
+    }
+    let [c2, c3] = jac_4d_dlog_2pow_n(jac, basis4, &[targets[2].clone(), targets[3].clone()], k_exp);
+    ([c0, c1, c2, c3], lut0)
 }
 
 fn pack_header_v2(
@@ -3287,7 +3846,8 @@ pub fn sign_online(
         }
         e_ch -= 2;
     }
-    let o_ch = right_order_of_o0_ideal(&h_ch, &O5::of_bi(BI::pow2(e_ch)), &ctx.p_bi);
+    let bar_h_ch = lat_conj(&(h_ch.clone(), BI::one()));
+    let o_ch = right_order_of_2pow_ideal(&h_ch, &bar_h_ch, e_ch, &ctx.p_bi);
     let ch_i2i_ms = t_ch0.elapsed().as_secs_f64() * 1e3;
 
     // ---- S3. SINGLE 8D LLL ON J = bar(H_ch) * I_sk + ANY ODD alpha1_ch IN H_ch ----
@@ -3302,11 +3862,8 @@ pub fn sign_online(
     };
     let alpha1_ch = q_scale_o5_2x(&u_ch_unit, &v_ch_short);
 
-    let mut lat_j = lat_mul(
-        &lat_conj(&(h_ch.clone(), BI::one())),
-        &(sk.i_sk.clone(), BI::one()),
-        &ctx.p_bi,
-    );
+    let target_j_det = BI::pow2(4 * (e_ch + sk.e_sk));
+    let mut lat_j = lat_mul_target_det(&bar_h_ch, &(sk.i_sk.clone(), BI::one()), &target_j_det, &ctx.p_bi);
     let mut norm_j = O5::of_bi(BI::pow2(e_ch + sk.e_sk));
     let mut strip_m = 0usize;
     let two_o_ch = lat_scale_int(2, &o_ch);
@@ -3339,12 +3896,12 @@ pub fn sign_online(
         a: sres.q_aux.a.shl(e_ch),
         b: sres.q_aux.b.shl(e_ch),
     };
+    let auxp_pre = AuxpPrecomp::new(&h_ch, e_ch, &o_ch, &sres.q_aux, &sres.q_aux_rat)
+        .expect("AuxpPrecomp");
     let mut aux_tries = 0usize;
     let qres_auxp = loop {
         aux_tries += 1;
-        let Some(h_auxp_0) = build_h_auxp_0_direct(
-            &h_ch, e_ch, &o_ch, &sres.q_aux, &sres.q_aux_rat, &ctx.p_bi, &mut rng,
-        ) else { continue };
+        let Some(h_auxp_0) = auxp_pre.sample(&ctx.p_bi, &mut rng) else { continue };
         let Some(best_auxp) = find_best_odd_nu_in_ideal(&h_auxp_0, &norm_hauxp0, &ctx.p_bi)
         else { continue };
         if (best_auxp.0.to_f64() * 0.5) / sqrt_p > F2::NU_RATIO_CAP {
@@ -3446,7 +4003,7 @@ pub fn sign_online(
             continue;
         }
         let Some(ds_pk) = lift_kani_7_on_h5(th_pk_k, pts_pk_k, &bpk.jac) else { continue };
-        let c_cols = jac_4d_dlog_2pow_n(&bpk.jac, &bpk.basis4, &ds_pk, k_bits);
+        let (c_cols, _) = jac_4d_dlog_o5_fast_with_lut(&bpk.jac, &bpk.basis4, &ds_pk, k_bits);
         let c_mat: [[U256; 4]; 4] = std::array::from_fn(|r| std::array::from_fn(|c| c_cols[c][r]));
         let Some(c_inv) = mat4_inv_mod_2k(&c_mat, mask_lift) else { continue };
         let c_inv_4: [[U256; 4]; 4] = std::array::from_fn(|r| std::array::from_fn(|c| c_inv[r][c].bitand(mask3)));
@@ -3474,7 +4031,7 @@ pub fn sign_online(
                     continue;
                 }
 
-                let a_cols = jac_4d_dlog_2pow_n(&bap.jac, &bap.basis4, &ds_ap, k_bits);
+                let (a_cols, lut_ap) = jac_4d_dlog_o5_fast_with_lut(&bap.jac, &bap.basis4, &ds_ap, k_bits);
                 let a_mat: [[U256; 4]; 4] =
                     std::array::from_fn(|r| std::array::from_fn(|c| a_cols[c][r]));
                 let m4 = mat4_mul_mod_2k(&a_mat, &c_inv, mask_lift);
@@ -3486,13 +4043,13 @@ pub fn sign_online(
                     // Reconstruct the exact canonical 2^{e_ver+1}-isotropic lift that verify() will use!
                     let Some(m_o5_ver) = decompress_o5_matrix(piv, kept_3, e_ver)
                     else { continue };
-                    chosen = Some((a_ap_cand, b_ap_cand, bap, piv, kept_3, m_o5_ver));
+                    chosen = Some((a_ap_cand, b_ap_cand, bap, lut_ap, piv, kept_3, m_o5_ver));
                     break 'outer_m;
                 }
             }
         }
     }
-    let (auxp_a, auxp_b, bap, piv, kept_3, m_o5) =
+    let (auxp_a, auxp_b, bap, lut_ap, piv, kept_3, m_o5) =
         chosen.expect("Failed to recover O_5-linear M for Dual-Challenge!");
     let m_kept_bit_lens = [
         kept_3[0].0.bit_len(),
@@ -3506,7 +4063,6 @@ pub fn sign_online(
 
     // Run F_ver once to determine exact (ch_factor, orient_idx) matching (ch_a, ch_b)!
     let [m00, m01, m10, m11] = m_o5;
-    let lut_ap = bap.jac.build_lut_4(&bap.basis4);
     let phi_o5 = |m: O5Mod| -> O5Mod { o5_mul_phi_mod(m, mask_lift) };
     let (k0_r, k2_r) = bap.jac.multi_mul_4_lut_pair(
         [m00.0, m00.1, m01.0, m01.1],
@@ -3608,6 +4164,562 @@ pub fn sign_full(
 ) -> (Sig2Dv2, Vec<u8>, SignTimings) {
     let com = precompute_commitment(ctx, nonce);
     sign_online(ctx, sk, &com, msg)
+}
+
+/// Deterministic zero-dependency multi-threaded offline commitment precomputation (`std::thread::scope`):
+///   1. Partitions commitment Qlapoti candidate trials deterministically across `n_threads` (lowest-index winner).
+///   2. Runs `ideal_to_isogeny_walk`, `evaluate_kani_4d`, and `i_com_1` concurrently!
+#[inline(never)]
+pub fn precompute_commitment_mt(
+    ctx: &SignerCtx,
+    nonce: &[u8; 32],
+    n_threads: usize,
+) -> PrecompCommitment {
+    let nt = n_threads.max(1);
+    if nt == 1 {
+        return precompute_commitment(ctx, nonce);
+    }
+    let t_c0 = Instant::now();
+    let sqrt_p = ctx.p_bi.to_f64().sqrt();
+    let norm_k = O5::of_bi(BI::pow2(F2::E_COM));
+
+    let mut batch_base = 0usize;
+    let (i_com, qres_com, com_tries) = loop {
+        let mut results: Vec<Option<([Vec8; 8], QlapotiRes)>> = vec![None; nt];
+        std::thread::scope(|s| {
+            let mut handles = Vec::with_capacity(nt);
+            for tid in 0..nt {
+                let trial_id = (batch_base + tid) as u64;
+                let norm_ref = &norm_k;
+                handles.push(s.spawn(move || {
+                    let mut seed_buf = [0u8; 40];
+                    seed_buf[0..32].copy_from_slice(nonce);
+                    seed_buf[32..40].copy_from_slice(&trial_id.to_le_bytes());
+                    let mut rng_t = ShakeRng::new(b"HumbertSign-2D-v3-CommitMT|", &seed_buf);
+                    let h = random_glue_2power_ideal(&ctx.surf, &ctx.p_bi, &mut rng_t);
+                    let best = find_best_odd_nu_in_ideal(&h, norm_ref, &ctx.p_bi)?;
+                    if (best.0.to_f64() * 0.5) / sqrt_p > F2::NU_RATIO_CAP {
+                        return None;
+                    }
+                    let qres = qlapoti_o5_brahmagupta_on_nu(
+                        &h, norm_ref, &best, F2::PRIME_F, &ctx.p_bi, &ctx.s2s_cache,
+                        &ctx.brahma_offs, 10,
+                    )?;
+                    Some((h, qres))
+                }));
+            }
+            for (tid, h) in handles.into_iter().enumerate() {
+                results[tid] = h.join().unwrap();
+            }
+        });
+        if let Some((win_tid, (h, qres))) = results
+            .into_iter()
+            .enumerate()
+            .find_map(|(tid, r)| r.map(|v| (tid, v)))
+        {
+            break (h, qres, batch_base + win_tid + 1);
+        }
+        batch_base += nt;
+    };
+
+    // Run `ideal_to_isogeny_walk`, `evaluate_kani_4d`, AND `i_com_1` concurrently!
+    let l_ch = 64usize;
+    let sh = ctx.surf.f - l_ch;
+    let g1 = ctx.surf.ec_mul_pow2(sh, ctx.surf.g1);
+    let g2 = ctx.surf.ec_mul_pow2(sh, ctx.surf.g2);
+    let push_pts = [
+        (g1, None),
+        (None, g1),
+        (g2, None),
+        (None, g2),
+        (g1, g1),
+        (ctx.surf.ec_add(g1, g2), None),
+        (g1, g2),
+    ];
+
+    let ((com_a, com_b), kres, i_com_1) = std::thread::scope(|s| {
+        let h_walk = s.spawn(|| ctx.surf.ideal_to_isogeny_walk(&i_com, F2::E_COM, &ctx.p_bi));
+        let h_kani = s.spawn(|| {
+            ctx.kani
+                .evaluate_kani_4d(&ctx.surf, &qres_com.n1, &qres_com.theta_2x, &push_pts)
+                .expect("4D-Kani for I_com")
+        });
+        let h_ic1 = s.spawn(|| {
+            left_ideal_mul_right_elt(
+                &i_com,
+                &q_conj_2x(&qres_com.alpha1_k),
+                &O5::of_bi(BI::pow2(F2::E_COM)),
+                &ctx.p_bi,
+            )
+            .expect("I_com_1")
+        });
+        (h_walk.join().unwrap(), h_kani.join().unwrap(), h_ic1.join().unwrap())
+    });
+
+    let j123_com = igusa_j123_from_poly(&h5_sextic_coeffs(com_a, com_b)).unwrap();
+    let j123_1 = g2_theta_to_rosenhain(kres.th_a1)
+        .and_then(|(l, m, n)| igusa_j123_from_poly(&poly_from_rosenhain(l, m, n)));
+    let (th_null, th_pts) = if j123_1 == Some(j123_com) {
+        (kres.th_a1, &kres.pts_a1)
+    } else {
+        (kres.th_a2, &kres.pts_a2)
+    };
+
+    let mut com_jac = H5Jac::new(com_a, com_b, None, None).unwrap();
+    let roots6 = com_jac.roots6;
+    let ds = if let Some(d) = lift_kani_7_on_h5(th_null, th_pts, &com_jac) {
+        d
+    } else {
+        com_jac = H5Jac::new(com_a, com_b, Some(ctx.params.delta_tw), Some(roots6)).unwrap();
+        lift_kani_7_on_h5(th_null, th_pts, &com_jac).expect("twist lift failed for X_com")
+    };
+    let mut com_pows: Vec<Vec<Div>> = vec![Vec::with_capacity(l_ch); 4];
+    for r in 0..4 {
+        com_pows[r].push(ds[r].clone());
+        for _ in 1..l_ch {
+            let nxt = com_jac.dbl(com_pows[r].last().unwrap());
+            com_pows[r].push(nxt);
+        }
+    }
+
+    let mut aux_rng = ShakeRng::new(b"HumbertSign-2D-v3-AuxSeedMT|", nonce);
+    let mut aux_rng_seed = [0u8; 32];
+    for chunk in aux_rng_seed.chunks_exact_mut(8) {
+        chunk.copy_from_slice(&aux_rng.next_u64().to_le_bytes());
+    }
+    let commit_ms = t_c0.elapsed().as_secs_f64() * 1e3;
+    PrecompCommitment {
+        qres_com,
+        com_a,
+        com_b,
+        com_jac,
+        com_pows,
+        i_com_1,
+        com_tries,
+        commit_ms,
+        aux_rng_seed,
+    }
+}
+
+/// Deterministic zero-dependency multi-threaded online signing (`std::thread::scope`):
+///   - S3: overlaps `find_best_odd_nu_in_ideal(H_ch)` with `lat_mul(bar(H_ch), I_sk)`.
+///   - S4: partitions `auxp` Qlapoti candidate search deterministically across `n_threads` (lowest-index winner).
+///   - S5: runs both independent `2^f` 4D-Kani chains (`kres_pk`, `kres_auxp`) in parallel!
+///   - S6: overlaps `ds_pk` 4D-DLP with parallel `auxp_cands` canonical basis & 2-bit precheck!
+#[inline(never)]
+pub fn sign_online_mt(
+    ctx: &SignerCtx,
+    sk: &SecretKey,
+    com: &PrecompCommitment,
+    msg: &[u8],
+    n_threads: usize,
+) -> (Sig2Dv2, Vec<u8>, SignTimings) {
+    let nt = n_threads.max(1);
+    if nt == 1 {
+        return sign_online(ctx, sk, com, msg);
+    }
+    let t_on0 = Instant::now();
+    let mut rng_seed = Vec::with_capacity(32 + msg.len());
+    rng_seed.extend_from_slice(&com.aux_rng_seed);
+    rng_seed.extend_from_slice(msg);
+
+    let com_a = com.com_a;
+    let com_b = com.com_b;
+
+    // ---- S2. SHAKE256 CHALLENGE + DUAL_CH + TWIST-SAFE IsogenyToIdeal ----
+    let t_ch0 = Instant::now();
+    let l_ch = 64usize;
+    let raw_c = fiat_shamir_challenge_2d_v2(sk.pk_a, sk.pk_b, com_a, com_b, msg, l_ch);
+    let (ch_a, ch_b, ch_roots, dual_step0_is4, dual_ch_bytes) =
+        forward_challenge_walk_with_dual(com_a, com_b, &raw_c, l_ch)
+            .expect("forward challenge walk with dual");
+    let mut h_ch = challenge_walk_to_ideal_from_state(
+        ctx, &com.qres_com, com_a, com_b, &com.com_jac, &com.com_pows, &com.i_com_1, &ch_roots,
+    );
+    let mut e_ch = F2::E_COM + l_ch;
+    while h_ch.iter().all(|row| row.iter().all(|x| !x.is_odd())) {
+        for row in &mut h_ch {
+            for x in row {
+                *x = x.shr_mag(1);
+            }
+        }
+        e_ch -= 2;
+    }
+    let ch_i2i_ms = t_ch0.elapsed().as_secs_f64() * 1e3;
+
+    // ---- S3. 3-WAY PARALLEL: O_ch + alpha1_ch + J = bar(H_ch) * I_sk + 8D LLL ----
+    let t_lll0 = Instant::now();
+    let bar_h_ch = lat_conj(&(h_ch.clone(), BI::one()));
+    let target_j_det = BI::pow2(4 * (e_ch + sk.e_sk));
+    let (o_ch, best_ch, mut lat_j) = std::thread::scope(|s| {
+        let h_o = s.spawn(|| right_order_of_2pow_ideal(&h_ch, &bar_h_ch, e_ch, &ctx.p_bi));
+        let h_nu = s.spawn(|| {
+            find_best_odd_nu_in_ideal(&h_ch, &O5::of_bi(BI::pow2(e_ch)), &ctx.p_bi)
+                .expect("odd element in H_ch")
+        });
+        let h_j = s.spawn(|| {
+            lat_mul_target_det(&bar_h_ch, &(sk.i_sk.clone(), BI::one()), &target_j_det, &ctx.p_bi)
+        });
+        (h_o.join().unwrap(), h_nu.join().unwrap(), h_j.join().unwrap())
+    });
+    let (_, v_ch_short, _n_ch, k_u2_ch) = best_ch;
+    let u_ch_unit = if k_u2_ch >= 0 {
+        O5 { a: BI::one(), b: BI::one() }.pow_u(k_u2_ch as usize)
+    } else {
+        O5 { a: BI::zero(), b: BI::one() }.pow_u((-k_u2_ch) as usize)
+    };
+    let alpha1_ch = q_scale_o5_2x(&u_ch_unit, &v_ch_short);
+
+    let mut norm_j = O5::of_bi(BI::pow2(e_ch + sk.e_sk));
+    let mut strip_m = 0usize;
+    let two_o_ch = lat_scale_int(2, &o_ch);
+    let four_o5 = O5::of_bi(BI::from_u64(4));
+    while lat_subset(&lat_j, &two_o_ch) {
+        lat_j = lat_normalize(&lat_j.0, lat_j.1.shl(1));
+        norm_j = norm_j.div_exact(&four_o5).unwrap();
+        strip_m += 1;
+    }
+
+    let mut e_ver = 0usize;
+    let mut sres_opt = None;
+    for e_try in [E_VER_BASE, E_VER_BASE + 1] {
+        if let Some(sr) =
+            find_short_resp_and_aux_prime_rs(&lat_j.0, &lat_j.1, &norm_j, e_try, &ctx.p_bi)
+        {
+            e_ver = e_try;
+            sres_opt = Some(sr);
+            break;
+        }
+    }
+    let sres = sres_opt.expect("8D LLL short response + prime q_aux in {E_VER_BASE, E_VER_BASE+1}");
+    let q_resp_tr_bits = sres.q_resp.tr().to_f64().max(1.0).log2();
+    let lll_8d_ms = t_lll0.elapsed().as_secs_f64() * 1e3;
+
+    // ---- S4. DETERMINISTIC PARALLEL `n_threads` BRAHMAGUPTA-O_5 QLAPOTI ON H'_aux_0 ----
+    let t_q0 = Instant::now();
+    let sqrt_p = ctx.p_bi.to_f64().sqrt();
+    let norm_hauxp0 = O5 {
+        a: sres.q_aux.a.shl(e_ch),
+        b: sres.q_aux.b.shl(e_ch),
+    };
+    let auxp_pre = AuxpPrecomp::new(&h_ch, e_ch, &o_ch, &sres.q_aux, &sres.q_aux_rat)
+        .expect("AuxpPrecomp");
+    let mut batch_base = 0usize;
+    let (qres_auxp, aux_tries) = loop {
+        let mut results: Vec<Option<QlapotiRes>> = vec![None; nt];
+        std::thread::scope(|s| {
+            let mut handles = Vec::with_capacity(nt);
+            for tid in 0..nt {
+                let trial_id = (batch_base + tid) as u64;
+                let auxp_ref = &auxp_pre;
+                let norm_ref = &norm_hauxp0;
+                let seed_ref = &rng_seed;
+                handles.push(s.spawn(move || {
+                    let mut sbuf = Vec::with_capacity(seed_ref.len() + 8);
+                    sbuf.extend_from_slice(seed_ref);
+                    sbuf.extend_from_slice(&trial_id.to_le_bytes());
+                    let mut rng_t = ShakeRng::new(b"HumbertSign-2D-v3-OnlineMT|", &sbuf);
+                    let h_auxp_0 = auxp_ref.sample(&ctx.p_bi, &mut rng_t)?;
+                    let best_auxp = find_best_odd_nu_in_ideal(&h_auxp_0, norm_ref, &ctx.p_bi)?;
+                    if (best_auxp.0.to_f64() * 0.5) / sqrt_p > F2::NU_RATIO_CAP {
+                        return None;
+                    }
+                    qlapoti_o5_brahmagupta_on_nu(
+                        &h_auxp_0, norm_ref, &best_auxp, F2::PRIME_F, &ctx.p_bi, &ctx.s2s_cache,
+                        &ctx.brahma_offs, 10,
+                    )
+                }));
+            }
+            for (tid, h) in handles.into_iter().enumerate() {
+                results[tid] = h.join().unwrap();
+            }
+        });
+        if let Some((win_tid, qr)) = results
+            .into_iter()
+            .enumerate()
+            .find_map(|(tid, r)| r.map(|v| (tid, v)))
+        {
+            break (qr, batch_base + win_tid + 1);
+        }
+        batch_base += nt;
+    };
+    let brahma_qlap_ms = t_q0.elapsed().as_secs_f64() * 1e3;
+
+    // ---- S5. PARALLEL 2x f-STEP 4D-KANI (`kres_pk` || `kres_auxp`) ----
+    let t_k20 = Instant::now();
+    let num_pk = q_mul_2x(
+        &q_mul_2x(&sk.qres_sk.alpha1_k, &q_conj_2x(&sres.gamma_2x), &ctx.p_bi),
+        &q_conj_2x(&alpha1_ch),
+        &ctx.p_bi,
+    );
+    let div_pk = O5::of_bi(BI::pow2(sk.e_sk + e_ch - strip_m).mul(&lat_j.1));
+    let mu_pk = q_div_o5_exact_2x(&num_pk, &div_pk).expect("mu_pk exact in O_0");
+
+    let num_auxp = q_mul_2x(&qres_auxp.alpha1_k, &q_conj_2x(&alpha1_ch), &ctx.p_bi);
+    let mu_auxp =
+        q_div_o5_exact_2x(&num_auxp, &O5::of_bi(BI::pow2(e_ch))).expect("mu_auxp exact in O_0");
+
+    let k_bits = e_ver + 1;
+    let mask_lift = U256::mask_bits(k_bits);
+    let mask3 = U256::from_u64(3);
+    let inv_n_sk = o5_inv_mod_2k(o5_from_bi_mod(&sk.qres_sk.n1, k_bits), k_bits).unwrap();
+    let inv_n_auxp = o5_inv_mod_2k(o5_from_bi_mod(&qres_auxp.n1, k_bits), k_bits).unwrap();
+    let mu_pk_scaled = q_scale_o5_2x(
+        &O5 { a: inv_n_sk.0.to_bi(), b: inv_n_sk.1.to_bi() },
+        &mu_pk,
+    );
+    let mu_auxp_scaled = q_scale_o5_2x(
+        &O5 { a: inv_n_auxp.0.to_bi(), b: inv_n_auxp.1.to_bi() },
+        &mu_auxp,
+    );
+
+    let sh = ctx.surf.f - k_bits;
+    let (kres_pk, kres_auxp) = std::thread::scope(|s| {
+        let h_pk = s.spawn(|| {
+            let mut u_pts = Vec::with_capacity(7);
+            for p_idx in 0..4 {
+                let mut up = ctx.kani.act_o0_on_basis(&ctx.surf, &mu_pk_scaled, p_idx);
+                if sh > 0 {
+                    up = (ctx.surf.ec_mul_pow2(sh, up.0), ctx.surf.ec_mul_pow2(sh, up.1));
+                }
+                u_pts.push(up);
+            }
+            for j in 1..4 {
+                u_pts.push((ctx.surf.ec_add(u_pts[0].0, u_pts[j].0), ctx.surf.ec_add(u_pts[0].1, u_pts[j].1)));
+            }
+            ctx.kani
+                .evaluate_kani_4d(&ctx.surf, &sk.qres_sk.n1, &sk.qres_sk.theta_2x, &u_pts)
+                .expect("4D-Kani pk")
+        });
+        let h_ap = s.spawn(|| {
+            let mut v_pts = Vec::with_capacity(7);
+            for p_idx in 0..4 {
+                let mut vp = ctx.kani.act_o0_on_basis(&ctx.surf, &mu_auxp_scaled, p_idx);
+                if sh > 0 {
+                    vp = (ctx.surf.ec_mul_pow2(sh, vp.0), ctx.surf.ec_mul_pow2(sh, vp.1));
+                }
+                v_pts.push(vp);
+            }
+            for j in 1..4 {
+                v_pts.push((ctx.surf.ec_add(v_pts[0].0, v_pts[j].0), ctx.surf.ec_add(v_pts[0].1, v_pts[j].1)));
+            }
+            ctx.kani
+                .evaluate_kani_4d(&ctx.surf, &qres_auxp.n1, &qres_auxp.theta_2x, &v_pts)
+                .expect("4D-Kani auxp")
+        });
+        (h_pk.join().unwrap(), h_ap.join().unwrap())
+    });
+    let kani4d_2x_ms = t_k20.elapsed().as_secs_f64() * 1e3;
+
+    // ---- S6. PARALLEL BASIS + 4D-DLP + F_ver ----
+    let t_m0 = Instant::now();
+    let owned_bpk;
+    let bpk: &CanonicalBasis = if e_ver == E_VER_BASE {
+        &sk.cached_pk_basis
+    } else {
+        owned_bpk = build_canonical_o5_basis(sk.pk_a, sk.pk_b, e_ver, &ctx.params).unwrap();
+        &owned_bpk
+    };
+
+    let qa_m = o5_from_bi_mod(&sres.q_aux, k_bits);
+    let qr_m = o5_from_bi_mod(&sres.q_resp, k_bits);
+    let exp_det = o5_mul_mod(qa_m, o5_inv_mod_2k(qr_m, k_bits).unwrap(), mask_lift);
+    let qa_gal = o5_from_bi_mod(&sres.q_aux.gal(), k_bits);
+    let qr_gal = o5_from_bi_mod(&sres.q_resp.gal(), k_bits);
+    let exp_det_gal = o5_mul_mod(qa_gal, o5_inv_mod_2k(qr_gal, k_bits).unwrap(), mask_lift);
+    let exp_det_4 = (exp_det.0.bitand(mask3), exp_det.1.bitand(mask3));
+    let exp_det_gal_4 = (exp_det_gal.0.bitand(mask3), exp_det_gal.1.bitand(mask3));
+
+    // Pre-enumerate all (th_ap_k, pts_ap_k, a_ap, b_ap) candidates (typically 2-4 total)
+    let auxp_sides = [(kres_auxp.th_a1, &kres_auxp.pts_a1), (kres_auxp.th_a2, &kres_auxp.pts_a2)];
+    let mut flat_auxp: Vec<([F2; 4], &Vec<[F2; 4]>, F2, F2)> = Vec::with_capacity(4);
+    for (th_ap_k, pts_ap_k) in auxp_sides {
+        if let Some((la, ma, na)) = g2_theta_to_rosenhain(th_ap_k) {
+            if let Some(abcd_ap) = clebsch_abcd_from_poly(&poly_from_rosenhain(la, ma, na)) {
+                for (aa, ba) in invert_clebsch_to_ab_candidates(abcd_ap) {
+                    flat_auxp.push((th_ap_k, pts_ap_k, aa, ba));
+                }
+            }
+        }
+    }
+
+    // Overlap `pk` 4D-DLP + ALL `auxp` canonical bases & mod-4 pre-lifts concurrently!
+    let pk_sides = [(kres_pk.th_a1, &kres_pk.pts_a1), (kres_pk.th_a2, &kres_pk.pts_a2)];
+    let (pk_inv_list, prepped_auxp) = std::thread::scope(|s| {
+        let h_pk = s.spawn(|| {
+            let mut out = Vec::with_capacity(2);
+            for (th_pk_k, pts_pk_k) in pk_sides {
+                let Some((l, m, n)) = g2_theta_to_rosenhain(th_pk_k) else { continue };
+                let Some(j123_pkk) = igusa_j123_from_poly(&poly_from_rosenhain(l, m, n)) else { continue };
+                if j123_pkk != sk.j123_pk {
+                    continue;
+                }
+                let Some(ds_pk) = lift_kani_7_on_h5(th_pk_k, pts_pk_k, &bpk.jac) else { continue };
+                let (c_cols, _) = jac_4d_dlog_o5_fast_with_lut(&bpk.jac, &bpk.basis4, &ds_pk, k_bits);
+                let c_mat: [[U256; 4]; 4] = std::array::from_fn(|r| std::array::from_fn(|c| c_cols[c][r]));
+                let Some(c_inv) = mat4_inv_mod_2k(&c_mat, mask_lift) else { continue };
+                let c_inv_4: [[U256; 4]; 4] = std::array::from_fn(|r| std::array::from_fn(|c| c_inv[r][c].bitand(mask3)));
+                out.push((c_inv, c_inv_4));
+            }
+            out
+        });
+        let mut ap_handles = Vec::with_capacity(flat_auxp.len());
+        for &(th_ap_k, pts_ap_k, a_ap, b_ap) in &flat_auxp {
+            ap_handles.push(s.spawn(move || {
+                let bap = build_canonical_o5_basis(a_ap, b_ap, e_ver, &ctx.params)?;
+                let ds_ap = lift_kani_7_on_h5(th_ap_k, pts_ap_k, &bap.jac)?;
+                let ds_ap_4: [Div; 4] = std::array::from_fn(|i| bap.jac.mul_pow2(k_bits - 2, &ds_ap[i]));
+                let a_cols_4 = jac_4d_dlog_2pow_n(&bap.jac, &bap.ord4, &ds_ap_4, 2);
+                let a_mat_4: [[U256; 4]; 4] =
+                    std::array::from_fn(|r| std::array::from_fn(|c| a_cols_4[c][r]));
+                Some((a_ap, b_ap, bap, ds_ap, a_mat_4))
+            }));
+        }
+        let pk_res = h_pk.join().unwrap();
+        let ap_res: Vec<_> = ap_handles.into_iter().map(|h| h.join().unwrap()).collect();
+        (pk_res, ap_res)
+    });
+
+    let mut chosen = None;
+    'outer_mt: for (c_inv, c_inv_4) in &pk_inv_list {
+        for cand_opt in &prepped_auxp {
+            let Some((a_ap_cand, b_ap_cand, bap, ds_ap, a_mat_4)) = cand_opt else { continue };
+            let m4_4 = mat4_mul_mod_2k(a_mat_4, c_inv_4, mask3);
+            let Some(m_o5_4) = extract_o5_matrix_2x2(&m4_4, mask3) else { continue };
+            let det_4 = o5_det_mod(&m_o5_4, mask3);
+            if det_4 != exp_det_4 && det_4 != exp_det_gal_4 {
+                continue;
+            }
+            let (a_cols, lut_ap) = jac_4d_dlog_o5_fast_with_lut(&bap.jac, &bap.basis4, ds_ap, k_bits);
+            let a_mat: [[U256; 4]; 4] =
+                std::array::from_fn(|r| std::array::from_fn(|c| a_cols[c][r]));
+            let m4 = mat4_mul_mod_2k(&a_mat, c_inv, mask_lift);
+            let Some(m_o5_raw) = extract_o5_matrix_2x2(&m4, mask_lift) else { continue };
+            let det = o5_det_mod(&m_o5_raw, mask_lift);
+            if det == exp_det || det == exp_det_gal {
+                let Some((piv, kept_3)) = compress_o5_matrix(&m_o5_raw, e_ver) else { continue };
+                let Some(m_o5_ver) = decompress_o5_matrix(piv, kept_3, e_ver) else { continue };
+                chosen = Some((*a_ap_cand, *b_ap_cand, bap, lut_ap, piv, kept_3, m_o5_ver));
+                break 'outer_mt;
+            }
+        }
+    }
+    let (auxp_a, auxp_b, bap, lut_ap, piv, kept_3, m_o5) =
+        chosen.expect("Failed to recover O_5-linear M for Dual-Challenge (MT)!");
+    let m_kept_bit_lens = [
+        kept_3[0].0.bit_len(),
+        kept_3[0].1.bit_len(),
+        kept_3[1].0.bit_len(),
+        kept_3[1].1.bit_len(),
+        kept_3[2].0.bit_len(),
+        kept_3[2].1.bit_len(),
+    ];
+    let m_compressed = pack_3_o5_entries(&kept_3, e_ver);
+
+    let [m00, m01, m10, m11] = m_o5;
+    let phi_o5 = |m: O5Mod| -> O5Mod { o5_mul_phi_mod(m, mask_lift) };
+    let (k0_r, k2_r) = bap.jac.multi_mul_4_lut_pair(
+        [m00.0, m00.1, m01.0, m01.1],
+        [m10.0, m10.1, m11.0, m11.1],
+        &lut_ap,
+    );
+    let k1_r = bap
+        .jac
+        .phi_on_jac(ctx.params.ph, ctx.params.ph_bar, &k0_r)
+        .unwrap_or_else(|| {
+            let (p0, p1) = (phi_o5(m00), phi_o5(m01));
+            bap.jac.multi_mul_4_lut([p0.0, p0.1, p1.0, p1.1], &lut_ap)
+        });
+    let k3_r = bap
+        .jac
+        .phi_on_jac(ctx.params.ph, ctx.params.ph_bar, &k2_r)
+        .unwrap_or_else(|| {
+            let (p0, p1) = (phi_o5(m10), phi_o5(m11));
+            bap.jac.multi_mul_4_lut([p0.0, p0.1, p1.0, p1.1], &lut_ap)
+        });
+    let lut_ord4 = bap.jac.build_lut_4(&bap.ord4);
+    let apply_ord4 = |mp: O5Mod, mq: O5Mod| -> Div {
+        bap.jac.multi_mul_4_lut(
+            [
+                mp.0.bitand(mask3),
+                mp.1.bitand(mask3),
+                mq.0.bitand(mask3),
+                mq.1.bitand(mask3),
+            ],
+            &lut_ord4,
+        )
+    };
+    let k_lift_4 = [
+        (bpk.basis4[0].clone(), k0_r),
+        (bpk.basis4[1].clone(), k1_r),
+        (bpk.basis4[2].clone(), k2_r),
+        (bpk.basis4[3].clone(), k3_r),
+    ];
+    let r1_ord4 = [
+        (bpk.ord4[0].clone(), apply_ord4(m00, m01)),
+        (bpk.ord4[1].clone(), apply_ord4(phi_o5(m00), phi_o5(m01))),
+        (bpk.ord4[2].clone(), apply_ord4(m10, m11)),
+        (bpk.ord4[3].clone(), apply_ord4(phi_o5(m10), phi_o5(m11))),
+    ];
+    let (n_van, th_c1, th_c2) = run_4d_kani_product_ver(
+        bpk.th4_null, &bpk.jac, &bpk.l_cf2th,
+        bap.th4_null, &bap.jac, &bap.l_cf2th,
+        &k_lift_4, &r1_ord4, e_ver,
+    )
+    .expect("F_ver split check in signer (MT)");
+    assert_eq!(n_van, 36);
+
+    let mut ch_orient = None;
+    for (fi, th_fi) in [(0u8, th_c1), (1u8, th_c2)] {
+        let Some((l, m, n)) = g2_theta_to_rosenhain(th_fi) else { continue };
+        let Some(abcd) = clebsch_abcd_from_poly(&poly_from_rosenhain(l, m, n)) else { continue };
+        let cands = invert_clebsch_to_ab_candidates(abcd);
+        if let Some(pos) = cands.iter().position(|&ab| ab == (ch_a, ch_b)) {
+            ch_orient = Some((fi, pos));
+            break;
+        }
+    }
+    let (ch_factor, orient_idx) = ch_orient.expect("Failed to locate X_ch in split factors (MT)!");
+    let hdr = pack_header_v2(e_ver, piv, ch_factor, orient_idx, dual_step0_is4);
+
+    let sig = Sig2Dv2 { hdr, auxp_a, auxp_b, m_compressed, dual_ch: dual_ch_bytes };
+    let wire = serialize_sig_wire(&sig);
+    let basis_m_fver_ms = t_m0.elapsed().as_secs_f64() * 1e3;
+    let online_ms = t_on0.elapsed().as_secs_f64() * 1e3;
+    let total_ms = com.commit_ms + online_ms;
+
+    let timings = SignTimings {
+        total_ms,
+        commit_ms: com.commit_ms,
+        online_ms,
+        ch_i2i_ms,
+        lll_8d_ms,
+        brahma_qlap_ms,
+        kani4d_2x_ms,
+        basis_m_fver_ms,
+        com_tries: com.com_tries,
+        aux_tries,
+        e_ver,
+        m_com: com.qres_com.m_mult,
+        m_aux: qres_auxp.m_mult,
+        m_kept_bit_lens,
+        q_resp_tr_bits,
+    };
+    (sig, wire, timings)
+}
+
+/// Deterministic zero-dependency multi-threaded full cold Sign (`precompute_commitment_mt` + `sign_online_mt`).
+#[allow(dead_code)]
+#[inline(never)]
+pub fn sign_full_mt(
+    ctx: &SignerCtx,
+    sk: &SecretKey,
+    msg: &[u8],
+    nonce: &[u8; 32],
+    n_threads: usize,
+) -> (Sig2Dv2, Vec<u8>, SignTimings) {
+    let com = precompute_commitment_mt(ctx, nonce, n_threads);
+    sign_online_mt(ctx, sk, &com, msg, n_threads)
 }
 
 // ============================================================================

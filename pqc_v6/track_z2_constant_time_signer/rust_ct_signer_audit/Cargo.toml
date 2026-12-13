@@ -1,0 +1,12 @@
+[package]
+name = "rust_ct_signer_audit"
+version = "0.1.0"
+edition = "2021"
+description = "Track Z2 (PQC v6): Zero-dependency, #![forbid(unsafe_code)] constant-time signer primitives & dudect audit for HumbertSign-2D v3 (P208_C3 & P251_C5)"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

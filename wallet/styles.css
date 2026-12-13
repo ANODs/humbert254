@@ -956,7 +956,7 @@ h1 {
   margin-block-end: 12px;
 }
 
-/* Interactive 207 B Wire Grid */
+/* Interactive 306 B / 371 B Wire Grid */
 .wire-legend {
   display: flex;
   flex-wrap: wrap;
@@ -1186,5 +1186,93 @@ footer {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     transition: none !important;
+  }
+}
+
+
+/* Post-Wesolowski v3 Profile Switcher & Security Badges */
+.profile-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-block-end: 14px;
+  padding: 10px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.profile-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.profile-btn {
+  padding: 6px 11px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.profile-btn:hover:not(:disabled) {
+  color: var(--text);
+  background: var(--surface-hover);
+}
+.profile-btn.active {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: transparent;
+}
+.profile-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.profile-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.sec-pill {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  border: 1px solid var(--border);
+}
+.sec-pill.ok {
+  background: var(--ok-dim);
+  color: var(--ok);
+  border-color: color-mix(in oklab, var(--ok) 35%, transparent);
+}
+
+.bar-fill.muted {
+  background: #6366f1;
+}
+
+.scale-row {
+  grid-template-columns: 205px minmax(0, 1fr) 132px;
+}
+
+@media (max-width: 620px) {
+  .scale-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
   }
 }

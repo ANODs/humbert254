@@ -47,13 +47,78 @@ pub fn hadamard_16_lazy(x: Theta4D) -> Theta4D {
     F2::hadamard_16_lazy(x)
 }
 
-#[inline]
+#[inline(always)]
 pub fn sqr_16(x: Theta4D) -> Theta4D {
     let mut out = [F2::ZERO; 16];
     for i in 0..16 {
         out[i] = x[i].sqr();
     }
     out
+}
+
+/// Square a point that may be lazy (< 16*P) when `F2::PUSH_LAZY` is true (P208_C3).
+#[inline(always)]
+pub fn sqr_16_push(x: Theta4D) -> Theta4D {
+    let mut out = [F2::ZERO; 16];
+    if F2::PUSH_LAZY {
+        for i in 0..16 {
+            out[i] = x[i].sqr_lazy();
+        }
+    } else {
+        for i in 0..16 {
+            out[i] = x[i].sqr();
+        }
+    }
+    out
+}
+
+#[inline(always)]
+pub fn hadamard_16_push(x: Theta4D) -> Theta4D {
+    if F2::PUSH_LAZY {
+        hadamard_16_lazy(x)
+    } else {
+        hadamard_16(x)
+    }
+}
+
+#[inline]
+pub fn batch_inv_7(vals: [F2; 7]) -> Option<[F2; 7]> {
+    let mut pref = [F2::ONE; 7];
+    let mut acc = F2::ONE;
+    for i in 0..7 {
+        if vals[i].is_zero() {
+            return None;
+        }
+        pref[i] = acc;
+        acc = acc.mul(vals[i]);
+    }
+    let mut inv_acc = acc.inv();
+    let mut out = [F2::ZERO; 7];
+    for i in (0..7).rev() {
+        out[i] = inv_acc.mul(pref[i]);
+        inv_acc = inv_acc.mul(vals[i]);
+    }
+    Some(out)
+}
+
+/// Precompute 16-entry diagonal phase table (mod 4) from `lam_neg[0..4]`:
+/// `ph[x] = (sum_{r=0..4} lam_neg[r] * ((x >> r) & 1)) & 3`.
+#[inline(always)]
+pub(crate) fn precompute_diag_phases(lam_neg: [bool; 4]) -> [u8; 16] {
+    let b0 = lam_neg[0] as u8;
+    let b1 = lam_neg[1] as u8;
+    let b2 = lam_neg[2] as u8;
+    let b3 = lam_neg[3] as u8;
+    let mut ph = [0u8; 16];
+    for x in 0..16 {
+        let mut q = 0u8;
+        if (x & 1) != 0 { q += b0; }
+        if (x & 2) != 0 { q += b1; }
+        if (x & 4) != 0 { q += b2; }
+        if (x & 8) != 0 { q += b3; }
+        ph[x] = q & 3;
+    }
+    ph
 }
 
 #[inline]
@@ -139,13 +204,13 @@ pub(crate) fn norm_proj_16(v: Theta4D) -> Theta4D {
 }
 
 /// Zero-reduction-WHT 4D theta doubling: BOTH WHT-16 stages run completely unreduced (< 16*P)
-/// and feed directly into `sqr_lazy` and `mul_lazy_canon`!
-#[inline(always)]
+/// and feed directly into inlined `sqr_lazy` and `mul_lazy_canon` (ZERO out-of-line F2::mul calls!).
+#[inline(never)]
 pub(crate) fn theta4_double_fast(inv_null: &Theta4D, inv_a: &Theta4D, p: Theta4D) -> Theta4D {
-    let y_lazy = hadamard_16_lazy(sqr_16(p));
+    let y_lazy = hadamard_16_lazy(sqr_16_push(p));
     let mut y2_div_a = [F2::ZERO; 16];
     for i in 0..16 {
-        y2_div_a[i] = y_lazy[i].sqr_lazy().mul(inv_a[i]);
+        y2_div_a[i] = y_lazy[i].sqr_lazy().mul_lazy_canon(inv_a[i]);
     }
     let h_lazy = hadamard_16_lazy(y2_div_a);
     let mut out = [F2::ZERO; 16];
@@ -607,17 +672,27 @@ pub(crate) fn solve_f2_linear_u64(rows_in: &[(u64, u8)], n_vars: usize) -> Optio
 
 pub(crate) fn find_splitting_sp8(null_final: Theta4D) -> (Option<Mat8F2>, usize) {
     let mut vanish: Vec<u8> = Vec::with_capacity(40);
+    // For each a in 0..16, sum_u (-1)^{<b, u>} null[u]*null[u^a] == hadamard_16(prod_a)[b]!
+    // Exploits symmetry prod[u] == prod[u^a]: ONLY 16S + 120M total (16x fewer muls than naive 2,176M)!
     for a in 0usize..16 {
-        for b in 0usize..16 {
-            if ((a & b).count_ones() & 1) != 0 {
-                continue;
-            }
-            let mut s = F2::ZERO;
+        let mut prod = [F2::ZERO; 16];
+        if a == 0 {
             for u in 0..16 {
-                let term = null_final[u].mul(null_final[u ^ a]);
-                s = if ((b & u).count_ones() & 1) != 0 { s.sub(term) } else { s.add(term) };
+                prod[u] = null_final[u].sqr();
             }
-            if s.is_zero() {
+        } else {
+            for u in 0..16 {
+                let v = u ^ a;
+                if u < v {
+                    let p = null_final[u].mul(null_final[v]);
+                    prod[u] = p;
+                    prod[v] = p;
+                }
+            }
+        }
+        let h = hadamard_16(prod);
+        for b in 0usize..16 {
+            if ((a & b).count_ones() & 1) == 0 && h[b].is_zero() {
                 vanish.push(((a << 4) | b) as u8);
             }
         }
@@ -955,27 +1030,35 @@ pub(crate) fn run_4d_kani_product_ver(
         for &i in &nonzero_indices {
             t_orig[i] = h_p[i].mul(inv_tilde_nz[i]);
         }
+        // Cache (h_pm, inv_mu) per shift m so all 8 vanishing indices sharing m reuse 1 push & 1 inv!
+        let mut m_cache: [Option<(Theta4D, F2)>; 16] = [None; 16];
         for &z_idx in &zero_indices {
             let mut filled = false;
             for m in 1usize..16 {
                 if nz_pos[z_idx ^ m].is_none() {
                     continue;
                 }
-                let Some(&i0) = nonzero_indices
-                    .iter()
-                    .find(|&&ii| nz_pos[ii ^ m].is_some() && !t_orig[ii].is_zero())
-                else {
-                    continue;
-                };
-                let pm = add_ab(p_pt, &r_combos[m]);
-                let mm = sub_ab(p_pt, &r_combos[m]);
-                let h_pm = hadamard_16(mul_16(push_fn(&pm), push_fn(&mm)));
                 let denom_at = |idx: usize| -> F2 {
                     let v = tilde_a_orig[idx ^ m];
                     if bm_dot_i(m, idx) { v.neg() } else { v }
                 };
-                let mu = h_pm[i0].mul(t_orig[i0].mul(denom_at(i0)).inv());
-                t_orig[z_idx] = h_pm[z_idx].mul(mu.mul(denom_at(z_idx)).inv());
+                if m_cache[m].is_none() {
+                    let Some(&i0) = nonzero_indices
+                        .iter()
+                        .find(|&&ii| nz_pos[ii ^ m].is_some() && !t_orig[ii].is_zero())
+                    else {
+                        continue;
+                    };
+                    let pm = add_ab(p_pt, &r_combos[m]);
+                    let mm = sub_ab(p_pt, &r_combos[m]);
+                    let h_pm = hadamard_16(mul_16(push_fn(&pm), push_fn(&mm)));
+                    let inv_mu = t_orig[i0].mul(denom_at(i0)).mul(h_pm[i0].inv());
+                    m_cache[m] = Some((h_pm, inv_mu));
+                }
+                let (ref h_pm, inv_mu) = m_cache[m].as_ref().unwrap();
+                let inv_d = inv_tilde_nz[z_idx ^ m];
+                let inv_d_signed = if bm_dot_i(m, z_idx) { inv_d.neg() } else { inv_d };
+                t_orig[z_idx] = h_pm[z_idx].mul(*inv_mu).mul(inv_d_signed);
                 filled = true;
                 break;
             }
@@ -991,41 +1074,261 @@ pub(crate) fn run_4d_kani_product_ver(
     stack.push((t_c, e_ver - 2));
 
     for s in 2..=e_ver {
+        let is_last = s == e_ver;
         let a_cur = hadamard_16(sqr_16(null_c));
-        let cur_dbls = stack.last().unwrap().1;
-        let inv_a_cur = if cur_dbls > 0 {
-            let (inv_a, inv_null) = batch_inv_32(a_cur, null_c)?;
-            let mut cur_t = stack.last().unwrap().0;
-            let mut rem = cur_dbls;
-            while rem > 0 {
-                let k_dbl = optimal_tree_split(rem);
-                for _ in 0..k_dbl {
-                    for j in 0..4 {
-                        cur_t[j] = theta4_double_fast(&inv_null, &inv_a, cur_t[j]);
+        if !is_last {
+            let (inv_a_cur, inv_null) = batch_inv_32(a_cur, null_c)?;
+            let cur_dbls = stack.last().unwrap().1;
+            if cur_dbls > 1 {
+                let mut cur_t = stack.last().unwrap().0;
+                let mut rem = cur_dbls;
+                while rem > 1 {
+                    let k_dbl = optimal_tree_split(rem - 1);
+                    for _ in 0..k_dbl {
+                        for j in 0..4 {
+                            cur_t[j] = theta4_double_fast(&inv_null, &inv_a_cur, cur_t[j]);
+                        }
                     }
+                    rem -= k_dbl;
+                    stack.push((cur_t, rem));
                 }
-                rem -= k_dbl;
-                stack.push((cur_t, rem));
             }
-            inv_a
-        } else {
-            batch_inv_16(a_cur)?
-        };
+            // Top of stack has rem == 1 (order-8 points q_cur!).
+            // For s + 1 < e_ver pop it; for s + 1 == e_ver peek it so node.1 -= 1 leaves rem == 0 for is_last!
+            let q_cur = if s + 1 < e_ver {
+                let (q, rem_d) = stack.pop().unwrap();
+                if rem_d != 1 {
+                    return None;
+                }
+                q
+            } else {
+                let (q, rem_d) = stack.last().unwrap();
+                if *rem_d != 1 {
+                    return None;
+                }
+                *q
+            };
+
+            // Zero-Sqrt + Zero-`eq_g` Closed-Form 8-Torsion Step:
+            //   1. For j = 3: only compute z[0], z[8] -> skip 2nd half of doubling, r_cur[3], and u_arr_g[3]!
+            //   2. For j = 0..3: compute r_cur[j]^2 ONLY on the 8 nonzero indices (((i >> j) & 1) == lam_neg[j])!
+            //   3. Single `batch_inv_7` recovers s_root_g[1,2,4,8] + inv_u0s[0..3] with ZERO sqrt_batch_4!
+            //   4. Algebraic gauge collapse (`y[i] == 0` identically for symmetric B) eliminates ALL 64 `eq_g`
+            //      equations and F_2 Gaussian elimination; `diag_phases` is pre-folded into `inv_tilde_phased`!
+            let mut w0 = [F2::ZERO; 4];
+            let mut wb = [F2::ZERO; 4];
+            let mut lam_neg = [false; 4];
+            let mut fast_ok = true;
+
+            // j = 3 first: only needs z[0] and z[8]!
+            {
+                let w3 = hadamard_16_lazy(sqr_16_push(q_cur[3]));
+                let w0_c = w3[0].mul_lazy_canon(F2::ONE);
+                let wb_c = w3[8].mul_lazy_canon(F2::ONE);
+                let z0 = w3[0].sqr_lazy().mul_lazy_canon(inv_a_cur[0]);
+                let z8 = w3[8].sqr_lazy().mul_lazy_canon(inv_a_cur[8]);
+                if w0_c.is_zero() || wb_c.is_zero() {
+                    fast_ok = false;
+                } else if z8 == z0 {
+                    w0[3] = w0_c;
+                    wb[3] = wb_c;
+                    lam_neg[3] = false;
+                } else if z8 == z0.neg() {
+                    w0[3] = w0_c;
+                    wb[3] = wb_c;
+                    lam_neg[3] = true;
+                } else {
+                    fast_ok = false;
+                }
+            }
+
+            let mut u_arr_g_lazy = [[F2::ZERO; 16]; 3];
+            if fast_ok {
+                for j in 0..3 {
+                    let bit = 1usize << j;
+                    let w_lazy = hadamard_16_lazy(sqr_16_push(q_cur[j]));
+                    let mut z = [F2::ZERO; 16];
+                    for i in 0..16 {
+                        z[i] = w_lazy[i].sqr_lazy().mul_lazy_canon(inv_a_cur[i]);
+                    }
+                    let w0_c = w_lazy[0].mul_lazy_canon(F2::ONE);
+                    let wb_c = w_lazy[bit].mul_lazy_canon(F2::ONE);
+                    if w0_c.is_zero() || wb_c.is_zero() {
+                        fast_ok = false;
+                        break;
+                    } else if z[bit] == z[0] {
+                        w0[j] = w0_c;
+                        wb[j] = wb_c;
+                        lam_neg[j] = false;
+                    } else if z[bit] == z[0].neg() {
+                        w0[j] = w0_c;
+                        wb[j] = wb_c;
+                        lam_neg[j] = true;
+                    } else {
+                        fast_ok = false;
+                        break;
+                    }
+                    let h_lazy = hadamard_16_lazy(z);
+                    let target_bit = lam_neg[j] as usize;
+                    let mut r_sq = [F2::ZERO; 16];
+                    for i in 0..16 {
+                        if ((i >> j) & 1) == target_bit {
+                            r_sq[i] = h_lazy[i].mul_lazy_canon(inv_null[i]).sqr();
+                        }
+                    }
+                    u_arr_g_lazy[j] = hadamard_16_lazy(r_sq);
+                }
+            }
+
+            let a0 = a_cur[0];
+            let inv_a0 = inv_a_cur[0];
+            let mut s_root_g = [F2::ZERO; 16];
+            let mut inv_s_root = [F2::ZERO; 16];
+            s_root_g[0] = F2::ONE;
+            inv_s_root[0] = F2::ONE;
+
+            if fast_ok {
+                let u0s = [
+                    u_arr_g_lazy[0][0].mul_lazy_canon(F2::ONE),
+                    u_arr_g_lazy[1][0].mul_lazy_canon(F2::ONE),
+                    u_arr_g_lazy[2][0].mul_lazy_canon(F2::ONE),
+                ];
+                let inv7 = batch_inv_7([
+                    u0s[0], u0s[1], u0s[2],
+                    w0[0], w0[1], w0[2], w0[3],
+                ])?;
+                for j in 0..4 {
+                    let bit = 1usize << j;
+                    let mut sr = wb[j].mul(inv7[3 + j]);
+                    if lam_neg[j] {
+                        sr = sr.mul_imag_unit();
+                    }
+                    if sr.sqr() != a_cur[bit].mul(inv_a0) {
+                        return None;
+                    }
+                    s_root_g[bit] = sr;
+                    inv_s_root[bit] = sr.mul(a0).mul(inv_a_cur[bit]);
+                }
+                let inv_cj = [
+                    s_root_g[1].mul(inv7[0]),
+                    s_root_g[2].mul(inv7[1]),
+                    s_root_g[4].mul(inv7[2]),
+                ];
+                // All 11 indices of weight >= 2 have trailing_zeros() in {0, 1, 2}!
+                for &i in &[3usize, 5, 6, 9, 10, 12, 7, 11, 13, 14, 15] {
+                    let j = i.trailing_zeros() as usize;
+                    let prev = i ^ (1 << j);
+                    let sr = u_arr_g_lazy[j][prev].mul_lazy_canon(inv_cj[j]).mul(inv_s_root[prev]);
+                    if sr.sqr() != a_cur[i].mul(inv_a0) {
+                        return None;
+                    }
+                    s_root_g[i] = sr;
+                    inv_s_root[i] = sr.mul(a0).mul(inv_a_cur[i]);
+                }
+                let diag_phases = precompute_diag_phases(lam_neg);
+                null_c = hadamard_16(apply_u_phases(&diag_phases, s_root_g));
+                let inv_tilde_phased = apply_u_phases(&diag_phases, inv_s_root);
+                for node in stack.iter_mut() {
+                    for j in 0..4 {
+                        let h_lazy = hadamard_16_lazy(sqr_16_push(node.0[j]));
+                        node.0[j] = hadamard_16_push(mul_16_lazy_canon(h_lazy, inv_tilde_phased));
+                    }
+                    node.1 -= 1;
+                }
+                continue;
+            }
+
+            // Ultra-rare fallback (prob ~ 8/p^2): full doubling + sqrt_batch_4_plus_inv + closed-form diag_phases!
+            let r_cur = [
+                theta4_double_fast(&inv_null, &inv_a_cur, q_cur[0]),
+                theta4_double_fast(&inv_null, &inv_a_cur, q_cur[1]),
+                theta4_double_fast(&inv_null, &inv_a_cur, q_cur[2]),
+                theta4_double_fast(&inv_null, &inv_a_cur, q_cur[3]),
+            ];
+            let u4: [Theta4D; 4] = [
+                hadamard_16_lazy(sqr_16(r_cur[0])),
+                hadamard_16_lazy(sqr_16(r_cur[1])),
+                hadamard_16_lazy(sqr_16(r_cur[2])),
+                hadamard_16_lazy(sqr_16(r_cur[3])),
+            ];
+            let u0s = [
+                u4[0][0].mul_lazy_canon(F2::ONE),
+                u4[1][0].mul_lazy_canon(F2::ONE),
+                u4[2][0].mul_lazy_canon(F2::ONE),
+                u4[3][0].mul_lazy_canon(F2::ONE),
+            ];
+            if u0s[0].is_zero() || u0s[1].is_zero() || u0s[2].is_zero() || u0s[3].is_zero() {
+                return None;
+            }
+            let p01 = u0s[0].mul(u0s[1]);
+            let p23 = u0s[2].mul(u0s[3]);
+            let (sq_out, inv_all) = F2::sqrt_batch_4_plus_inv(
+                [
+                    a_cur[1].mul(inv_a0),
+                    a_cur[2].mul(inv_a0),
+                    a_cur[4].mul(inv_a0),
+                    a_cur[8].mul(inv_a0),
+                ],
+                p01.mul(p23),
+            )?;
+            for j in 0..4 {
+                let sr = sq_out[j];
+                if sr.is_zero() {
+                    return None;
+                }
+                let bit = 1usize << j;
+                s_root_g[bit] = sr;
+                inv_s_root[bit] = sr.mul(a0).mul(inv_a_cur[bit]);
+                let ub = u4[j][bit].mul_lazy_canon(F2::ONE);
+                if ub == u0s[j] {
+                    lam_neg[j] = false;
+                } else if ub == u0s[j].neg() {
+                    lam_neg[j] = true;
+                } else {
+                    return None;
+                }
+            }
+            let inv_01 = inv_all.mul(p23);
+            let inv_23 = inv_all.mul(p01);
+            let inv_cj = [
+                s_root_g[1].mul(inv_01.mul(u0s[1])),
+                s_root_g[2].mul(inv_01.mul(u0s[0])),
+                s_root_g[4].mul(inv_23.mul(u0s[3])),
+            ];
+            for &i in &[3usize, 5, 6, 9, 10, 12, 7, 11, 13, 14, 15] {
+                let j = i.trailing_zeros() as usize;
+                let prev = i ^ (1 << j);
+                let sr = u4[j][prev].mul_lazy_canon(inv_cj[j]).mul(inv_s_root[prev]);
+                if sr.sqr() != a_cur[i].mul(inv_a0) {
+                    return None;
+                }
+                s_root_g[i] = sr;
+                inv_s_root[i] = sr.mul(a0).mul(inv_a_cur[i]);
+            }
+            let diag_phases = precompute_diag_phases(lam_neg);
+            null_c = hadamard_16(apply_u_phases(&diag_phases, s_root_g));
+            let inv_tilde_phased = apply_u_phases(&diag_phases, inv_s_root);
+            for node in stack.iter_mut() {
+                for j in 0..4 {
+                    let h_lazy = hadamard_16_lazy(sqr_16_push(node.0[j]));
+                    node.0[j] = hadamard_16_push(mul_16_lazy_canon(h_lazy, inv_tilde_phased));
+                }
+                node.1 -= 1;
+            }
+            continue;
+        }
+
+        // Final splitting step `s == e_ver` (runs ONCE per verify): full asymmetric B solve!
+        let inv_a_cur = batch_inv_16(a_cur)?;
         let (r_cur, rem_d) = stack.pop().unwrap();
         if rem_d != 0 {
             return None;
         }
-        let is_last = s == e_ver;
-
-        // Fast 4-Sqrt + 1-Inversion Generic Step:
-        //   1. 4-way ILP sqrt_batch_4 runs all 4 independent F_{p^2} sqrts in parallel on M4 Pro!
-        //   2. Algebraic identity s_root[i]^{-1} = s_root[i] * a_cur[0] * inv_a_cur[i] eliminates
-        //      ALL 4 extra batch inversions per step (only ONE batch_inv_4 for u0s[0..4]!)!
-        let u_arr_g: [Theta4D; 4] = [
-            hadamard_16(sqr_16(r_cur[0])),
-            hadamard_16(sqr_16(r_cur[1])),
-            hadamard_16(sqr_16(r_cur[2])),
-            hadamard_16(sqr_16(r_cur[3])),
+        let u_arr_g_lazy: [Theta4D; 4] = [
+            hadamard_16_lazy(sqr_16_push(r_cur[0])),
+            hadamard_16_lazy(sqr_16_push(r_cur[1])),
+            hadamard_16_lazy(sqr_16_push(r_cur[2])),
+            hadamard_16_lazy(sqr_16_push(r_cur[3])),
         ];
         let mut s_root_g = [F2::ZERO; 16];
         let mut inv_s_root = [F2::ZERO; 16];
@@ -1033,28 +1336,35 @@ pub(crate) fn run_4d_kani_product_ver(
         inv_s_root[0] = F2::ONE;
         let a0 = a_cur[0];
         let inv_a0 = inv_a_cur[0];
-        let sq_in = [
-            a_cur[1].mul(inv_a0),
-            a_cur[2].mul(inv_a0),
-            a_cur[4].mul(inv_a0),
-            a_cur[8].mul(inv_a0),
+        let u0s = [
+            u_arr_g_lazy[0][0].mul_lazy_canon(F2::ONE),
+            u_arr_g_lazy[1][0].mul_lazy_canon(F2::ONE),
+            u_arr_g_lazy[2][0].mul_lazy_canon(F2::ONE),
+            u_arr_g_lazy[3][0].mul_lazy_canon(F2::ONE),
         ];
-        let sq_out = F2::sqrt_batch_4(sq_in)?;
-        let mut u0s = [F2::ZERO; 4];
+        if u0s[0].is_zero() || u0s[1].is_zero() || u0s[2].is_zero() || u0s[3].is_zero() {
+            return None;
+        }
+        let p01 = u0s[0].mul(u0s[1]);
+        let p23 = u0s[2].mul(u0s[3]);
+        let (sq_out, inv_all) = F2::sqrt_batch_4_plus_inv(
+            [
+                a_cur[1].mul(inv_a0),
+                a_cur[2].mul(inv_a0),
+                a_cur[4].mul(inv_a0),
+                a_cur[8].mul(inv_a0),
+            ],
+            p01.mul(p23),
+        )?;
         for j in 0..4 {
             let sr = sq_out[j];
-            if sr.is_zero() || u_arr_g[j][0].is_zero() {
+            if sr.is_zero() {
                 return None;
             }
             let bit = 1usize << j;
             s_root_g[bit] = sr;
             inv_s_root[bit] = sr.mul(a0).mul(inv_a_cur[bit]);
-            u0s[j] = u_arr_g[j][0];
         }
-        // Single 4-element Montgomery batch inverse for u0s[0..4]!
-        let p01 = u0s[0].mul(u0s[1]);
-        let p23 = u0s[2].mul(u0s[3]);
-        let inv_all = p01.mul(p23).inv();
         let inv_01 = inv_all.mul(p23);
         let inv_23 = inv_all.mul(p01);
         let inv_u0s = [
@@ -1069,44 +1379,24 @@ pub(crate) fn run_4d_kani_product_ver(
             s_root_g[4].mul(inv_u0s[2]),
             s_root_g[8].mul(inv_u0s[3]),
         ];
-        // Weight 2 (6 indices: 3, 5, 6, 9, 10, 12) -> ZERO invs!
-        for &i in &[3usize, 5, 6, 9, 10, 12] {
+        for &i in &[3usize, 5, 6, 9, 10, 12, 7, 11, 13, 14, 15] {
             let j = i.trailing_zeros() as usize;
             let prev = i ^ (1 << j);
-            let sr = u_arr_g[j][prev].mul(inv_cj[j]).mul(inv_s_root[prev]);
+            let sr = u_arr_g_lazy[j][prev].mul_lazy_canon(inv_cj[j]).mul(inv_s_root[prev]);
             if sr.sqr() != a_cur[i].mul(inv_a0) {
                 return None;
             }
             s_root_g[i] = sr;
             inv_s_root[i] = sr.mul(a0).mul(inv_a_cur[i]);
         }
-        // Weight 3 (4 indices: 7, 11, 13, 14) -> ZERO invs!
-        for &i in &[7usize, 11, 13, 14] {
-            let j = i.trailing_zeros() as usize;
-            let prev = i ^ (1 << j);
-            let sr = u_arr_g[j][prev].mul(inv_cj[j]).mul(inv_s_root[prev]);
-            if sr.sqr() != a_cur[i].mul(inv_a0) {
-                return None;
-            }
-            s_root_g[i] = sr;
-            inv_s_root[i] = sr.mul(a0).mul(inv_a_cur[i]);
-        }
-        // Weight 4 (index 15) -> ZERO invs!
-        let sr15 = u_arr_g[0][14].mul(inv_cj[0]).mul(inv_s_root[14]);
-        if sr15.sqr() != a_cur[15].mul(inv_a0) {
-            return None;
-        }
-        s_root_g[15] = sr15;
-        inv_s_root[15] = sr15.mul(a0).mul(inv_a_cur[15]);
-        let n_b_g = if is_last { 16usize } else { 10usize };
+        let n_b_g = 16usize;
         let n_vars_g = 16 + n_b_g + 4;
         let mut eq_g = [(0u64, 0u8); 64];
         let mut eq_len = 0usize;
         for j in 0..4 {
-            let uj = u_arr_g[j];
+            let uj = u_arr_g_lazy[j];
             let bit = 1usize << j;
             let mut c_j: Option<F2> = None;
-            // Share inv_s_root[i] * inv_s_root[i ^ bit] across each pair (i, t) with i < t!
             for i in 0..16 {
                 let t = i ^ bit;
                 if i > t {
@@ -1114,7 +1404,7 @@ pub(crate) fn run_4d_kani_product_ver(
                 }
                 let inv_pair = inv_s_root[i].mul(inv_s_root[t]);
                 for &idx in &[i, t] {
-                    let r_val = uj[idx].mul(inv_pair);
+                    let r_val = uj[idx].mul_lazy_canon(inv_pair);
                     let sig = if let Some(cj) = c_j {
                         if r_val == cj {
                             0u8
@@ -1128,22 +1418,9 @@ pub(crate) fn run_4d_kani_product_ver(
                         0u8
                     };
                     let mut row = (1u64 << i) ^ (1u64 << t);
-                    if is_last {
-                        for r in 0..4 {
-                            if ((idx >> r) & 1) != 0 {
-                                row ^= 1u64 << (16 + r * 4 + j);
-                            }
-                        }
-                    } else {
-                        for (b_idx, &(r, ss)) in sym_pairs.iter().enumerate() {
-                            let cond = if r == ss {
-                                r == j && ((idx >> r) & 1) != 0
-                            } else {
-                                (ss == j && ((idx >> r) & 1) != 0) ^ (r == j && ((idx >> ss) & 1) != 0)
-                            };
-                            if cond {
-                                row ^= 1u64 << (16 + b_idx);
-                            }
+                    for r in 0..4 {
+                        if ((idx >> r) & 1) != 0 {
+                            row ^= 1u64 << (16 + r * 4 + j);
                         }
                     }
                     row |= 1u64 << (16 + n_b_g + j);
@@ -1154,36 +1431,15 @@ pub(crate) fn run_4d_kani_product_ver(
         }
         let sol_g = solve_f2_linear_u64_stack(eq_g, eq_len, n_vars_g)?;
         let mut tilde_orig = [F2::ZERO; 16];
-        let mut inv_tilde_g = [F2::ZERO; 16];
         for i in 0..16 {
             if ((sol_g >> i) & 1) != 0 {
                 tilde_orig[i] = s_root_g[i].neg();
-                inv_tilde_g[i] = inv_s_root[i].neg();
             } else {
                 tilde_orig[i] = s_root_g[i];
-                inv_tilde_g[i] = inv_s_root[i];
             }
         }
-        if is_last {
-            null_c = norm_proj_16(hadamard_16(tilde_orig));
-            break;
-        }
-        let mut b_mat_g = [[0u8; 4]; 4];
-        for (b_idx, &(r, ss)) in sym_pairs.iter().enumerate() {
-            let bit = ((sol_g >> (16 + b_idx)) & 1) as u8;
-            b_mat_g[r][ss] = bit;
-            b_mat_g[ss][r] = bit;
-        }
-        let u_phases = precompute_u_phases(&b_mat_g);
-        null_c = hadamard_16(apply_u_phases(&u_phases, tilde_orig));
-        for node in stack.iter_mut() {
-            for j in 0..4 {
-                let h_lazy = hadamard_16_lazy(sqr_16(node.0[j]));
-                let t_orig = mul_16_lazy_canon(h_lazy, inv_tilde_g);
-                node.0[j] = hadamard_16(apply_u_phases(&u_phases, t_orig));
-            }
-            node.1 -= 1;
-        }
+        null_c = norm_proj_16(hadamard_16(tilde_orig));
+        break;
     }
 
     // Product Splitting via 36-null 12-vs-4 dichotomy!

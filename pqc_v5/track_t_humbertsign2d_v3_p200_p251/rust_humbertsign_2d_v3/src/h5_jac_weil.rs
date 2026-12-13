@@ -263,14 +263,33 @@ pub fn poly_res(p_in: &Poly, q_in: &Poly) -> F2 {
 }
 
 /// Fast monic polynomial reduction mod M (deg M = d <= 6) in-place on `buf[0..2*d-1]`.
-/// ZERO `Poly` clones/memsets!
+/// Includes specialized unrolled fast-path for H_5 sextic `x^6 - 4*x^5 + 10a*x^3 - 4b*x + f0`
+/// (skips m[2]=m[4]=0 and uses shift `mul4()` for m[5]=-4, saving ~2,060 F2::mul per curve!).
 #[inline(always)]
 fn poly_reduce_monic_inplace(buf: &mut [F2; 12], len: usize, m: &[F2; 7], d: usize) -> [F2; 7] {
+    if d == 6 && m[2].is_zero() && m[4].is_zero() && m[5] == F2::ONE.mul4().neg() {
+        let m0 = m[0];
+        let m1 = m[1];
+        let m3 = m[3];
+        for i in (6..len).rev() {
+            let c = buf[i];
+            if !c.is_zero() {
+                let base = i - 6;
+                buf[base] = buf[base].sub(c.mul(m0));
+                buf[base + 1] = buf[base + 1].sub(c.mul(m1));
+                buf[base + 3] = buf[base + 3].sub(c.mul(m3));
+                buf[base + 5] = buf[base + 5].add(c.mul4());
+            }
+        }
+        return [buf[0], buf[1], buf[2], buf[3], buf[4], buf[5], F2::ZERO];
+    }
     for i in (d..len).rev() {
         let c = buf[i];
         if !c.is_zero() {
             for j in 0..d {
-                buf[i - d + j] = buf[i - d + j].sub(c.mul(m[j]));
+                if !m[j].is_zero() {
+                    buf[i - d + j] = buf[i - d + j].sub(c.mul(m[j]));
+                }
             }
         }
     }
@@ -329,32 +348,6 @@ fn poly_pow_u64_mod_monic(base: &[F2; 7], mut exp: u64, m: &[F2; 7], d: usize) -
     res
 }
 
-/// Compute `base^{2^k - 1} mod M` in O(k) squarings + O(log k) muls!
-fn poly_pow_2m1_mod_monic(base: &[F2; 7], k: usize, m: &[F2; 7], d: usize) -> [F2; 7] {
-    #[inline(always)]
-    fn sqr_n(mut v: [F2; 7], n: usize, m: &[F2; 7], d: usize) -> [F2; 7] {
-        for _ in 0..n {
-            v = poly_sqr_mod_monic(&v, m, d);
-        }
-        v
-    }
-    if k == 0 {
-        let mut one = [F2::ZERO; 7];
-        one[0] = F2::ONE;
-        return one;
-    }
-    if k == 1 {
-        return *base;
-    }
-    let half = k / 2;
-    let lo = poly_pow_2m1_mod_monic(base, half, m, d);
-    let mut acc = poly_mul_mod_monic(&sqr_n(lo, half, m, d), &lo, m, d);
-    if (k & 1) == 1 {
-        acc = poly_mul_mod_monic(&poly_sqr_mod_monic(&acc, m, d), base, m, d);
-    }
-    acc
-}
-
 /// Compute `x^p mod M(x)` ONCE for monic `M(x)` (deg `d <= 6`, `M(0) != 0`):
 /// Since `p + 1 = c * 2^f`, compute `x^{p+1} = (x^{2^f})^c mod M`,
 /// then multiply by `x^{-1} mod M = -m_0^{-1} * (M(x) - m_0)/x`!
@@ -375,34 +368,50 @@ fn poly_x_pow_p_mod_monic(m: &[F2; 7], d: usize) -> [F2; 7] {
     xp
 }
 
-/// Compute `base^{(p - 1)/2} mod M` for monic `M` (deg `d <= 6`):
-/// `(p - 1)/2 = c * 2^{f-1} - 1 = (c - 1) * 2^{f-1} + (2^{f-1} - 1)`.
-fn poly_pow_pm1d2_mod_monic(base: &[F2; 7], m: &[F2; 7], d: usize) -> [F2; 7] {
-    let f_m1 = F2::PRIME_F - 1;
-    let x_2m1 = poly_pow_2m1_mod_monic(base, f_m1, m, d);     // base^{2^{f-1} - 1}
-    let xp = poly_mul_mod_monic(&x_2m1, base, m, d);          // base^{2^{f-1}}
-    let yc = poly_pow_u64_mod_monic(&xp, F2::PRIME_C - 1, m, d);
-    poly_mul_mod_monic(&yc, &x_2m1, m, d)
-}
-
-/// Exact `(x + c0)^{(p^2 - 1)/2} mod M` using precomputed `xp = x^p mod M`:
-///   `(x + c0)^{p + 1} = (x + c0) * (xp + frob(c0)) mod M` (1 linear poly mul!),
-///   then raise to `(p - 1)/2` in ONLY 134 poly sqrs + 11 poly muls (2.2x faster than 299S!)!
-fn poly_cz_trial_with_xp(c0: F2, xp: &[F2; 7], m: &[F2; 7], d: usize) -> Poly {
+/// Pure-squaring cyclotomic CZ trial using precomputed `xp = x^p mod M`:
+///   1. `q(x) = (xp + c0^p) / (x + c0) mod M = (x + c0)^{p - 1} mod M` (1 synthetic division, 0 sqrs!).
+///   2. `u(x) = q(x)^c mod M` lies in mu_{2^f} on every F_{p^2}-root of M!
+///   3. `f - 2` PURE squarings -> `u_prev = u^{2^{f-2}}` (values in {±1, ±i}), then 1 sqr -> `u_last = u^{2^{f-1}}` (values in {±1})!
+/// Eliminates all 12 deg-6 `poly_mul_mod_monic` calls from the exponentiation AND returns `u_prev`
+/// so 5+1 splits and all-+1 retries resolve with ZERO extra squarings!
+fn poly_cz_cyc_trial_with_xp(c0: F2, xp: &[F2; 7], m: &[F2; 7], d: usize) -> Result<([F2; 7], [F2; 7]), F2> {
+    let neg_c0 = c0.neg();
     let mut b = *xp;
     b[0] = b[0].add(c0.frob());
-    // Multiply b(x) by (x + c0) mod M(x):
-    let mut g = [F2::ZERO; 7];
-    let top = b[d - 1];
-    g[0] = c0.mul(b[0]).sub(top.mul(m[0]));
-    for j in 1..d {
-        g[j] = b[j - 1].add(c0.mul(b[j])).sub(top.mul(m[j]));
+    // Evaluate M(-c0) and b(-c0) via Horner
+    let mut r_m = F2::ONE; // M is monic of deg d
+    for j in (0..d).rev() {
+        r_m = r_m.mul(neg_c0).add(m[j]);
     }
-    let pw = poly_pow_pm1d2_mod_monic(&g, m, d);
-    let mut out = Poly::from_slice(&pw[..d]);
-    out.c[0] = out.c[0].sub(F2::ONE);
-    out.trim();
-    out
+    if r_m.is_zero() {
+        return Err(neg_c0); // Direct hit on a root of M!
+    }
+    let mut r_b = b[d - 1];
+    for j in (0..(d - 1)).rev() {
+        r_b = r_b.mul(neg_c0).add(b[j]);
+    }
+    let fac = r_b.mul(r_m.inv());
+    // Synthetic division of (b(x) - fac * M(x)) by (x + c0)
+    let mut q = [F2::ZERO; 7];
+    q[d - 1] = fac.neg();
+    for j in (0..(d - 1)).rev() {
+        q[j] = b[j + 1].sub(fac.mul(m[j + 1])).sub(c0.mul(q[j + 1]));
+    }
+    let mut u = poly_pow_u64_mod_monic(&q, F2::PRIME_C, m, d);
+    for _ in 0..(F2::PRIME_F - 2) {
+        u = poly_sqr_mod_monic(&u, m, d);
+    }
+    let u_prev = u;
+    let u_last = poly_sqr_mod_monic(&u_prev, m, d);
+    Ok((u_last, u_prev))
+}
+
+#[inline]
+fn poly_sub_const(a: &[F2; 7], d: usize, c: F2) -> Poly {
+    let mut p = Poly::from_slice(&a[..d]);
+    p.c[0] = p.c[0].sub(c);
+    p.trim();
+    p
 }
 
 /// Closed-form Cardano cubic solver for monic `x^3 + a2*x^2 + a1*x + a0 = 0` over F_{p^2}
@@ -431,8 +440,8 @@ fn solve_cubic_cardano(a0: F2, a1: F2, a2: F2) -> Option<[F2; 3]> {
         if s_plus.is_zero() {
             s_plus = half_q.neg().sub(sd);
         }
-        let big_a = s_plus.cbrt()?;
-        let big_b = third_p.neg().mul(big_a.inv());
+        let (big_a, big_a_inv) = s_plus.cbrt_with_inv()?;
+        let big_b = third_p.neg().mul(big_a_inv);
         let om = F2::omega();
         let om2 = F2::omega2();
         [
@@ -503,18 +512,30 @@ pub fn find_one_root_fp2_safe(poly_in: &Poly, max_iters: usize) -> Option<F2> {
         let mut split = false;
         for _ in 0..max_iters {
             let c0 = F2::from_u64_pair(next_u64(), next_u64());
-            let pw = poly_cz_trial_with_xp(c0, &xp, &m, d);
-            let g = cur.gcd(&pw);
-            if g.deg() >= 1 && g.deg() < d {
-                let (q, rem) = cur.divmod(&g);
-                if !rem.is_zero() {
-                    return None;
+            let (u_last, u_prev) = match poly_cz_cyc_trial_with_xp(c0, &xp, &m, d) {
+                Ok(pair) => pair,
+                Err(root) => return Some(root),
+            };
+            for cand in [
+                poly_sub_const(&u_last, d, F2::ONE),
+                poly_sub_const(&u_prev, d, F2::ONE),
+                poly_sub_const(&u_prev, d, F2::imag_unit()),
+            ] {
+                let g = cur.gcd(&cand);
+                if g.deg() >= 1 && g.deg() < d {
+                    let (q, rem) = cur.divmod(&g);
+                    if !rem.is_zero() {
+                        return None;
+                    }
+                    cur = if g.deg() <= q.deg() { g } else { q };
+                    if let Some(ref xpp) = xp_poly {
+                        xp_poly = Some(xpp.divmod(&cur).1);
+                    }
+                    split = true;
+                    break;
                 }
-                cur = if g.deg() <= q.deg() { g } else { q };
-                if let Some(ref xpp) = xp_poly {
-                    xp_poly = Some(xpp.divmod(&cur).1);
-                }
-                split = true;
+            }
+            if split {
                 break;
             }
         }
@@ -605,16 +626,60 @@ pub fn find_all_roots_fp2_safe(poly_in: &Poly, max_iters: usize) -> Option<Vec<F
         let mut split_ok = false;
         for _ in 0..max_iters {
             let c0 = F2::from_u64_pair(next_u64(), next_u64());
-            let pw = poly_cz_trial_with_xp(c0, &xp, &m, deg);
-            let g = cur.gcd(&pw);
-            if g.deg() >= 1 && g.deg() < deg {
-                let (q, rem) = cur.divmod(&g);
-                if !rem.is_zero() {
-                    return None;
+            let (u_last, u_prev) = match poly_cz_cyc_trial_with_xp(c0, &xp, &m, deg) {
+                Ok(pair) => pair,
+                Err(root) => {
+                    let lin = Poly::from_slice(&[root.neg(), F2::ONE]);
+                    let (q, rem) = cur.divmod(&lin);
+                    if !rem.is_zero() {
+                        return None;
+                    }
+                    roots.push(root);
+                    stack.push(q);
+                    split_ok = true;
+                    break;
                 }
-                stack.push(g);
-                stack.push(q);
-                split_ok = true;
+            };
+            let cands = [
+                poly_sub_const(&u_last, deg, F2::ONE),
+                poly_sub_const(&u_prev, deg, F2::ONE),
+                poly_sub_const(&u_prev, deg, F2::imag_unit()),
+            ];
+            for (ci, cand) in cands.iter().enumerate() {
+                let g = cur.gcd(cand);
+                if g.deg() >= 1 && g.deg() < deg {
+                    let (q, rem) = cur.divmod(&g);
+                    if !rem.is_zero() {
+                        return None;
+                    }
+                    // If ci == 0 gave a 5+1 split, immediately split the deg-5 factor using `u_prev`
+                    // (ZERO extra 205-squaring CZ round!!)!
+                    let mut pushed = false;
+                    if ci == 0 && (g.deg() == 5 || q.deg() == 5) {
+                        let (big5, small1) = if g.deg() == 5 { (g.clone(), q.clone()) } else { (q.clone(), g.clone()) };
+                        for c2 in &cands[1..] {
+                            let g2 = big5.gcd(c2);
+                            if g2.deg() >= 1 && g2.deg() < 5 {
+                                let (q2, rem2) = big5.divmod(&g2);
+                                if rem2.is_zero() {
+                                    stack.push(small1);
+                                    stack.push(g2);
+                                    stack.push(q2);
+                                    pushed = true;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                    if !pushed {
+                        stack.push(g);
+                        stack.push(q);
+                    }
+                    split_ok = true;
+                    break;
+                }
+            }
+            if split_ok {
                 break;
             }
         }
@@ -913,6 +978,7 @@ pub struct H5Jac {
     pub r0: F2,
     pub lead: F2,
     pub u_scale: F2,
+    pub inv_d_lead_sq: F2,
     pub g5: Poly,
     pub id: Div,
 }
@@ -935,19 +1001,41 @@ impl H5Jac {
             [rv[0], rv[1], rv[2], rv[3], rv[4], rv[5]]
         };
         let r0 = roots6[0];
+        let mut diffs = [F2::ZERO; 5];
         let mut lead = F2::ONE;
         for i in 1..6 {
-            lead = lead.mul(r0.sub(roots6[i]));
+            let d_neg = r0.sub(roots6[i]);
+            lead = lead.mul(d_neg);
+            diffs[i - 1] = d_neg.neg();
         }
         let d_scale = twist_delta.unwrap_or(F2::ONE);
         let u_scale = lead.mul(d_scale);
+        let d_lead_sq = d_scale.mul(lead.sqr());
+        // Batch-invert [diffs[0..5], d_lead_sq] in ONE F_{p^2} inversion (saves 5 invs/curve!).
+        let vals6 = [diffs[0], diffs[1], diffs[2], diffs[3], diffs[4], d_lead_sq];
+        let mut pref = [F2::ONE; 6];
+        let mut acc = F2::ONE;
+        for i in 0..6 {
+            if vals6[i].is_zero() {
+                return None;
+            }
+            pref[i] = acc;
+            acc = acc.mul(vals6[i]);
+        }
+        let mut inv_acc = acc.inv();
+        let mut invs6 = [F2::ZERO; 6];
+        for i in (0..6).rev() {
+            invs6[i] = inv_acc.mul(pref[i]);
+            inv_acc = inv_acc.mul(vals6[i]);
+        }
+        let inv_d_lead_sq = invs6[5];
         let mut g5 = Poly::one();
-        for i in 1..6 {
-            let ri = u_scale.mul(roots6[i].sub(r0).inv());
+        for i in 0..5 {
+            let ri = u_scale.mul(invs6[i]);
             g5 = g5.mul(&Poly::from_slice(&[ri.neg(), F2::ONE]));
         }
         let id = Div { u: Poly::one(), v: Poly::zero() };
-        Some(Self { a, b, twist_delta, f6, roots6, r0, lead, u_scale, g5, id })
+        Some(Self { a, b, twist_delta, f6, roots6, r0, lead, u_scale, inv_d_lead_sq, g5, id })
     }
 
     pub fn neg(&self, d: &Div) -> Div {
@@ -1107,24 +1195,62 @@ impl H5Jac {
         Some((res, vk))
     }
 
-    /// 2-way Shamir simultaneous multi-scalar mul: a*P + b*Q in ONE doubling chain!
+    /// 2-way Shamir simultaneous multi-scalar mul: a*P + b*Q in ONE projective doubling+add chain (ONLY 1 inv!).
     pub fn multi_mul_2(&self, a: U256, p: &Div, b: U256, q: &Div) -> Div {
         let bits = a.bit_len().max(b.bit_len());
         if bits == 0 {
             return self.id.clone();
         }
         let pq = self.add(p, q);
-        let mut r = self.id.clone();
+        let to_aff = |d: &Div| -> Option<[F2; 4]> {
+            if d.u.len == 3 {
+                Some([d.u.c[0], d.u.c[1], d.v.c[0], if d.v.len > 1 { d.v.c[1] } else { F2::ZERO }])
+            } else {
+                None
+            }
+        };
+        let tbl_div = [p, q, &pq];
+        let tbl_aff = [to_aff(p), to_aff(q), to_aff(&pq)];
+        let mut r_proj: Option<[F2; 5]> = None;
+        let mut r_aff = self.id.clone();
+
         for bit in (0..bits).rev() {
-            r = self.dbl(&r);
-            match (a.get_bit(bit), b.get_bit(bit)) {
-                (true, false) => r = self.add(&r, p),
-                (false, true) => r = self.add(&r, q),
-                (true, true) => r = self.add(&r, &pq),
-                _ => {}
+            if let Some(rp) = r_proj {
+                if let Some(nxt) = self.dbl_proj_step(rp) {
+                    r_proj = Some(nxt);
+                } else {
+                    r_aff = self.proj_to_div(rp);
+                    r_aff = self.dbl(&r_aff);
+                    r_proj = to_aff(&r_aff).map(|t| [t[0], t[1], t[2], t[3], F2::ONE]);
+                }
+            } else {
+                r_aff = self.dbl(&r_aff);
+                r_proj = to_aff(&r_aff).map(|t| [t[0], t[1], t[2], t[3], F2::ONE]);
+            }
+            let mask = (a.get_bit(bit) as usize) | ((b.get_bit(bit) as usize) << 1);
+            if mask != 0 {
+                let idx = mask - 1;
+                if let (Some(rp), Some(qa)) = (r_proj, tbl_aff[idx]) {
+                    if let Some(nxt) = self.add_proj_affine(rp, qa) {
+                        r_proj = Some(nxt);
+                    } else {
+                        r_aff = self.add(&self.proj_to_div(rp), tbl_div[idx]);
+                        r_proj = to_aff(&r_aff).map(|t| [t[0], t[1], t[2], t[3], F2::ONE]);
+                    }
+                } else {
+                    if let Some(rp) = r_proj.take() {
+                        r_aff = self.proj_to_div(rp);
+                    }
+                    r_aff = self.add(&r_aff, tbl_div[idx]);
+                    r_proj = to_aff(&r_aff).map(|t| [t[0], t[1], t[2], t[3], F2::ONE]);
+                }
             }
         }
-        r
+        if let Some(rp) = r_proj {
+            self.proj_to_div(rp)
+        } else {
+            r_aff
+        }
     }
 
     /// Precompute 16-entry Shamir LUT once for repeated 4-way MSMs on the same basis!
@@ -1138,7 +1264,7 @@ impl H5Jac {
         lut
     }
 
-    /// 4-way Shamir simultaneous multi-scalar mul using precomputed LUT!
+    /// 4-way Shamir simultaneous multi-scalar mul using precomputed LUT in projective coords (ONLY 1 inv!).
     pub fn multi_mul_4_lut(&self, c: [U256; 4], lut: &[Div]) -> Div {
         let bits = c[0]
             .bit_len()
@@ -1148,18 +1274,54 @@ impl H5Jac {
         if bits == 0 {
             return self.id.clone();
         }
-        let mut r = self.id.clone();
+        let to_aff = |d: &Div| -> Option<[F2; 4]> {
+            if d.u.len == 3 {
+                Some([d.u.c[0], d.u.c[1], d.v.c[0], if d.v.len > 1 { d.v.c[1] } else { F2::ZERO }])
+            } else {
+                None
+            }
+        };
+        let lut_aff: [Option<[F2; 4]>; 16] = std::array::from_fn(|i| to_aff(&lut[i]));
+        let mut r_proj: Option<[F2; 5]> = None;
+        let mut r_aff = self.id.clone();
         for bit in (0..bits).rev() {
-            r = self.dbl(&r);
+            if let Some(rp) = r_proj {
+                if let Some(nxt) = self.dbl_proj_step(rp) {
+                    r_proj = Some(nxt);
+                } else {
+                    r_aff = self.dbl(&self.proj_to_div(rp));
+                    r_proj = to_aff(&r_aff).map(|t| [t[0], t[1], t[2], t[3], F2::ONE]);
+                }
+            } else {
+                r_aff = self.dbl(&r_aff);
+                r_proj = to_aff(&r_aff).map(|t| [t[0], t[1], t[2], t[3], F2::ONE]);
+            }
             let mask = (c[0].get_bit(bit) as usize)
                 | ((c[1].get_bit(bit) as usize) << 1)
                 | ((c[2].get_bit(bit) as usize) << 2)
                 | ((c[3].get_bit(bit) as usize) << 3);
             if mask != 0 {
-                r = self.add(&r, &lut[mask]);
+                if let (Some(rp), Some(qa)) = (r_proj, lut_aff[mask]) {
+                    if let Some(nxt) = self.add_proj_affine(rp, qa) {
+                        r_proj = Some(nxt);
+                    } else {
+                        r_aff = self.add(&self.proj_to_div(rp), &lut[mask]);
+                        r_proj = to_aff(&r_aff).map(|t| [t[0], t[1], t[2], t[3], F2::ONE]);
+                    }
+                } else {
+                    if let Some(rp) = r_proj.take() {
+                        r_aff = self.proj_to_div(rp);
+                    }
+                    r_aff = self.add(&r_aff, &lut[mask]);
+                    r_proj = to_aff(&r_aff).map(|t| [t[0], t[1], t[2], t[3], F2::ONE]);
+                }
             }
         }
-        r
+        if let Some(rp) = r_proj {
+            self.proj_to_div(rp)
+        } else {
+            r_aff
+        }
     }
 
     #[allow(dead_code)]
@@ -1247,9 +1409,83 @@ impl H5Jac {
         Some([u0_new, u1_new, v0_new, v1_new, z_new])
     }
 
-    /// 2-way lockstep Shamir 4-way MSM: computes BOTH `multi_mul_4_lut(c_a, lut)` and
-    /// `multi_mul_4_lut(c_b, lut)` simultaneously, batching every doubling and addition inversion
-    /// into ONE `F2::inv` (eliminates ~140 inversions in `verify_humbertsign_2d_v2`!)!
+    #[inline(always)]
+    fn proj_to_div(&self, p: [F2; 5]) -> Div {
+        let iz = p[4].inv();
+        Div {
+            u: Poly::from_slice(&[p[0].mul(iz), p[1].mul(iz), F2::ONE]),
+            v: Poly::from_slice(&[p[2].mul(iz), p[3].mul(iz)]),
+        }
+    }
+
+    /// Inversion-free mixed projective + affine degree-2 Harley-Lange addition:
+    /// `p = [U10, U11, V10, V11, Z]` + affine `q = [u20, u21, v20, v21]` -> `[U0', U1', V0', V1', Z']`!
+    /// Exact match with `add_fast_deg2`, ZERO inversions (~2x faster than affine!).
+    #[inline]
+    pub(crate) fn add_proj_affine(&self, p: [F2; 5], q: [F2; 4]) -> Option<[F2; 5]> {
+        let [u10, u11, v10, v11, z] = p;
+        let [u20, u21, v20, v21] = q;
+        let f4 = self.g5.c[4];
+
+        let z1 = u11.sub(u21.mul(z));
+        let z2 = u20.mul(z).sub(u10);
+        let z3 = u11.mul(z1).add(z2.mul(z));
+        let r = z2.mul(z3).add(z1.sqr().mul(u10));
+        if r.is_zero() {
+            return None;
+        }
+        let w0 = v10.sub(v20.mul(z));
+        let w1 = v11.sub(v21.mul(z));
+        let w2 = z3.mul(w0);
+        let w3 = z1.mul(w1);
+        let sp1 = z1.mul(w0).mul(z).add(z3.mul(w1)).sub(u11.mul(w3));
+        if sp1.is_zero() {
+            return None;
+        }
+        let sp0 = w2.sub(u10.mul(w3));
+
+        let m = sp1;
+        let m2 = m.sqr();
+        let mz = m.mul(z);
+        let mz2 = mz.sqr();
+        let mz3 = mz2.mul(mz);
+        let r2 = r.sqr();
+        let r2z = r2.mul(z);
+
+        let up1_n = sp0.mul(mz).double().sub(r2z).sub(z1.mul(m2));
+        let z2_sq = z.sqr();
+        let up0_n = sp0.sqr().mul(z2_sq)
+            .sub(sp0.mul(mz).mul(z1).double())
+            .add(z2.mul(m2).mul(z))
+            .add(u11.mul(z1).mul(m2))
+            .add(r.mul(mz).mul(v21).mul(z).double())
+            .add(r2z.mul(u11.add(u21.sub(f4).mul(z))));
+
+        let l2 = u21.mul(m).add(sp0);
+        let l1 = u20.mul(m).add(sp0.mul(u21));
+        let l0 = sp0.mul(u20);
+        let t = l2.mul(mz).sub(up1_n);
+
+        let r_mz = r.mul(mz);
+        let z_new = r.mul(mz3);
+        if z_new.is_zero() {
+            return None;
+        }
+        let u1_new = up1_n.mul(r_mz.mul(z));
+        let u0_new = up0_n.mul(r_mz);
+        let v1_new = l1.mul(mz3)
+            .sub(up0_n.mul(m.mul(mz)))
+            .sub(up1_n.mul(t.mul(z)))
+            .add(v21.mul(z_new))
+            .neg();
+        let v0_new = l0.mul(mz3)
+            .sub(up0_n.mul(t))
+            .add(v20.mul(z_new))
+            .neg();
+        Some([u0_new, u1_new, v0_new, v1_new, z_new])
+    }
+
+    /// 2-way projective Shamir 4-way MSM: ZERO inversions inside the loop, ONE batched inv at the end!
     pub fn multi_mul_4_lut_pair(&self, ca: [U256; 4], cb: [U256; 4], lut: &[Div]) -> (Div, Div) {
         let bits = ca[0]
             .bit_len()
@@ -1263,84 +1499,43 @@ impl H5Jac {
         if bits == 0 {
             return (self.id.clone(), self.id.clone());
         }
-        let mut ra = self.id.clone();
-        let mut rb = self.id.clone();
-
-        // Compact affine tuple helper for batch-2 doubling / addition!
-        let to_tup = |d: &Div| -> Option<[F2; 4]> {
+        let to_aff = |d: &Div| -> Option<[F2; 4]> {
             if d.u.len == 3 {
                 Some([d.u.c[0], d.u.c[1], d.v.c[0], if d.v.len > 1 { d.v.c[1] } else { F2::ZERO }])
             } else {
                 None
             }
         };
-        let from_tup = |t: [F2; 4]| -> Div {
-            Div {
-                u: Poly::from_slice(&[t[0], t[1], F2::ONE]),
-                v: Poly::from_slice(&[t[2], t[3]]),
-            }
-        };
-
-        let f4 = self.g5.c[4];
-        let f3 = self.g5.c[3];
-        let f2 = self.g5.c[2];
+        let lut_aff: [Option<[F2; 4]>; 16] = std::array::from_fn(|i| to_aff(&lut[i]));
+        let mut pa: Option<[F2; 5]> = None;
+        let mut pb: Option<[F2; 5]> = None;
+        let mut ra = self.id.clone();
+        let mut rb = self.id.clone();
 
         for bit in (0..bits).rev() {
-            // 1. Batched doubling of (ra, rb)
-            if let (Some(ta), Some(tb)) = (to_tup(&ra), to_tup(&rb)) {
-                let prep = |d: [F2; 4]| -> Option<(F2, F2, F2, F2, [F2; 4])> {
-                    let [u0, u1, v0, v1] = d;
-                    let tv0 = v0.double();
-                    let tv1 = v1.double();
-                    let inv1 = tv1.neg();
-                    let inv0 = tv0.sub(tv1.mul(u1));
-                    let r = tv0.mul(inv0).add(tv1.sqr().mul(u0));
-                    if r.is_zero() { return None; }
-                    let k2 = f4.sub(u1);
-                    let k1 = f3.sub(u0).sub(u1.mul(k2));
-                    let k0 = f2.sub(v1.sqr()).sub(u0.mul(k2)).sub(u1.mul(k1));
-                    let kp1 = k1.sub(u1.mul(k2)).add(u1.sqr().sub(u0));
-                    let kp0 = k0.sub(u0.mul(k2)).add(u1.mul(u0));
-                    let w2_v = inv0.mul(kp0);
-                    let w3_v = inv1.mul(kp1);
-                    let sp1 = inv0.add(inv1).mul(kp0.add(kp1)).sub(w2_v).sub(w3_v).sub(u1.mul(w3_v));
-                    let sp0 = w2_v.sub(u0.mul(w3_v));
-                    if sp1.is_zero() { return None; }
-                    Some((r, sp1, sp0, r.mul(sp1), d))
-                };
-                if let (Some(pa), Some(pb)) = (prep(ta), prep(tb)) {
-                    let inv_ab = pa.3.mul(pb.3).inv();
-                    let w1a = inv_ab.mul(pb.3);
-                    let w1b = inv_ab.mul(pa.3);
-                    let finish = |p: (F2, F2, F2, F2, [F2; 4]), w1: F2| -> [F2; 4] {
-                        let (r, sp1, sp0, _, [u0, u1, v0, v1]) = p;
-                        let w2 = r.mul(w1);
-                        let s1 = sp1.sqr().mul(w1);
-                        let w4 = r.mul(w2);
-                        let w5 = w4.sqr();
-                        let s00 = sp0.mul(w2);
-                        let up1 = s00.double().sub(w5);
-                        let up0 = s00.sqr().add(w4.mul(v1).double()).add(w5.mul(u1.double().sub(f4)));
-                        let l2 = u1.add(s00);
-                        let l1 = u0.add(s00.mul(u1));
-                        let l0 = s00.mul(u0);
-                        let t = l2.sub(up1);
-                        let vp1 = s1.mul(l1.sub(up0).sub(up1.mul(t))).add(v1).neg();
-                        let vp0 = s1.mul(l0.sub(up0.mul(t))).add(v0).neg();
-                        [up0, up1, vp0, vp1]
-                    };
-                    ra = from_tup(finish(pa, w1a));
-                    rb = from_tup(finish(pb, w1b));
+            if let Some(p) = pa {
+                if let Some(nxt) = self.dbl_proj_step(p) {
+                    pa = Some(nxt);
                 } else {
-                    ra = self.dbl(&ra);
-                    rb = self.dbl(&rb);
+                    ra = self.dbl(&self.proj_to_div(p));
+                    pa = to_aff(&ra).map(|t| [t[0], t[1], t[2], t[3], F2::ONE]);
                 }
             } else {
                 ra = self.dbl(&ra);
+                pa = to_aff(&ra).map(|t| [t[0], t[1], t[2], t[3], F2::ONE]);
+            }
+            if let Some(p) = pb {
+                if let Some(nxt) = self.dbl_proj_step(p) {
+                    pb = Some(nxt);
+                } else {
+                    rb = self.dbl(&self.proj_to_div(p));
+                    pb = to_aff(&rb).map(|t| [t[0], t[1], t[2], t[3], F2::ONE]);
+                }
+            } else {
                 rb = self.dbl(&rb);
+                pb = to_aff(&rb).map(|t| [t[0], t[1], t[2], t[3], F2::ONE]);
             }
 
-            // 2. Batched addition of (ra + lut[ma], rb + lut[mb])
             let ma = (ca[0].get_bit(bit) as usize)
                 | ((ca[1].get_bit(bit) as usize) << 1)
                 | ((ca[2].get_bit(bit) as usize) << 2)
@@ -1349,71 +1544,60 @@ impl H5Jac {
                 | ((cb[1].get_bit(bit) as usize) << 1)
                 | ((cb[2].get_bit(bit) as usize) << 2)
                 | ((cb[3].get_bit(bit) as usize) << 3);
-            if ma != 0 && mb != 0 {
-                if let (Some(ta), Some(la), Some(tb), Some(lb)) =
-                    (to_tup(&ra), to_tup(&lut[ma]), to_tup(&rb), to_tup(&lut[mb]))
-                {
-                    let prep_add = |d1: [F2; 4], d2: [F2; 4]| -> Option<(F2, F2, F2, F2, [F2; 4], [F2; 4])> {
-                        if d1 == d2 { return None; }
-                        let [u10, u11, v10, v11] = d1;
-                        let [u20, u21, v20, v21] = d2;
-                        let z1 = u11.sub(u21);
-                        let z2 = u20.sub(u10);
-                        let z3 = u11.mul(z1).add(z2);
-                        let r = z2.mul(z3).add(z1.sqr().mul(u10));
-                        if r.is_zero() { return None; }
-                        let w0 = v10.sub(v20);
-                        let w1_v = v11.sub(v21);
-                        let w2_v = z3.mul(w0);
-                        let w3_v = z1.mul(w1_v);
-                        let sp1 = z1.add(z3).mul(w0.add(w1_v)).sub(w2_v).sub(w3_v).sub(u11.mul(w3_v));
-                        let sp0 = w2_v.sub(u10.mul(w3_v));
-                        if sp1.is_zero() { return None; }
-                        Some((r, sp1, sp0, r.mul(sp1), d1, d2))
-                    };
-                    if let (Some(pa), Some(pb)) = (prep_add(ta, la), prep_add(tb, lb)) {
-                        let inv_ab = pa.3.mul(pb.3).inv();
-                        let w1a = inv_ab.mul(pb.3);
-                        let w1b = inv_ab.mul(pa.3);
-                        let finish_add = |p: (F2, F2, F2, F2, [F2; 4], [F2; 4]), w1: F2| -> [F2; 4] {
-                            let (r, sp1, sp0, _, [u10, u11, _, _], [u20, u21, v20, v21]) = p;
-                            let w2 = r.mul(w1);
-                            let s1 = sp1.sqr().mul(w1);
-                            let w4 = r.mul(w2);
-                            let w5 = w4.sqr();
-                            let s00 = sp0.mul(w2);
-                            let up1 = s00.double().sub(u11).add(u21).sub(w5);
-                            let up0 = s00.sqr()
-                                .add(s00.mul(u21.sub(u11)).double())
-                                .sub(u10)
-                                .add(u11.mul(u11.sub(u21)))
-                                .add(u20)
-                                .add(w4.mul(v21).double())
-                                .add(w5.mul(u11.add(u21).sub(f4)));
-                            let l2 = u21.add(s00);
-                            let l1 = u20.add(s00.mul(u21));
-                            let l0 = s00.mul(u20);
-                            let t = l2.sub(up1);
-                            let vp1 = s1.mul(l1.sub(up0).sub(up1.mul(t))).add(v21).neg();
-                            let vp0 = s1.mul(l0.sub(up0.mul(t))).add(v20).neg();
-                            [up0, up1, vp0, vp1]
-                        };
-                        ra = from_tup(finish_add(pa, w1a));
-                        rb = from_tup(finish_add(pb, w1b));
+
+            if ma != 0 {
+                if let (Some(p), Some(qa)) = (pa, lut_aff[ma]) {
+                    if let Some(nxt) = self.add_proj_affine(p, qa) {
+                        pa = Some(nxt);
                     } else {
-                        ra = self.add(&ra, &lut[ma]);
-                        rb = self.add(&rb, &lut[mb]);
+                        ra = self.add(&self.proj_to_div(p), &lut[ma]);
+                        pa = to_aff(&ra).map(|t| [t[0], t[1], t[2], t[3], F2::ONE]);
                     }
                 } else {
+                    if let Some(p) = pa.take() {
+                        ra = self.proj_to_div(p);
+                    }
                     ra = self.add(&ra, &lut[ma]);
-                    rb = self.add(&rb, &lut[mb]);
+                    pa = to_aff(&ra).map(|t| [t[0], t[1], t[2], t[3], F2::ONE]);
                 }
-            } else {
-                if ma != 0 { ra = self.add(&ra, &lut[ma]); }
-                if mb != 0 { rb = self.add(&rb, &lut[mb]); }
+            }
+            if mb != 0 {
+                if let (Some(p), Some(qb)) = (pb, lut_aff[mb]) {
+                    if let Some(nxt) = self.add_proj_affine(p, qb) {
+                        pb = Some(nxt);
+                    } else {
+                        rb = self.add(&self.proj_to_div(p), &lut[mb]);
+                        pb = to_aff(&rb).map(|t| [t[0], t[1], t[2], t[3], F2::ONE]);
+                    }
+                } else {
+                    if let Some(p) = pb.take() {
+                        rb = self.proj_to_div(p);
+                    }
+                    rb = self.add(&rb, &lut[mb]);
+                    pb = to_aff(&rb).map(|t| [t[0], t[1], t[2], t[3], F2::ONE]);
+                }
             }
         }
-        (ra, rb)
+        match (pa, pb) {
+            (Some(a), Some(b)) => {
+                let inv_ab = a[4].mul(b[4]).inv();
+                let iza = inv_ab.mul(b[4]);
+                let izb = inv_ab.mul(a[4]);
+                (
+                    Div {
+                        u: Poly::from_slice(&[a[0].mul(iza), a[1].mul(iza), F2::ONE]),
+                        v: Poly::from_slice(&[a[2].mul(iza), a[3].mul(iza)]),
+                    },
+                    Div {
+                        u: Poly::from_slice(&[b[0].mul(izb), b[1].mul(izb), F2::ONE]),
+                        v: Poly::from_slice(&[b[2].mul(izb), b[3].mul(izb)]),
+                    },
+                )
+            }
+            (Some(a), None) => (self.proj_to_div(a), rb),
+            (None, Some(b)) => (ra, self.proj_to_div(b)),
+            (None, None) => (ra, rb),
+        }
     }
 
     pub fn mul_pow2(&self, k: usize, d: &Div) -> Div {
@@ -1527,7 +1711,7 @@ impl H5Jac {
             let p_val = p_w.add(self.r0.mul(s_w)).add(self.r0.sqr());
             let yy_big = v1.sqr().mul(u0).sub(v1.mul(v0).mul(u1_c)).add(v0.sqr());
             let d_fac = self.twist_delta.unwrap_or(F2::ONE);
-            let y1y2 = d_fac.mul(self.lead.sqr()).mul(yy_big).mul(u0.sqr().mul(u0).inv());
+            let y1y2 = d_fac.mul(self.lead.sqr()).mul(yy_big).mul(inv_u0.sqr().mul(inv_u0));
             (s_val, p_val, y1y2)
         };
         let f0 = self.f6.c[0];
@@ -1552,14 +1736,16 @@ impl H5Jac {
         if k1.is_zero() {
             return None;
         }
-        let inv_k1 = k1.inv();
-        let s_val = k2.mul(inv_k1);
-        let p_val = k3.mul(inv_k1);
-        let val_r0 = self.r0.sqr().sub(s_val.mul(self.r0)).add(p_val);
-        if val_r0.is_zero() {
+        // val_r0 = r0^2 - (k2/k1)*r0 + k3/k1 = num_vr / k1 -> batch inv_k1 and inv_vr = k1 / num_vr in ONE inv!
+        let num_vr = k1.mul(self.r0.sqr()).sub(k2.mul(self.r0)).add(k3);
+        if num_vr.is_zero() {
             return None;
         }
-        let inv_vr = val_r0.inv();
+        let inv_prod = k1.mul(num_vr).inv();
+        let inv_k1 = inv_prod.mul(num_vr);
+        let inv_vr = k1.sqr().mul(inv_prod);
+        let s_val = k2.mul(inv_k1);
+        let p_val = k3.mul(inv_k1);
         let u1_c = self.r0.double().sub(s_val).mul(self.u_scale).mul(inv_vr);
         let u0_c = self.u_scale.sqr().mul(inv_vr);
         let u_poly = Poly::from_slice(&[u0_c, u1_c, F2::ONE]);
@@ -1576,20 +1762,28 @@ impl H5Jac {
             .add(p2.mul(p_val).double());
         let disc_u = s_val.sqr().sub(p_val.mul4());
         let y1y2 = big_f0.sub(disc_u.mul(k4.mul(inv_k1))).mul(F2::inv2());
-        let d_fac = self.twist_delta.unwrap_or(F2::ONE);
-        let target_yy = y1y2.mul(u0_c.sqr().mul(u0_c)).mul(d_fac.mul(self.lead.sqr()).inv());
+        let target_yy = y1y2.mul(u0_c.sqr().mul(u0_c)).mul(self.inv_d_lead_sq);
 
         let (_, rem) = self.g5.divmod(&u_poly);
         let g0 = rem.c[0];
         let g1 = if rem.len > 1 { rem.c[1] } else { F2::ZERO };
         let denom = u0_c.mul4().sub(u1_c.sqr());
         let numer = target_yy.sub(g0).double().add(u1_c.mul(g1));
-        let v1_sq = numer.mul(denom.inv());
-        let v1 = v1_sq.sqrt()?;
-        let v0 = if v1.is_zero() {
-            g0.sqrt()?
+        if denom.is_zero() {
+            return None;
+        }
+        let (v0, v1) = if numer.is_zero() {
+            (g0.sqrt()?, F2::ZERO)
         } else {
-            g1.add(u1_c.mul(v1_sq)).mul(v1.double().inv())
+            // Batch (denom, numer) into ONE inv: 1/(2*v1) = v1 * denom / (2 * numer)!
+            let inv_dn = denom.mul(numer).inv();
+            let inv_denom = inv_dn.mul(numer);
+            let inv_numer = inv_dn.mul(denom);
+            let v1_sq = numer.mul(inv_denom);
+            let v1 = v1_sq.sqrt()?;
+            let inv_2v1 = v1.mul(denom).mul(inv_numer).mul(F2::inv2());
+            let v0 = g1.add(u1_c.mul(v1_sq)).mul(inv_2v1);
+            (v0, v1)
         };
         let v_poly = Poly::from_slice(&[v0, v1]);
         Some(Div { u: u_poly, v: v_poly })
@@ -1880,12 +2074,13 @@ impl H5Jac {
     }
 }
 
-/// Recursive divide-and-conquer Pohlig-Hellman discrete log in mu_{2^k} subset F_{p^2}^* (up to k <= 256):
-pub fn dlog_2pow_fp2(base_zeta: F2, val: F2, k_exp: usize) -> Option<U256> {
+/// Recursive divide-and-conquer Pohlig-Hellman discrete log in mu_{2^k} subset G_{p+1} (up to k <= 256):
+/// Exploits norm-1 cyclotomic subgroup: `base_zeta^{-1} == base_zeta.frob()` (ZERO inv!) and `sqr_cyc()`!
+pub fn dlog_2pow_fp2_pair(base_zeta: F2, val1: F2, val2: F2, k_exp: usize) -> Option<(U256, U256)> {
     let mut inv_pows = [F2::ONE; 256];
-    inv_pows[0] = base_zeta.inv();
+    inv_pows[0] = base_zeta.frob();
     for i in 1..k_exp {
-        inv_pows[i] = inv_pows[i - 1].sqr();
+        inv_pows[i] = inv_pows[i - 1].sqr_cyc();
     }
     let neg_one = F2::ONE.neg();
 
@@ -1906,7 +2101,7 @@ pub fn dlog_2pow_fp2(base_zeta: F2, val: F2, k_exp: usize) -> Option<U256> {
         let hi_bits = k - half;
         let mut lo_val = rem;
         for _ in 0..hi_bits {
-            lo_val = lo_val.sqr();
+            lo_val = lo_val.sqr_cyc();
         }
         let lo = rec(lo_val, half, off + hi_bits, inv_pows, neg_one)?;
         let mut rem_hi = rem;
@@ -1919,7 +2114,14 @@ pub fn dlog_2pow_fp2(base_zeta: F2, val: F2, k_exp: usize) -> Option<U256> {
         Some(lo.wrapping_add(hi.shl(half)))
     }
 
-    rec(val, k_exp, 0, &inv_pows, neg_one)
+    let r1 = rec(val1, k_exp, 0, &inv_pows, neg_one)?;
+    let r2 = rec(val2, k_exp, 0, &inv_pows, neg_one)?;
+    Some((r1, r2))
+}
+
+#[allow(dead_code)]
+pub fn dlog_2pow_fp2(base_zeta: F2, val: F2, k_exp: usize) -> Option<U256> {
+    dlog_2pow_fp2_pair(base_zeta, val, F2::ONE, k_exp).map(|(r, _)| r)
 }
 
 // ============================================================================
@@ -1941,6 +2143,56 @@ fn chi3(a: usize, b: usize, c: usize) -> (usize, usize) {
     )
 }
 
+/// Zero-inversion verification that `th4` yields exact Rosenhain `(lam, mu, nu)`.
+/// Eliminates up to ~160 F_{p^2} inversions inside `rosenhain_to_g2_theta`!
+fn g2_theta_matches_rosenhain(th4: [F2; 4], lam: F2, mu: F2, nu: F2) -> bool {
+    let mut u_map = [[F2::ZERO; 4]; 4];
+    for a in 0..4 {
+        for b in 0..4 {
+            if parity4(a & b) {
+                continue;
+            }
+            let mut s = F2::ZERO;
+            for u in 0..4 {
+                let term = th4[u].mul(th4[u ^ a]);
+                s = if parity4(b & u) { s.sub(term) } else { s.add(term) };
+            }
+            if s.is_zero() {
+                return false;
+            }
+            u_map[a][b] = s;
+        }
+    }
+    let get_u = |p: (usize, usize)| u_map[p.0][p.1];
+    let target = [lam, mu, nu];
+    for (idx, &x) in [2usize, 3, 4].iter().enumerate() {
+        let mut mn = [0usize; 2];
+        let mut k = 0;
+        for y in [2usize, 3, 4] {
+            if y != x {
+                mn[k] = y;
+                k += 1;
+            }
+        }
+        let (m, n) = (mn[0], mn[1]);
+        let den = get_u(chi3(0, 1, m)).mul(get_u(chi3(0, 1, n)));
+        let num_e = get_u(chi3(0, x, m)).mul(get_u(chi3(0, x, n)));
+        let num_1me = get_u(chi3(1, x, m)).mul(get_u(chi3(1, x, n)));
+        let r = target[idx];
+        let r_den = r.mul(den);
+        if num_e != r_den && num_e != r_den.neg() {
+            return false;
+        }
+        // Check (1 - r)^2 * den^2 == num_1me^2
+        if F2::ONE.sub(r).mul(den).sqr() != num_1me.sqr() {
+            return false;
+        }
+    }
+    let t_num = get_u(chi3(2, 3, 1)).mul(get_u(chi3(2, 3, 4)));
+    let t_den = get_u(chi3(2, 0, 1)).mul(get_u(chi3(2, 0, 4)));
+    lam.sub(mu).mul(t_den).sqr() == lam.mul(t_num).sqr()
+}
+
 pub fn g2_theta_to_rosenhain(th4: [F2; 4]) -> Option<(F2, F2, F2)> {
     let mut u_map = [[F2::ZERO; 4]; 4];
     for a in 0..4 {
@@ -1960,23 +2212,36 @@ pub fn g2_theta_to_rosenhain(th4: [F2; 4]) -> Option<(F2, F2, F2)> {
         }
     }
     let get_u = |p: (usize, usize)| u_map[p.0][p.1];
-    let mut roots = [F2::ZERO; 3];
-    for (idx, x) in [2usize, 3, 4].iter().enumerate() {
+    let mut dens = [F2::ZERO; 3];
+    let mut nums_e = [F2::ZERO; 3];
+    let mut nums_1me = [F2::ZERO; 3];
+    for (idx, &x) in [2usize, 3, 4].iter().enumerate() {
         let mut mn = [0usize; 2];
         let mut k = 0;
         for y in [2usize, 3, 4] {
-            if y != *x {
+            if y != x {
                 mn[k] = y;
                 k += 1;
             }
         }
         let (m, n) = (mn[0], mn[1]);
-        let den = get_u(chi3(0, 1, m)).mul(get_u(chi3(0, 1, n)));
-        let inv_den = den.inv();
-        let num_e = get_u(chi3(0, *x, m)).mul(get_u(chi3(0, *x, n)));
-        let num_1me = get_u(chi3(1, *x, m)).mul(get_u(chi3(1, *x, n)));
-        let cand = num_e.mul(inv_den);
-        let rhs_sq = num_1me.mul(inv_den).sqr();
+        dens[idx] = get_u(chi3(0, 1, m)).mul(get_u(chi3(0, 1, n)));
+        nums_e[idx] = get_u(chi3(0, x, m)).mul(get_u(chi3(0, x, n)));
+        nums_1me[idx] = get_u(chi3(1, x, m)).mul(get_u(chi3(1, x, n)));
+    }
+    // Single 3-way batch inversion instead of 5 separate inversions!
+    let p01 = dens[0].mul(dens[1]);
+    let inv_all = p01.mul(dens[2]).inv();
+    let inv_01 = inv_all.mul(dens[2]);
+    let inv_dens = [
+        inv_01.mul(dens[1]),
+        inv_01.mul(dens[0]),
+        inv_all.mul(p01),
+    ];
+    let mut roots = [F2::ZERO; 3];
+    for idx in 0..3 {
+        let cand = nums_e[idx].mul(inv_dens[idx]);
+        let rhs_sq = nums_1me[idx].mul(inv_dens[idx]).sqr();
         if F2::ONE.sub(cand).sqr() == rhs_sq {
             roots[idx] = cand;
         } else if F2::ONE.add(cand).sqr() == rhs_sq {
@@ -1986,10 +2251,9 @@ pub fn g2_theta_to_rosenhain(th4: [F2; 4]) -> Option<(F2, F2, F2)> {
         }
     }
     let (lam, mu, nu) = (roots[0], roots[1], roots[2]);
-    let t_ratio_sq = get_u(chi3(2, 3, 1)).mul(get_u(chi3(2, 3, 4)))
-        .mul(get_u(chi3(2, 0, 1)).mul(get_u(chi3(2, 0, 4))).inv())
-        .sqr();
-    if lam.sub(mu).mul(lam.inv()).sqr() != t_ratio_sq {
+    let t_num = get_u(chi3(2, 3, 1)).mul(get_u(chi3(2, 3, 4)));
+    let t_den = get_u(chi3(2, 0, 1)).mul(get_u(chi3(2, 0, 4)));
+    if lam.sub(mu).mul(t_den).sqr() != lam.mul(t_num).sqr() {
         return None;
     }
     Some((lam, mu, nu))
@@ -2011,12 +2275,13 @@ pub fn rosenhain_to_g2_theta(lam: F2, mu: F2, nu: F2) -> Option<[F2; 4]> {
         return None;
     }
     let inv0 = a2[0].inv();
-    let a_base = [
+    let [r1, r2, r3, _] = F2::sqrt_batch_4([
+        a2[1].mul(inv0),
+        a2[2].mul(inv0),
+        a2[3].mul(inv0),
         F2::ONE,
-        a2[1].mul(inv0).sqrt()?,
-        a2[2].mul(inv0).sqrt()?,
-        a2[3].mul(inv0).sqrt()?,
-    ];
+    ])?;
+    let a_base = [F2::ONE, r1, r2, r3];
     for sm in 0..8 {
         let a = [
             a_base[0],
@@ -2034,11 +2299,12 @@ pub fn rosenhain_to_g2_theta(lam: F2, mu: F2, nu: F2) -> Option<[F2; 4]> {
             continue;
         }
         let it0 = t2[0].inv();
-        let (Some(s1), Some(s2), Some(s3)) = (
-            t2[1].mul(it0).sqrt(),
-            t2[2].mul(it0).sqrt(),
-            t2[3].mul(it0).sqrt(),
-        ) else {
+        let Some([s1, s2, s3, _]) = F2::sqrt_batch_4([
+            t2[1].mul(it0),
+            t2[2].mul(it0),
+            t2[3].mul(it0),
+            F2::ONE,
+        ]) else {
             continue;
         };
         for tm in 0..8 {
@@ -2048,10 +2314,8 @@ pub fn rosenhain_to_g2_theta(lam: F2, mu: F2, nu: F2) -> Option<[F2; 4]> {
                 if (tm & 2) != 0 { s2.neg() } else { s2 },
                 if (tm & 4) != 0 { s3.neg() } else { s3 },
             ];
-            if let Some(r) = g2_theta_to_rosenhain(th) {
-                if r == (lam, mu, nu) {
-                    return Some(th);
-                }
+            if g2_theta_matches_rosenhain(th, lam, mu, nu) {
+                return Some(th);
             }
         }
     }
@@ -2166,12 +2430,13 @@ pub fn build_theta_to_kummer_cf_matrix(th4_null: [F2; 4], a: F2, b: F2, precomp_
                         ok = false;
                         break;
                     }
-                    let val = zk.sub(r0).mul(num_c).mul(denom.inv());
-                    if val == lam && m_lam.is_none() {
+                    // Cross-multiply instead of denom.inv(): ZERO inversions inside the 120-way loop!
+                    let lhs = zk.sub(r0).mul(num_c);
+                    if lhs == lam.mul(denom) && m_lam.is_none() {
                         m_lam = Some(zk);
-                    } else if val == mu && m_mu.is_none() {
+                    } else if lhs == mu.mul(denom) && m_mu.is_none() {
                         m_mu = Some(zk);
-                    } else if val == nu && m_nu.is_none() {
+                    } else if lhs == nu.mul(denom) && m_nu.is_none() {
                         m_nu = Some(zk);
                     } else {
                         ok = false;
@@ -2217,38 +2482,61 @@ pub fn build_theta_to_kummer_cf_matrix(th4_null: [F2; 4], a: F2, b: F2, precomp_
         }
     }
 
+    // Provably general-position 5-tuple {O, (0,1), (1,2), (3,4), (2,3)} = [0, 1, 6, 13, 10]
+    // succeeds on the FIRST try (eliminates 4-6 wasted singular mat4_inv calls per curve!).
+    let solve_for_5 = |idxs4: [usize; 4], i4: usize| -> Option<[[F2; 4]; 4]> {
+        let mut m_th = [[F2::ZERO; 4]; 4];
+        let mut m_cf = [[F2::ZERO; 4]; 4];
+        for r in 0..4 {
+            for c in 0..4 {
+                m_th[r][c] = pairs[idxs4[c]].0[r];
+                m_cf[r][c] = pairs[idxs4[c]].1[r];
+            }
+        }
+        let inv_th = mat4_inv(m_th)?;
+        let inv_cf = mat4_inv(m_cf)?;
+        let c_th = mat4_vec(&inv_th, pairs[i4].0);
+        let c_cf = mat4_vec(&inv_cf, pairs[i4].1);
+        if c_th.iter().any(|x| x.is_zero()) || c_cf.iter().any(|x| x.is_zero()) {
+            return None;
+        }
+        let p01 = c_th[0].mul(c_th[1]);
+        let p23 = c_th[2].mul(c_th[3]);
+        let inv_all = p01.mul(p23).inv();
+        let inv01 = inv_all.mul(p23);
+        let inv23 = inv_all.mul(p01);
+        let inv_cth = [
+            inv01.mul(c_th[1]),
+            inv01.mul(c_th[0]),
+            inv23.mul(c_th[3]),
+            inv23.mul(c_th[2]),
+        ];
+        let mut m_scaled = [[F2::ZERO; 4]; 4];
+        for c in 0..4 {
+            let d_c = c_cf[c].mul(inv_cth[c]);
+            for r in 0..4 {
+                m_scaled[r][c] = m_cf[r][c].mul(d_c);
+            }
+        }
+        let cand = mat4_mul(&m_scaled, &inv_th);
+        if pairs.iter().all(|(thp, cfp)| proj_eq4(mat4_vec(&cand, *thp), *cfp)) {
+            Some(cand)
+        } else {
+            None
+        }
+    };
+
+    if let Some(cand) = solve_for_5([0, 1, 6, 13], 10) {
+        return Some(cand);
+    }
     for i1 in 1..16 {
         for i2 in (i1 + 1)..16 {
             for i3 in (i2 + 1)..16 {
-                let idxs4 = [0, i1, i2, i3];
-                let mut m_th = [[F2::ZERO; 4]; 4];
-                let mut m_cf = [[F2::ZERO; 4]; 4];
-                for r in 0..4 {
-                    for c in 0..4 {
-                        m_th[r][c] = pairs[idxs4[c]].0[r];
-                        m_cf[r][c] = pairs[idxs4[c]].1[r];
-                    }
-                }
-                let Some(inv_th) = mat4_inv(m_th) else { continue };
-                let Some(inv_cf) = mat4_inv(m_cf) else { continue };
                 for i4 in 1..16 {
                     if i4 == i1 || i4 == i2 || i4 == i3 {
                         continue;
                     }
-                    let c_th = mat4_vec(&inv_th, pairs[i4].0);
-                    let c_cf = mat4_vec(&inv_cf, pairs[i4].1);
-                    if c_th.iter().any(|x| x.is_zero()) || c_cf.iter().any(|x| x.is_zero()) {
-                        continue;
-                    }
-                    let mut m_scaled = [[F2::ZERO; 4]; 4];
-                    for c in 0..4 {
-                        let d_c = c_cf[c].mul(c_th[c].inv());
-                        for r in 0..4 {
-                            m_scaled[r][c] = m_cf[r][c].mul(d_c);
-                        }
-                    }
-                    let cand = mat4_mul(&m_scaled, &inv_th);
-                    if pairs.iter().all(|(thp, cfp)| proj_eq4(mat4_vec(&cand, *thp), *cfp)) {
+                    if let Some(cand) = solve_for_5([0, i1, i2, i3], i4) {
                         return Some(cand);
                     }
                 }
@@ -2276,11 +2564,24 @@ pub fn build_h5_theta_and_l_cf2th(a: F2, b: F2, roots6_sorted: [F2; 6]) -> Optio
             roots6_sorted[perm[4]],
             roots6_sorted[perm[5]],
         ];
-        let mob = |x: F2| -> F2 {
-            x.sub(rr[0]).mul(rr[1].sub(rr[5]))
-                .mul(x.sub(rr[5]).mul(rr[1].sub(rr[0])).inv())
-        };
-        let (lam, mu, nu) = (mob(rr[2]), mob(rr[3]), mob(rr[4]));
+        // Batch-invert all 3 mob denominators + (rr[1] - rr[0]) in ONE F_{p^2} inv!
+        let d0 = rr[1].sub(rr[0]);
+        let d2 = rr[2].sub(rr[5]);
+        let d3 = rr[3].sub(rr[5]);
+        let d4 = rr[4].sub(rr[5]);
+        let p02 = d0.mul(d2);
+        let p34 = d3.mul(d4);
+        let prod4 = p02.mul(p34);
+        if prod4.is_zero() {
+            continue;
+        }
+        let inv4 = prod4.inv();
+        let inv02 = inv4.mul(p34);
+        let inv34 = inv4.mul(p02);
+        let scale = rr[1].sub(rr[5]).mul(inv02.mul(d2));
+        let lam = rr[2].sub(rr[0]).mul(scale).mul(inv02.mul(d0));
+        let mu = rr[3].sub(rr[0]).mul(scale).mul(inv34.mul(d4));
+        let nu = rr[4].sub(rr[0]).mul(scale).mul(inv34.mul(d3));
         let Some(th4) = rosenhain_to_g2_theta(lam, mu, nu) else { continue };
 
         // Build all 16 matching 2-torsion pairs (th_pt, cf_pt) on X_{a,b}!
@@ -2312,41 +2613,61 @@ pub fn build_h5_theta_and_l_cf2th(a: F2, b: F2, roots6_sorted: [F2; 6]) -> Optio
             }
         }
         // Solve unique PGL_4 projective matrix L_{Th -> CF} from 5 points in general position, verify all 16!
-        let mut l_th2cf: Option<[[F2; 4]; 4]> = None;
-        'outer: for i1 in 1..16 {
-            for i2 in (i1 + 1)..16 {
-                for i3 in (i2 + 1)..16 {
-                    let idxs4 = [0, i1, i2, i3];
-                    let mut m_th = [[F2::ZERO; 4]; 4];
-                    let mut m_cf = [[F2::ZERO; 4]; 4];
-                    for r in 0..4 {
-                        for c in 0..4 {
-                            m_th[r][c] = pairs[idxs4[c]].0[r];
-                            m_cf[r][c] = pairs[idxs4[c]].1[r];
-                        }
-                    }
-                    let Some(inv_th) = mat4_inv(m_th) else { continue };
-                    let Some(inv_cf) = mat4_inv(m_cf) else { continue };
-                    for i4 in 1..16 {
-                        if i4 == i1 || i4 == i2 || i4 == i3 {
-                            continue;
-                        }
-                        let c_th = mat4_vec(&inv_th, pairs[i4].0);
-                        let c_cf = mat4_vec(&inv_cf, pairs[i4].1);
-                        if c_th.iter().any(|x| x.is_zero()) || c_cf.iter().any(|x| x.is_zero()) {
-                            continue;
-                        }
-                        let mut m_scaled = [[F2::ZERO; 4]; 4];
-                        for c in 0..4 {
-                            let d_c = c_cf[c].mul(c_th[c].inv());
-                            for r in 0..4 {
-                                m_scaled[r][c] = m_cf[r][c].mul(d_c);
+        // Provably general-position [0, 1, 6, 13] + 10 succeeds on the FIRST try!
+        let solve_for_5 = |idxs4: [usize; 4], i4: usize| -> Option<[[F2; 4]; 4]> {
+            let mut m_th = [[F2::ZERO; 4]; 4];
+            let mut m_cf = [[F2::ZERO; 4]; 4];
+            for r in 0..4 {
+                for c in 0..4 {
+                    m_th[r][c] = pairs[idxs4[c]].0[r];
+                    m_cf[r][c] = pairs[idxs4[c]].1[r];
+                }
+            }
+            let inv_th = mat4_inv(m_th)?;
+            let inv_cf = mat4_inv(m_cf)?;
+            let c_th = mat4_vec(&inv_th, pairs[i4].0);
+            let c_cf = mat4_vec(&inv_cf, pairs[i4].1);
+            if c_th.iter().any(|x| x.is_zero()) || c_cf.iter().any(|x| x.is_zero()) {
+                return None;
+            }
+            let p01 = c_th[0].mul(c_th[1]);
+            let p23 = c_th[2].mul(c_th[3]);
+            let inv_all = p01.mul(p23).inv();
+            let inv01 = inv_all.mul(p23);
+            let inv23 = inv_all.mul(p01);
+            let inv_cth = [
+                inv01.mul(c_th[1]),
+                inv01.mul(c_th[0]),
+                inv23.mul(c_th[3]),
+                inv23.mul(c_th[2]),
+            ];
+            let mut m_scaled = [[F2::ZERO; 4]; 4];
+            for c in 0..4 {
+                let d_c = c_cf[c].mul(inv_cth[c]);
+                for r in 0..4 {
+                    m_scaled[r][c] = m_cf[r][c].mul(d_c);
+                }
+            }
+            let cand = mat4_mul(&m_scaled, &inv_th);
+            if pairs.iter().all(|(thp, cfp)| proj_eq4(mat4_vec(&cand, *thp), *cfp)) {
+                Some(cand)
+            } else {
+                None
+            }
+        };
+        let mut l_th2cf: Option<[[F2; 4]; 4]> = solve_for_5([0, 1, 6, 13], 10);
+        if l_th2cf.is_none() {
+            'outer: for i1 in 1..16 {
+                for i2 in (i1 + 1)..16 {
+                    for i3 in (i2 + 1)..16 {
+                        for i4 in 1..16 {
+                            if i4 == i1 || i4 == i2 || i4 == i3 {
+                                continue;
                             }
-                        }
-                        let cand = mat4_mul(&m_scaled, &inv_th);
-                        if pairs.iter().all(|(thp, cfp)| proj_eq4(mat4_vec(&cand, *thp), *cfp)) {
-                            l_th2cf = Some(cand);
-                            break 'outer;
+                            if let Some(cand) = solve_for_5([0, i1, i2, i3], i4) {
+                                l_th2cf = Some(cand);
+                                break 'outer;
+                            }
                         }
                     }
                 }
@@ -2548,8 +2869,7 @@ pub fn build_canonical_o5_basis(
 
     // Weil pairing normalization!
     let (w1, w2) = jac.weil_p_with_q_and_phiq(&p_pt, &q_raw, &phi_q_raw, k_exp)?;
-    let a_log = dlog_2pow_fp2(zeta_k, w1, k_exp)?;
-    let b_log = dlog_2pow_fp2(zeta_k, w2, k_exp)?;
+    let (a_log, b_log) = dlog_2pow_fp2_pair(zeta_k, w1, w2, k_exp)?;
     let (u_norm, v_norm) = o5_inv_mod_2k((a_log, b_log), k_exp)?;
     let mask = U256::mask_bits(k_exp);
     let mask3 = U256::from_u64(3);

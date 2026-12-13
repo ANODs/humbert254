@@ -1,0 +1,42 @@
+{
+  "P130_C11": {
+    "p_bits": 130,
+    "limbs": 3,
+    "e_ver": 67,
+    "n_van": 784,
+    "glue_steps": 1,
+    "basis_match": true,
+    "codomain_match": true,
+    "u_ch_match": true,
+    "null_lead_match": true,
+    "rust_basis_2x_ms": 1684.427,
+    "rust_kani6d_ms": 736.135,
+    "rust_kani6d_prof_ms": { "k1": 0.053, "glue": 1.388, "init_push": 681.130, "tree": 58.301, "split": 0.533, "align": 0.228 },
+    "rust_full_verify_ms": 2420.562,
+    "py_basis_2x_ms": 17869.04,
+    "py_kani6d_ms": 11709.32
+  },
+  "P194_C19": {
+    "p_bits": 194,
+    "limbs": 4,
+    "e_ver": 99,
+    "n_van": 784,
+    "glue_steps": 1,
+    "basis_match": true,
+    "codomain_match": true,
+    "u_ch_match": true,
+    "null_lead_match": true,
+    "rust_basis_2x_ms": 5250.173,
+    "rust_kani6d_ms": 1606.548,
+    "rust_kani6d_prof_ms": { "k1": 0.096, "glue": 2.131, "init_push": 1459.823, "tree": 143.511, "split": 0.627, "align": 0.355 },
+    "rust_full_verify_ms": 6856.721,
+    "py_basis_2x_ms": 44284.08,
+    "py_kani6d_ms": 21054.11
+  },
+  "P192_C69_synth_core": {
+    "p_bits": 192,
+    "limbs": 3,
+    "e_ver": 98,
+    "rust_wht64_loop_ms": 12.588
+  }
+}

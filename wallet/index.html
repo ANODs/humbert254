@@ -9,8 +9,8 @@
       document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem("color-scheme") ?? "light dark";
     } catch (_) {}
   </script>
-  <title>HumbertWallet — Live Rust-WASM Post-Quantum Wallet &amp; Block Explorer (207 B)</title>
-  <meta name="description" content="Live in-browser post-quantum wallet and mini block explorer powered by real pure-safe-Rust HumbertSign-2D v2 (pk=68 B, sig=139 B, total=207 B) compiled to WebAssembly.">
+  <title>HumbertWallet — Live Rust-WASM Post-Wesolowski Wallet &amp; Block Explorer (306 B / 371 B)</title>
+  <meta name="description" content="Live in-browser post-quantum wallet and mini block explorer powered by pure-safe-Rust HumbertSign-2D v3 (Post-Wesolowski ePrint 2026/1486: P208_C3 306 B &amp; P251_C5 371 B) compiled to WebAssembly.">
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
@@ -21,11 +21,11 @@
           <span class="brand-dot" aria-hidden="true"></span>
           <span>HumbertWallet</span>
         </a>
-        <span class="proto-pill">Live Rust-WASM Sandbox · HumbertSign-2D v2 (207 B) · Experimental Research Prototype (not for real funds)</span>
+        <span class="proto-pill">Live Rust-WASM Post-Wesolowski Sandbox · Experimental Research Prototype — not for real funds</span>
       </div>
       <nav class="nav-controls" aria-label="Primary navigation">
         <div class="nav-links">
-          <a href="../pqc2027/">PQC 2027</a>
+          <a href="../pqc2027/">Comparison &amp; QR</a>
           <a href="../">Lab Home</a>
           <a href="https://github.com/ANODs/humbert254" target="_blank" rel="noopener">GitHub</a>
         </div>
@@ -40,10 +40,10 @@
   <main class="container">
     <section class="hero-strip" aria-labelledby="page-title">
       <div class="hero-title-wrap">
-        <div class="eyebrow">P136_C115 = 115&middot;2<sup>129</sup> &minus; 1 &middot; 0 unsafe &middot; 0 external crates &middot; 0 fs_xor_pad</div>
+        <div class="eyebrow" id="hero-eyebrow">Post-Wesolowski (ePrint 2026/1486) · P208_C3 = 3&middot;2<sup>206</sup> &minus; 1 · SUF-CMA hardened · 0 unsafe in crypto · 0 external crates</div>
         <h1 id="page-title">Post-Quantum Wallet &amp; Block Explorer Sandbox</h1>
-        <p class="hero-sub">
-          Every keypair, 139-byte signature, HD derivation, and 1-bit forgery check executes directly inside our compiled Rust <code>wasm32</code> binary in a background Web Worker.
+        <p class="hero-sub" id="hero-sub">
+          Every keypair, 202-byte signature, watch-only <code>Humbert-HD</code> derivation, and 1-bit tamper check executes directly inside our compiled pure-safe-Rust <code>wasm32</code> binary in a background Web Worker.
         </p>
       </div>
       <div class="wasm-status-pill busy" id="wasm-status" role="status" aria-live="polite">
@@ -52,9 +52,27 @@
       </div>
     </section>
 
+    <section class="profile-bar" aria-label="Active cryptographic profile">
+      <div class="profile-switcher" role="group" aria-label="Select HumbertSign-2D v3 prime profile">
+        <button type="button" class="profile-btn active" id="prof-btn-0" data-profile="0" aria-pressed="true" disabled>
+          P208_C3 &middot; 306 B (Default)
+        </button>
+        <button type="button" class="profile-btn" id="prof-btn-1" data-profile="1" aria-pressed="false" disabled>
+          P251_C5 &middot; 371 B (SQIsign-I Parity)
+        </button>
+      </div>
+      <div class="profile-badges" id="profile-badges">
+        <span class="sec-pill ok" id="badge-wire">104 B pk + 202 B sig = 306 B &lt; SQIsign-384 (~320 B)</span>
+        <span class="sec-pill" id="badge-clwes">Cl-Wes 2<sup>138.4</sup></span>
+        <span class="sec-pill" id="badge-grover">Grover-CS 2<sup>102.1</sup></span>
+        <span class="sec-pill">SUF-CMA hardened</span>
+        <span class="sec-pill">forbid(unsafe_code)</span>
+      </div>
+    </section>
+
     <section class="telemetry-bar" aria-label="Measured browser WebAssembly telemetry">
       <div class="metric-chip">
-        <div class="metric-k">WASM Binary</div>
+        <div class="metric-k">WASM Binary (Dual)</div>
         <div class="metric-v" id="tel-wasm-size">loading...</div>
       </div>
       <div class="metric-chip">
@@ -62,11 +80,11 @@
         <div class="metric-v" id="tel-init-ms">&mdash;</div>
       </div>
       <div class="metric-chip">
-        <div class="metric-k">keygen (68 B pk)</div>
+        <div class="metric-k" id="tel-kg-label">keygen (104 B pk)</div>
         <div class="metric-v" id="tel-kg-ms">&mdash;</div>
       </div>
       <div class="metric-chip">
-        <div class="metric-k">sign_tx (139 B sig)</div>
+        <div class="metric-k" id="tel-sign-label">sign_tx (202 B sig)</div>
         <div class="metric-v" id="tel-sign-ms">&mdash;</div>
       </div>
       <div class="metric-chip">
@@ -74,8 +92,8 @@
         <div class="metric-v" id="tel-verify-ms">&mdash;</div>
       </div>
       <div class="metric-chip">
-        <div class="metric-k">Wire (vs SQIsign R2)</div>
-        <div class="metric-v">207 B &lt; 213 B</div>
+        <div class="metric-k" id="tel-wire-label">Wire (vs SQIsign-384)</div>
+        <div class="metric-v" id="tel-wire-val">306 B &lt; 320 B</div>
       </div>
     </section>
 
@@ -84,13 +102,13 @@
       <div class="col-stack">
         <section class="panel" aria-labelledby="wallet-heading">
           <div class="panel-header">
-            <h2 id="wallet-heading">1. Post-Quantum Wallet (<code>HumbertSign-2D v2</code>)</h2>
-            <span class="panel-tag">pk = 68 B &middot; sig = 139 B</span>
+            <h2 id="wallet-heading">1. Post-Quantum Wallet (<code>HumbertSign-2D v3</code>)</h2>
+            <span class="panel-tag" id="wallet-panel-tag">P208_C3 &middot; pk = 104 B &middot; sig = 202 B</span>
           </div>
           <div class="panel-body">
             <div class="wallet-summary">
               <div class="qr-box">
-                <canvas id="wallet-qr-canvas" width="138" height="138" aria-label="Scannable QR code of active wallet address and 68-byte public key"></canvas>
+                <canvas id="wallet-qr-canvas" width="138" height="138" aria-label="Scannable QR code of active wallet address and public key"></canvas>
                 <div class="qr-caption" id="wallet-qr-meta">Address QR</div>
               </div>
               <div class="wallet-details">
@@ -100,14 +118,14 @@
                 </div>
                 <div class="addr-block">
                   <div class="addr-head">
-                    <span class="addr-label">Active PQ Address (SHA-256(pk68))</span>
+                    <span class="addr-label" id="wallet-addr-label">Active PQ Address (SHA-256(pk104))</span>
                     <button type="button" class="btn-sm" id="copy-addr-btn">Copy</button>
                   </div>
                   <div class="mono-code" id="wallet-address">Initializing in Rust-WASM...</div>
                 </div>
                 <div class="addr-block">
                   <div class="addr-head">
-                    <span class="addr-label">Public Key (68 B raw hex)</span>
+                    <span class="addr-label" id="wallet-pk-label">Public Key (104 B raw hex)</span>
                     <button type="button" class="btn-sm" id="copy-pk-btn">Copy PK</button>
                   </div>
                   <div class="mono-code" id="wallet-pk-hex">&mdash;</div>
@@ -132,7 +150,7 @@
         <section class="panel" aria-labelledby="send-heading">
           <div class="panel-header">
             <h2 id="send-heading">Send Post-Quantum Transaction</h2>
-            <span class="panel-tag">0 fs_xor_pad &middot; 207 B witness</span>
+            <span class="panel-tag" id="send-panel-tag">SUF-CMA &middot; 306 B witness</span>
           </div>
           <div class="panel-body">
             <form class="tx-form" id="send-tx-form" novalidate>
@@ -209,7 +227,7 @@
 
         <section class="panel" aria-labelledby="inspector-heading">
           <div class="panel-header">
-            <h2 id="inspector-heading">Live TX Verifier &amp; 1-Bit Forgery Audit</h2>
+            <h2 id="inspector-heading">Live TX Verifier &amp; 1-Bit Tamper Audit</h2>
             <span class="panel-tag" id="inspector-txid-tag">Select a TX</span>
           </div>
           <div class="panel-body">
@@ -229,7 +247,7 @@
                 </div>
                 <div class="kv">
                   <div class="kv-k">Witness Weight</div>
-                  <div class="kv-v" id="ins-weight">68 + 139 = 207 B</div>
+                  <div class="kv-v" id="ins-weight">104 + 202 = 306 B</div>
                 </div>
                 <div class="kv">
                   <div class="kv-k">From</div>
@@ -262,27 +280,27 @@
               <button type="button" class="btn-sm" id="copy-tx-btn" disabled>Copy TX Hex</button>
             </div>
 
-            <div class="wire-legend">
-              <span><span class="legend-swatch" style="background:var(--text-3);"></span>0..67: pk (68 B)</span>
-              <span><span class="legend-swatch" style="background:var(--warn);"></span>68: hdr (1 B)</span>
-              <span><span class="legend-swatch" style="background:var(--accent);"></span>69..136: X&apos;_aux (68 B)</span>
-              <span><span class="legend-swatch" style="background:var(--ok);"></span>137..190: M_3ent (54 B)</span>
-              <span><span class="legend-swatch" style="background:#a855f7;"></span>191..206: dual_ch (16 B)</span>
+            <div class="wire-legend" id="wire-legend">
+              <span><span class="legend-swatch" style="background:var(--text-3);"></span>0..103: pk (104 B)</span>
+              <span><span class="legend-swatch" style="background:var(--warn);"></span>104: hdr (1 B)</span>
+              <span><span class="legend-swatch" style="background:var(--accent);"></span>105..208: X&apos;_aux (104 B)</span>
+              <span><span class="legend-swatch" style="background:var(--ok);"></span>209..289: M_3ent (81 B)</span>
+              <span><span class="legend-swatch" style="background:#a855f7;"></span>290..305: dual_ch (16 B)</span>
             </div>
-            <div class="hex-grid" id="wire-hex-grid" aria-label="Interactive 207-byte pk plus sig hex map; click any byte to flip 1 bit"></div>
+            <div class="hex-grid" id="wire-hex-grid" aria-label="Interactive pk plus sig hex map; click any byte to flip 1 bit"></div>
           </div>
         </section>
 
         <section class="panel" aria-labelledby="scale-heading">
           <div class="panel-header">
-            <h2 id="scale-heading">Block Scale: 1,000 Signed TXs (Witness Weight)</h2>
+            <h2 id="scale-heading">Block Scale: 1,000 Signed TXs (Post-Wesolowski Witness Weight)</h2>
             <span class="panel-tag">pk + sig per 1,000 TXs</span>
           </div>
           <div class="panel-body">
             <div class="scale-bars" id="scale-bars"></div>
             <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="scale-caption">
               <table>
-                <caption id="scale-caption" class="visually-hidden">Witness byte weight comparison for 1,000 signed transactions across post-quantum schemes</caption>
+                <caption id="scale-caption" class="visually-hidden">Witness byte weight comparison for 1,000 signed transactions across post-quantum signature schemes</caption>
                 <thead>
                   <tr>
                     <th scope="col">Scheme</th>
@@ -295,20 +313,44 @@
                 </thead>
                 <tbody>
                   <tr class="row-ours">
-                    <th scope="row">HumbertSign-2D v2</th>
-                    <td class="num" data-label="pk">68</td>
-                    <td class="num" data-label="sig">139</td>
-                    <td class="num" data-label="1 TX">207 B</td>
-                    <td class="num" data-label="1,000 TXs"><strong>207 KB</strong></td>
+                    <th scope="row">HumbertSign-2D v3 (P208_C3)</th>
+                    <td class="num" data-label="pk">104</td>
+                    <td class="num" data-label="sig">202</td>
+                    <td class="num" data-label="1 TX">306 B</td>
+                    <td class="num" data-label="1,000 TXs"><strong>306 KB</strong></td>
                     <td class="num" data-label="Ratio">1.0&times;</td>
                   </tr>
                   <tr>
-                    <th scope="row">SQIsign R2 (NIST L1)</th>
-                    <td class="num" data-label="pk">65</td>
-                    <td class="num" data-label="sig">148</td>
-                    <td class="num" data-label="1 TX">213 B</td>
-                    <td class="num" data-label="1,000 TXs">213 KB</td>
-                    <td class="num" data-label="Ratio">1.03&times;</td>
+                    <th scope="row">SQIsign-384 (post-2026/1486)</th>
+                    <td class="num" data-label="pk">~96</td>
+                    <td class="num" data-label="sig">~224</td>
+                    <td class="num" data-label="1 TX">~320 B</td>
+                    <td class="num" data-label="1,000 TXs">320 KB</td>
+                    <td class="num" data-label="Ratio">1.05&times;</td>
+                  </tr>
+                  <tr class="row-ours">
+                    <th scope="row">HumbertSign-2D v3 (P251_C5)</th>
+                    <td class="num" data-label="pk">128</td>
+                    <td class="num" data-label="sig">243</td>
+                    <td class="num" data-label="1 TX">371 B</td>
+                    <td class="num" data-label="1,000 TXs"><strong>371 KB</strong></td>
+                    <td class="num" data-label="Ratio">1.21&times;</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">MAYO-1</th>
+                    <td class="num" data-label="pk">1,168</td>
+                    <td class="num" data-label="sig">321</td>
+                    <td class="num" data-label="1 TX">1,489 B</td>
+                    <td class="num" data-label="1,000 TXs">1.49 MB</td>
+                    <td class="num" data-label="Ratio">4.87&times;</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">FN-DSA-512</th>
+                    <td class="num" data-label="pk">897</td>
+                    <td class="num" data-label="sig">666</td>
+                    <td class="num" data-label="1 TX">1,563 B</td>
+                    <td class="num" data-label="1,000 TXs">1.56 MB</td>
+                    <td class="num" data-label="Ratio">5.11&times;</td>
                   </tr>
                   <tr>
                     <th scope="row">ML-DSA-44 (FIPS 204)</th>
@@ -316,7 +358,7 @@
                     <td class="num" data-label="sig">2,420</td>
                     <td class="num" data-label="1 TX">3,732 B</td>
                     <td class="num" data-label="1,000 TXs">3.73 MB</td>
-                    <td class="num" data-label="Ratio">18.0&times;</td>
+                    <td class="num" data-label="Ratio">12.2&times;</td>
                   </tr>
                   <tr>
                     <th scope="row">SLH-DSA-128s (FIPS 205)</th>
@@ -324,7 +366,7 @@
                     <td class="num" data-label="sig">7,856</td>
                     <td class="num" data-label="1 TX">7,888 B</td>
                     <td class="num" data-label="1,000 TXs">7.89 MB</td>
-                    <td class="num" data-label="Ratio">38.1&times;</td>
+                    <td class="num" data-label="Ratio">25.8&times;</td>
                   </tr>
                 </tbody>
               </table>
@@ -337,8 +379,8 @@
 
   <footer>
     <div class="footer-inner">
-      <div>HumbertSign-2D v2 Rust-WASM Sandbox &middot; Experimental Research Prototype (not for real funds)</div>
-      <div>0 external JS dependencies &middot; 0 unsafe crypto blocks &middot; <a href="../pqc2027/">PQC 2027 Explainer</a></div>
+      <div>HumbertSign-2D v3 Rust-WASM Post-Wesolowski Sandbox &middot; Experimental Research Prototype — not for real funds</div>
+      <div>0 external JS dependencies &middot; <code>forbid(unsafe_code)</code> in crypto &middot; <a href="../pqc2027/">Comparison &amp; QR</a> &middot; <a href="https://github.com/ANODs/humbert254" target="_blank" rel="noopener">GitHub</a></div>
     </div>
   </footer>
 

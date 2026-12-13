@@ -1,0 +1,55 @@
+   Compiling rust_ct_signer_audit v0.1.0 (/Users/tim/Documents/GitHub/BTC/research/humbert254_pqc_v6/track_z2_constant_time_signer/rust_ct_signer_audit)
+    Finished `release` profile [optimized] target(s) in 8.72s
+     Running `target/release/rust_ct_signer_audit`
+==========================================================================================
+Track Z2 (PQC v6) — Constant-Time Signer Hardening & dudect Audit (HumbertSign-2D v3)
+  #![forbid(unsafe_code)] | 0 external crates | P208_C3 (208b) & P251_C5 (251b)
+==========================================================================================
+
+[1] EXACT CORRECTNESS VERIFICATION
+  208-bit primes (100 real p==1 mod 4): modinv=100/100 (N=602), gauss_divstep=100/100 (N=656), halfstop_euclid=100/100 (N=172)
+  251-bit primes (100 real p==1 mod 4): modinv=100/100 (N=726), gauss_divstep=100/100 (N=785), halfstop_euclid=100/100 (N=204)
+  E_0(F_{p^2}) 251-bit Montgomery ladder: P208_C3=20/20, P251_C5=20/20 bit-exact vs double-and-add
+
+[2] FIXED-SWEEP OBLIVIOUS 8D LLL QUALITY & SPEED SWEEP (50 REAL IDEALS: 25 P208 + 25 P251)
+  P208_C3 (norm 2^104) — VT fast_fp_lll: 2.954 ms/ideal | VT pure Bareiss: 176.08 ms/ideal | swaps range [589..745]
+    S= 64 ( 48+16 sweeps): mean_gap=+16.812b | max_gap=+224.818b | min_gap=+0.210b | 8.464 ms/ideal (2.87x VT-FP)
+    S= 80 ( 64+16 sweeps): mean_gap=+0.531b | max_gap=+2.129b | min_gap=+0.210b | 10.536 ms/ideal (3.57x VT-FP)
+    S= 96 ( 80+16 sweeps): mean_gap=+0.391b | max_gap=+0.894b | min_gap=-0.162b | 12.727 ms/ideal (4.31x VT-FP)
+    S=112 ( 96+16 sweeps): mean_gap=+0.372b | max_gap=+0.894b | min_gap=-0.162b | 14.740 ms/ideal (4.99x VT-FP)
+    S=128 (112+16 sweeps): mean_gap=+0.372b | max_gap=+0.894b | min_gap=-0.162b | 16.758 ms/ideal (5.67x VT-FP)
+  P251_C5 (norm 2^125) — VT fast_fp_lll: 3.340 ms/ideal | VT pure Bareiss: 282.60 ms/ideal | swaps range [698..954]
+    S= 64 ( 48+16 sweeps): mean_gap=+1.954b | max_gap=+40.846b | min_gap=+0.000b | 8.426 ms/ideal (2.52x VT-FP)
+    S= 80 ( 64+16 sweeps): mean_gap=+0.466b | max_gap=+3.650b | min_gap=+0.000b | 10.478 ms/ideal (3.14x VT-FP)
+    S= 96 ( 80+16 sweeps): mean_gap=+0.466b | max_gap=+3.650b | min_gap=+0.000b | 12.633 ms/ideal (3.78x VT-FP)
+    S=112 ( 96+16 sweeps): mean_gap=+0.457b | max_gap=+3.650b | min_gap=+0.000b | 14.707 ms/ideal (4.40x VT-FP)
+    S=128 (112+16 sweeps): mean_gap=+0.408b | max_gap=+3.650b | min_gap=-0.134b | 16.765 ms/ideal (5.02x VT-FP)
+
+[3] DUDECT WELCH t-TEST SUITE (BEFORE = Variable-Time vs AFTER = Constant-Time, |t| < 4.5)
+  BEFORE: VtBigInt::mul (sparse/384b)  | N=10000 b=8   | t_raw= -371.30 | t_crop95= -737.20 | med=    31.2 ns | DETECTED LEAK (VT)
+  AFTER : CtU768::ct_mul (768b)        | N=10000 b=32  | t_raw=   -0.72 | t_crop95=   -0.17 | med=    19.5 ns | PASS (CT)
+    -> CT/VT overhead: 0.62x (overall median) | 0.58x (dense/random class-1 mean: 0.000 ms vs 0.000 ms)
+  BEFORE: VtBigInt::div_rem_mag        | N=10000 b=4   | t_raw= -598.30 | t_crop95=-2868.43 | med=    5.39 us | DETECTED LEAK (VT)
+  AFTER : CtU768::ct_divrem_fixed      | N=10000 b=4   | t_raw=   +1.35 | t_crop95=   +1.30 | med=    3.33 us | PASS (CT)
+    -> CT/VT overhead: 0.62x (overall median) | 0.52x (dense/random class-1 mean: 0.003 ms vs 0.006 ms)
+  BEFORE: vt_modinv (251b)             | N=1000  b=1   | t_raw=  -96.03 | t_crop95= -440.31 | med=   17.19 us | DETECTED LEAK (VT)
+  AFTER : ct_modinv_divstep (251b)     | N=1000  b=1   | t_raw=   -0.65 | t_crop95=   +0.10 | med=   27.56 us | PASS (CT)
+    -> CT/VT overhead: 1.60x (overall median) | 1.42x (dense/random class-1 mean: 0.028 ms vs 0.019 ms)
+  BEFORE: vt_cornacchia (251b)         | N=1000  b=1   | t_raw=  -57.91 | t_crop95= -322.19 | med=   50.56 us | DETECTED LEAK (VT)
+  AFTER : ct_cornacchia_gauss (251b)   | N=1000  b=1   | t_raw=   +0.22 | t_crop95=   -0.91 | med=   30.12 us | PASS (CT)
+    -> CT/VT overhead: 0.60x (overall median) | 0.53x (dense/random class-1 mean: 0.030 ms vs 0.057 ms)
+  BEFORE: vt_cornacchia (251b)         | N=1000  b=1   | t_raw=  -57.91 | t_crop95= -322.19 | med=   50.56 us | DETECTED LEAK (VT)
+  AFTER : ct_cornacchia_halfstop(251b) | N=1000  b=1   | t_raw=   -0.12 | t_crop95=   +0.56 | med=  681.79 us | PASS (CT)
+    -> CT/VT overhead: 13.48x (overall median) | 12.18x (dense/random class-1 mean: 0.688 ms vs 0.057 ms)
+  BEFORE: vt_e0_ec_mul (P208_C3)       | N=1000  b=1   | t_raw= -226.95 | t_crop95= -928.30 | med=   41.96 us | DETECTED LEAK (VT)
+  AFTER : ct_e0_mont_ladder (P208_C3)  | N=1000  b=1   | t_raw=   -0.92 | t_crop95=   -0.32 | med=   69.58 us | PASS (CT)
+    -> CT/VT overhead: 1.66x (overall median) | 0.78x (dense/random class-1 mean: 0.070 ms vs 0.090 ms)
+  BEFORE: vt_e0_ec_mul (P251_C5)       | N=1000  b=1   | t_raw= -252.10 | t_crop95= -843.46 | med=   49.69 us | DETECTED LEAK (VT)
+  AFTER : ct_e0_mont_ladder (P251_C5)  | N=1000  b=1   | t_raw=   -0.56 | t_crop95=   -3.83 | med=   70.12 us | PASS (CT)
+    -> CT/VT overhead: 1.41x (overall median) | 0.78x (dense/random class-1 mean: 0.071 ms vs 0.090 ms)
+  BEFORE: vt_fast_fp_lll (P208_C3)     | N=1000  b=1   | t_raw= -195.33 | t_crop95= -242.25 | med=   2.284 ms | DETECTED LEAK (VT)
+  AFTER : ct_fixed_lll_8d (P208_C3)    | N=1000  b=1   | t_raw=   -0.97 | t_crop95=   -0.31 | med=  12.559 ms | PASS (CT)
+    -> CT/VT overhead: 5.50x (overall median) | 4.73x (dense/random class-1 mean: 12.557 ms vs 2.656 ms)
+  BEFORE: vt_fast_fp_lll (P251_C5)     | N=1000  b=1   | t_raw= -230.04 | t_crop95= -248.36 | med=   2.238 ms | DETECTED LEAK (VT)
+  AFTER : ct_fixed_lll_8d (P251_C5)    | N=1000  b=1   | t_raw=   -1.53 | t_crop95=   -0.65 | med=  14.632 ms | PASS (CT)
+    -> CT/VT overhead: 6.54x (overall median) | 4.38x (dense/random class-1 mean: 14.634 ms vs 3.339 ms)

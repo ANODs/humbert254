@@ -372,11 +372,14 @@ def rescaledCovolExp2 (g k : Nat) : Nat := 2 * g - k
     3 * alpha(g, k) = 3 * g * (2 / (3*g)) * ((2*g - k) / 2) = 2*g - k. -/
 def minkowskiNormExp3 (g k : Nat) : Nat := 2 * g - k
 
-/-- Theorem 5a (Full Frobenius Strictly Dominates Every Partial Frobenius):
-    For ALL dimensions g >= 1 and ALL partial-Frobenius subsets of size k <= g:
+/-- Theorem 5a (Full Frobenius Strictly Dominates Every Partial Frobenius on Non-Central/Traceless Elements):
+    For ALL dimensions g >= 1 and ALL partial-Frobenius subsets of size k <= g, the
+    traceless/non-central Minkowski degree exponent satisfies:
       alpha(g, k) = (2g - k)/3 >= g/3 = alpha(g, g),
     with STRICT inequality alpha(g, k) > g/3 whenever k < g.
-    In particular:
+    In particular (for non-central/traceless elements delta_nc, delta_0; see
+    `FrobeniusDistributionBounds.lean` for the exact scalar-trap identity delta_all = min(p^k, delta_nc)
+    at g = 3, k = 1 where scalar pi_S has degree p):
       - g = 2 (H_5): partial P_1 gives p^1 > p^{2/3} (full P_p);
       - g = 3 (H_7): partial P_1 gives p^{5/3}, P_1*P_2 gives p^{4/3} > p^1 (full P_p). -/
 theorem partial_frobenius_dominated_by_full (g k : Nat) (hk : k ≤ g) :

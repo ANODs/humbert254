@@ -214,7 +214,8 @@ macro_rules! define_profile_runner {
         fn $fn_name(run_zk_n: usize) {
             use $mod_path::e2e_rust_signer::{
                 derive_hd_child_pk, derive_hd_child_sk, deserialize_pk_wire, deserialize_sig_wire,
-                keygen_rust, precompute_commitment, sign_full, sign_online, SignerCtx,
+                keygen_rust, precompute_commitment, precompute_commitment_mt, sign_full,
+                sign_online, sign_online_mt, SignerCtx,
             };
             use $mod_path::kani4d_verifier::verify_humbertsign_2d_v2;
 
@@ -234,8 +235,15 @@ macro_rules! define_profile_runner {
             let mut sign_full_ms_v = Vec::new();
             let mut com_ms_v = Vec::new();
             let mut online_ms_v = Vec::new();
+            let mut sign_full_mt_ms_v = Vec::new();
+            let mut com_mt_ms_v = Vec::new();
+            let mut online_mt_ms_v = Vec::new();
             let mut ver_cold_ms_v = Vec::new();
             let mut ver_warm_ms_v = Vec::new();
+            let mut vw_basis_v = Vec::new();
+            let mut vw_kani_v = Vec::new();
+            let mut vw_cleb_v = Vec::new();
+            let mut vw_dual_v = Vec::new();
             let mut e_ver_counts = [0usize; 2];
             let mut total_forgeries_rej = 0usize;
             let mut total_forgeries = 0usize;
@@ -315,6 +323,21 @@ macro_rules! define_profile_runner {
                     total_forgeries_rej += 1;
                 }
 
+                // 4-thread deterministic multi-threaded Sign benchmark on the exact same key/nonce/msg!
+                let com_mt = precompute_commitment_mt(&ctx, &nonce, 4);
+                let (_sig_mt, sig_wire_mt, st_mt) = sign_online_mt(&ctx, &sk, &com_mt, msg.as_bytes(), 4);
+                assert!(
+                    pk.wire.len() + sig_wire_mt.len() <= $max_tot_len,
+                    "MT wire size {} exceeded cap {}",
+                    pk.wire.len() + sig_wire_mt.len(),
+                    $max_tot_len
+                );
+                let sig_w_mt = deserialize_sig_wire(&sig_wire_mt, 64).expect("MT sig wire parse");
+                verify_humbertsign_2d_v2(
+                    pk_a_w, pk_b_w, msg.as_bytes(), &sig_w_mt, 64, &ctx.params, cache_opt,
+                )
+                .expect("4-thread MT signature MUST PASS verify!");
+
                 let e_off = st.e_ver - <$fp2_type>::E_VER_BASE;
                 if e_off < 2 {
                     e_ver_counts[e_off] += 1;
@@ -323,16 +346,23 @@ macro_rules! define_profile_runner {
                 sign_full_ms_v.push(st.total_ms);
                 com_ms_v.push(st.commit_ms);
                 online_ms_v.push(st.online_ms);
+                sign_full_mt_ms_v.push(st_mt.total_ms);
+                com_mt_ms_v.push(st_mt.commit_ms);
+                online_mt_ms_v.push(st_mt.online_ms);
                 ver_cold_ms_v.push(vt_cold.total_us / 1e3);
                 ver_warm_ms_v.push(vt_warm.total_us / 1e3);
+                vw_basis_v.push(vt_warm.basis_us / 1e3);
+                vw_kani_v.push(vt_warm.kani4d_us / 1e3);
+                vw_cleb_v.push(vt_warm.clebsch_us / 1e3);
+                vw_dual_v.push(vt_warm.ch_dual_fwd_us / 1e3);
 
                 println!(
-                    "    E2E #{:02}: PASS | pk={}B sig={}B tot={}B (e_ver={}, M={}/{}) | KG={:6.1}ms | SignFull={:6.1}ms (com={:5.1}[{}t] onl={:5.1}[ch={:.1} lll={:.1} ql={:.1}[{}t] 2K={:.1} M+Fv={:.1}]) | Ver C/W={:.2}/{:.2}ms | Forg {}/5 REJ",
+                    "    E2E #{:02}: PASS | pk={}B sig={}B tot={}B (e_ver={}, M={}/{}) | KG={:5.1}ms | 1T={:5.1}ms(c={:4.1} o={:5.1}[ch={:.1} lll={:.1} ql={:.1} 2K={:.1} M={:.1}]) | 4T={:5.1}ms(c={:4.1} o={:5.1}) | Ver C/W={:.2}/{:.2}ms | Forg {}/5",
                     i + 1, pk.wire.len(), sig_wire.len(), pk.wire.len() + sig_wire.len(),
-                    st.e_ver, st.m_com, st.m_aux, kg_ms, st.total_ms, st.commit_ms, st.com_tries,
-                    st.online_ms, st.ch_i2i_ms, st.lll_8d_ms, st.brahma_qlap_ms, st.aux_tries,
-                    st.kani4d_2x_ms, st.basis_m_fver_ms, vt_cold.total_us / 1e3, vt_warm.total_us / 1e3,
-                    forg_rej
+                    st.e_ver, st.m_com, st.m_aux, kg_ms, st.total_ms, st.commit_ms,
+                    st.online_ms, st.ch_i2i_ms, st.lll_8d_ms, st.brahma_qlap_ms,
+                    st.kani4d_2x_ms, st.basis_m_fver_ms, st_mt.total_ms, st_mt.commit_ms, st_mt.online_ms,
+                    vt_cold.total_us / 1e3, vt_warm.total_us / 1e3, forg_rej
                 );
 
                 if i == 0 {
@@ -348,17 +378,27 @@ macro_rules! define_profile_runner {
             let (sf_min, sf_med, sf_mean) = stats_f64(&sign_full_ms_v);
             let (cm_min, cm_med, cm_mean) = stats_f64(&com_ms_v);
             let (on_min, on_med, on_mean) = stats_f64(&online_ms_v);
+            let (sfmt_min, sfmt_med, sfmt_mean) = stats_f64(&sign_full_mt_ms_v);
+            let (cmmt_min, cmmt_med, cmmt_mean) = stats_f64(&com_mt_ms_v);
+            let (onmt_min, onmt_med, onmt_mean) = stats_f64(&online_mt_ms_v);
             let (vc_min, vc_med, vc_mean) = stats_f64(&ver_cold_ms_v);
             let (vw_min, vw_med, vw_mean) = stats_f64(&ver_warm_ms_v);
+            let (_, vwb_med, _) = stats_f64(&vw_basis_v);
+            let (_, vwk_med, _) = stats_f64(&vw_kani_v);
+            let (_, vwc_med, _) = stats_f64(&vw_cleb_v);
+            let (_, vwd_med, _) = stats_f64(&vw_dual_v);
 
             println!("\n  [2] Honest Latency Summary (min / median / mean across 10 fresh keys):");
-            println!("    KeyGen           : {:6.2} / {:6.2} / {:6.2} ms", kg_min, kg_med, kg_mean);
-            println!("    Sign Full (Cold) : {:6.2} / {:6.2} / {:6.2} ms", sf_min, sf_med, sf_mean);
-            println!("      ├─ Precomp Com : {:6.2} / {:6.2} / {:6.2} ms", cm_min, cm_med, cm_mean);
-            println!("      └─ Sign Online : {:6.2} / {:6.2} / {:6.2} ms", on_min, on_med, on_mean);
-            println!("    Verify Cold      : {:6.2} / {:6.2} / {:6.2} ms", vc_min, vc_med, vc_mean);
-            println!("    Verify Warm      : {:6.2} / {:6.2} / {:6.2} ms", vw_min, vw_med, vw_mean);
-            println!("    Forgeries REJ    : {}/{} (100%)", total_forgeries_rej, total_forgeries);
+            println!("    KeyGen (1T)          : {:6.2} / {:6.2} / {:6.2} ms", kg_min, kg_med, kg_mean);
+            println!("    Sign Full 1T (Cold)  : {:6.2} / {:6.2} / {:6.2} ms", sf_min, sf_med, sf_mean);
+            println!("      ├─ Precomp Com 1T  : {:6.2} / {:6.2} / {:6.2} ms", cm_min, cm_med, cm_mean);
+            println!("      └─ Sign Online 1T  : {:6.2} / {:6.2} / {:6.2} ms", on_min, on_med, on_mean);
+            println!("    Sign Full 4T (Cold)  : {:6.2} / {:6.2} / {:6.2} ms", sfmt_min, sfmt_med, sfmt_mean);
+            println!("      ├─ Precomp Com 4T  : {:6.2} / {:6.2} / {:6.2} ms", cmmt_min, cmmt_med, cmmt_mean);
+            println!("      └─ Sign Online 4T  : {:6.2} / {:6.2} / {:6.2} ms", onmt_min, onmt_med, onmt_mean);
+            println!("    Verify Cold (1T)     : {:6.2} / {:6.2} / {:6.2} ms", vc_min, vc_med, vc_mean);
+            println!("    Verify Warm (1T)     : {:6.2} / {:6.2} / {:6.2} ms  (basis={:.2} kani4d={:.2} cleb={:.2} dual={:.2} ms)", vw_min, vw_med, vw_mean, vwb_med, vwk_med, vwc_med, vwd_med);
+            println!("    Forgeries REJ        : {}/{} (100%)", total_forgeries_rej, total_forgeries);
             println!(
                 "    e_ver split      : e={} ({}), e={} ({})",
                 <$fp2_type>::E_VER_BASE, e_ver_counts[0],
@@ -708,7 +748,7 @@ mod tests {
     fn test_p208_e2e_hd_and_forgeries() {
         use p208::e2e_rust_signer::{
             derive_hd_child_pk, derive_hd_child_sk, deserialize_pk_wire, deserialize_sig_wire,
-            keygen_rust, sign_full, SignerCtx,
+            keygen_rust, sign_full, sign_full_mt, SignerCtx,
         };
         use p208::kani4d_verifier::verify_humbertsign_2d_v2;
         let ctx = SignerCtx::new();
@@ -720,6 +760,12 @@ mod tests {
         let (pa, pb) = deserialize_pk_wire(&pk.wire).unwrap();
         let sw = deserialize_sig_wire(&wire, 64).unwrap();
         verify_humbertsign_2d_v2(pa, pb, msg, &sw, 64, &ctx.params, None).unwrap();
+
+        // 4-thread deterministic MT signer verification
+        let (_, wire_mt, _) = sign_full_mt(&ctx, &sk, msg, &[9u8; 32], 4);
+        assert_eq!(wire_mt.len(), 202, "P208_C3 MT sig wire MUST be exact 202 B");
+        let sw_mt = deserialize_sig_wire(&wire_mt, 64).unwrap();
+        verify_humbertsign_2d_v2(pa, pb, msg, &sw_mt, 64, &ctx.params, None).unwrap();
 
         // 1-bit forgery check
         let mut bad = wire.clone();
@@ -745,7 +791,7 @@ mod tests {
     fn test_p251_e2e_hd_and_forgeries() {
         use p251::e2e_rust_signer::{
             derive_hd_child_pk, derive_hd_child_sk, deserialize_pk_wire, deserialize_sig_wire,
-            keygen_rust, sign_full, SignerCtx,
+            keygen_rust, sign_full, sign_full_mt, SignerCtx,
         };
         use p251::kani4d_verifier::verify_humbertsign_2d_v2;
         let ctx = SignerCtx::new();
@@ -757,6 +803,11 @@ mod tests {
         let (pa, pb) = deserialize_pk_wire(&pk.wire).unwrap();
         let sw = deserialize_sig_wire(&wire, 64).unwrap();
         verify_humbertsign_2d_v2(pa, pb, msg, &sw, 64, &ctx.params, None).unwrap();
+
+        let (_, wire_mt, _) = sign_full_mt(&ctx, &sk, msg, &[17u8; 32], 4);
+        assert!(wire_mt.len() == 243 || wire_mt.len() == 244, "P251_C5 MT sig wire {} not in {{243,244}}", wire_mt.len());
+        let sw_mt = deserialize_sig_wire(&wire_mt, 64).unwrap();
+        verify_humbertsign_2d_v2(pa, pb, msg, &sw_mt, 64, &ctx.params, None).unwrap();
 
         let mut bad = wire.clone();
         bad[15] ^= 1;

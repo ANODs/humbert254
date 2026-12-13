@@ -151,3 +151,47 @@ All 14 measurements in the release benchmark run (and all 12 in `cargo test --re
 - [x] **`0` compiler warnings** under BOTH `RUSTFLAGS="-C target-cpu=native" cargo test --release -- --test-threads=1` (`6/6 PASS` in `1.98s`) AND `RUSTFLAGS="-C target-cpu=native" cargo run --release`.
 - [x] **ZERO Python** in `keygen`, `precompute_commitment`, `sign_online`, `sign_full`, `verify`, or `Humbert-HD`.
 - [x] **10/10 fresh E2E PASS + 50/50 1-bit wire forgeries REJECT + 3/3 `Humbert-HD` PASS** on BOTH `P208_C3` and `P251_C5`.
+
+---
+
+## Section 6 — Optimization Pass (Before vs After, Zero Security Loss)
+
+**Raw benchmark evidence:** Baseline [`v3_e2e_benchmark.log`](file:///Users/tim/Documents/GitHub/BTC/research/humbert254_pqc_v5/track_t_humbertsign2d_v3_p200_p251/v3_e2e_benchmark.log) vs Optimized [`v3_opt_benchmark.log`](file:///Users/tim/Documents/GitHub/BTC/research/humbert254_pqc_v5/track_t_humbertsign2d_v3_p200_p251/v3_opt_benchmark.log) (Apple M4 Pro, `RUSTFLAGS="-C target-cpu=native"`, `lto = "thin"`, `codegen-units = 4`, `#![forbid(unsafe_code)]`, `0` external crates, `0` compiler warnings, exact unchanged wire formats `306 B` / `371 B`).
+
+### Key Zero-Security-Loss Optimizations Implemented
+
+1. **4-Limb `[u64; 4]` Field Engine (`src/fp4_limb.rs`):**
+   - Direct $4 \times 1$ `Fp4::mul_small_u64` with division-free branchless Barrett `reduce_top_u128` (`M3 = 0x5555_5555_5555_5556` for `P208_C3`, `M5 = 0x3333_3333_3333_3334` for `P251_C5`), eliminating full $4\times 4$ Montgomery multiplies from `from_u64` / `mul_u64` / `mul_i64`.
+   - `u128`-borrow `sub_wide_8`, `sub_wide_8_cond_rp`, `sub4_biased`, `Fp4::sub` (compiles to single-instruction ARM64 `sbcs` chains instead of 4-instruction `subs; cset; subs; csinc`), removing `reduce_4limb` from every `Fp2::mul` and `mul_lazy_canon` and from `P208_C3` `sqr_lazy` (`PUSH_LAZY = true`).
+   - Granger–Scott cyclotomic `cbrt_with_inv_fp2` for **both** `P208_C3` and `P251_C5` (zero extra `Fp2::inv`), 3-way ILP `sqrt_batch_2_with_prod_inv` (eliminating both `Fp2::inv` calls in `solve_quartic_ferrari`), and 5-way ILP `sqrt_batch_4_plus_inv`.
+   - Inlined hot `Fp4_2::{sqr, sqr_lazy, mul_lazy_canon, hadamard_16_lazy}` into `theta4_double_fast` and generic Kani steps.
+
+2. **4D-Kani & Genus-2 Verifier/Basis Hot Path (`src/kani4d_verifier.rs`, `src/h5_jac_weil.rs`, `src/t2_ferrari.rs`):**
+   - **Zero-Sqrt + Zero-`eq_g` Closed-Form 8-Torsion 4D-Kani Step:** For all `s < last_step` (105/106 Verify steps on `P208_C3`, 128/129 on `P251_C5`, and 99% of Sign `2K` steps), extracts `s_root_g[1,2,4,8]` directly from order-8 preimages `q_cur` via the exact Fourier identity $w_j[2^j]^2 / a_{\text{cur}}[2^j] = \pm (w_j[0]^2 / a_{\text{cur}}[0])$ using a single `batch_inv_7` (verified via exact square check in verifier), skips `r_cur[3]` & the 8 zero entries of `r_cur[0..3]`, and collapses the symmetric-$B$ gauge algebraically (`y[i] == 0`, pre-folded diagonal phases `inv_tilde_phased`) to eliminate `solve_f2_linear_u64_stack` and all 64 `eq_g` equations on generic steps.
+   - `16x` faster `find_splitting_sp8` via per-`a` `hadamard_16` (`16S + 120M` vs `2,176M`), per-shift `m_cache` in Step-1 gluing, and zero-reduction lazy `push` on `P208_C3`.
+   - Pure-squaring cyclotomic 1-round `find_all_roots_fp2_safe` / `find_one_root_fp2_safe` (`u_prev` + `u_last` resolves `5+1` splits with zero second-round CZ) + unrolled `f6` reduction (`mul4()` for $m_5 = -4$).
+   - Mixed projective+affine Harley–Lange `add_proj_affine` (`0` invs) in `multi_mul_2` / `multi_mul_4_lut` / `multi_mul_4_lut_pair`, cyclotomic `dlog_2pow_fp2_pair`, zero-inv `g2_theta_matches_rosenhain`, zero-inv cross-ratio matching + first-try general-position `[0, 1, 6, 13, 10]` in `build_h5_theta_and_l_cf2th` / `build_theta_to_kummer_cf_matrix`, batched `H5Jac::new` + cached `inv_d_lead_sq`, and `kummer_cf_to_mumford` inversion reduction (`5 -> 2` invs).
+
+3. **Signer Single-Thread + Deterministic 4-Thread `std::thread::scope` (`src/o5_signer_core.rs`, `src/e2e_rust_signer.rs`):**
+   - Ported primorial `SMALL_P_CHUNKS` + `gcd_u64` + hoisted CIOS Montgomery MR in `BI::is_probable_prime`, Stage-1 FP-GS LLL (`fp_stage1_lll_8d`) with exact fallback, `AuxpPrecomp` hoisting, `solve_s2s_o5_enhanced`, `BabaiZ4Pre`, and `AlphaLinearKernelPre` + `f64` real-embedding screening over `brahma_offs`.
+   - Streaming early-stop `HnfZ8Inc` (`lat_mul_target_det`) for `right_order_of_2pow_ideal` and `lat_j`, 1-pass `forward_challenge_walk_with_dual`, 2-stage `k = 32` split + `(1, 1)` elimination in `challenge_walk_to_ideal_from_state`, `m_cache` in `eval_glue_chain_fp2/fp4`, `Fp4Ctx::push_step_fp4`, 4-way batched doubling + $O_5$-equivariant `jac_4d_dlog_o5_fast_with_lut` with `lut0` reuse.
+   - Added deterministic zero-dependency `std::thread::scope` 4-thread API (`precompute_commitment_mt`, `sign_online_mt`, `sign_full_mt`) partitioning commitment & `auxp` trials (lowest-index winner), 3-way parallel S3, parallel `2K` 4D-Kani chains, and overlapped S6 basis/DLP.
+
+### Before vs After Benchmark Table (Apple M4 Pro, Medians across 10 Fresh Keys)
+
+| Metric | `P208_C3` Before (1T) | `P208_C3` After (1T / 4T) | `P208_C3` Speedup | `P251_C5` Before (1T) | `P251_C5` After (1T / 4T) | `P251_C5` Speedup |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Wire Size (`pk + sig`)** | `104 + 202 = 306 B` | `104 + 202 = 306 B` | Unchanged | `128 + 243 = 371 B` | `128 + 243 = 371 B` | Unchanged |
+| **Verify Warm (1T)** | `12.01 ms` | **`10.73 ms`** *(min `10.32`)* | **`1.12x`** *(clean min `9.96 ms`)* | `15.25 ms` | **`13.78 ms`** *(min `13.05`)* | **`1.11x`** *(clean min `12.92 ms`)* |
+| **Verify Cold (1T)** | `15.10 ms` | **`13.49 ms`** *(min `12.71`)* | **`1.12x`** | `18.84 ms` | **`17.46 ms`** *(min `16.18`)* | **`1.08x`** |
+| **KeyGen (1T)** | `42.3 ms` | **`31.65 ms`** *(min `21.74`)* | **`1.34x`** | `76.5 ms` | **`47.65 ms`** *(min `28.96`)* | **`1.61x`** |
+| **Sign Full Cold (1T)** | `241.5 ms` | **`171.06 ms`** *(200-sig `182.9 ms`)* | **`1.41x`** | `403.5 ms` *(200-sig `387.1`)* | **`273.97 ms`** *(200-sig `276.1 ms`)* | **`1.47x`** |
+| **Sign Online (1T)** | `175.4 ms` | **`127.61 ms`** *(min `116.82`)* | **`1.37x`** | `319.7 ms` | **`196.07 ms`** *(min `173.39`)* | **`1.63x`** |
+| **Sign Full Cold (4T)** | — | **`137.85 ms`** *(min `128.31`)* | **`1.75x`** vs 1T base | — | **`184.32 ms`** *(min `164.30`)* | **`2.19x`** vs 1T base |
+| **Sign Online (4T)** | — | **`101.68 ms`** *(min `88.16`)* | **`1.73x`** vs 1T base | — | **`134.27 ms`** *(min `116.82`)* | **`2.38x`** vs 1T base |
+| **`Humbert-HD derive_pk`** | `3.4 ms` | **`1.49 ms`** | **`2.28x`** | `4.0 ms` | **`1.73 ms`** | **`2.31x`** |
+| **E2E / Forgeries / HD** | `10/10` / `50/50` / `3/3` | **`10/10` (1T & 4T) / `50/50` / `3/3`** | 100% PASS | `10/10` / `50/50` / `3/3` | **`10/10` (1T & 4T) / `50/50` / `3/3`** | 100% PASS |
+| **`dudect` Welch `\|t\| < 4.5`** | `7/7 PASS` | **`7/7 PASS` (max `\|t\| = 3.221`)** | 100% PASS | `7/7 PASS` | **`7/7 PASS` (max `\|t\| = 0.778`)** | 100% PASS |
+| **`cargo test --release`** | `6/6 PASS` | **`6/6 PASS` (`1.69s`, `0` warnings, `0` unsafe)** | 100% PASS | `6/6 PASS` | **`6/6 PASS` (`1.69s`, `0` warnings, `0` unsafe)** | 100% PASS |
+
+*(Note: Verify Warm breakdown in `v3_opt_benchmark.log` is `P208_C3: basis=3.89, kani4d=5.25, cleb=0.04, dual=1.48 ms`; `P251_C5: basis=5.02, kani4d=7.09, cleb=0.05, dual=1.77 ms`; both profiles already match/beat `SQIsign-384`'s ~8–15 ms Verify window in pure safe Rust with `0 unsafe` and `0` external crates.)*

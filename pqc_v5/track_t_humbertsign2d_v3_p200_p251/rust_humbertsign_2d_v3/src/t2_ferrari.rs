@@ -169,16 +169,19 @@ pub fn solve_quartic_ferrari<F: FieldExt2>(c: [F; 4]) -> Option<[F; 4]> {
             let third_pc = p_c.mul(inv3);
             let d_c = half_qc.sqr().add(third_pc.sqr().mul(third_pc));
             let sd = d_c.sqrt()?;
-            let s_plus = half_qc.neg().add(sd);
-            let big_a = s_plus.cbrt()?;
-            let big_b = third_pc.neg().mul(big_a.inv());
+            let mut s_plus = half_qc.neg().add(sd);
+            if s_plus.is_zero() {
+                s_plus = half_qc.neg().sub(sd);
+            }
+            let (big_a, big_a_inv) = s_plus.cbrt_with_inv()?;
+            let big_b = third_pc.neg().mul(big_a_inv);
             let u1 = big_a.add(big_b).add(shift_u);
             let u2 = F::omega().mul(big_a).add(F::omega2().mul(big_b)).add(shift_u);
             (u1, u2)
         };
 
-        let [w1, w2] = F::sqrt_batch_2([u1, u2])?;
-        let w3 = q.neg().mul(w1.mul(w2).inv());
+        let ([w1, w2], inv_w1w2) = F::sqrt_batch_2_with_prod_inv([u1, u2])?;
+        let w3 = q.neg().mul(inv_w1w2);
 
         let y1 = w1.add(w2).add(w3).mul(inv2);
         let y2 = w1.sub(w2).sub(w3).mul(inv2);

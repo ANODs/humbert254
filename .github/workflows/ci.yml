@@ -8,12 +8,12 @@ on:
 
 jobs:
   lean-audit-and-rust-v1-v2:
-    name: Lean Audit (20 Files) + Rust Classical, PQC v1 & v2
+    name: Lean Audit (22 Files, 269 Thms) + Rust Classical, PQC v1 & v2
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - name: Check zero sorry / native_decide across all 20 Lean 4.36 files
+      - name: Check 0 sorry / native_decide & 1-to-1 #print axioms across all 22 Lean 4.36 files
         run: |
           python3 - \
             lean/*.lean \
@@ -32,15 +32,23 @@ jobs:
             pqc_v4/track_n_humbertsign2d_v2/HumbertSign2Dv2.lean \
             pqc_v4/track_o_genus3_e2e_and_pq_web3/Genus3O7BridgeAndPQWallet.lean \
             pqc_v5/track_r_wesolowski_higher_dim/WesolowskiHigherDimBounds.lean \
-            pqc_v5/track_s_genus3_ants_paper/H7SchemeIdeal.lean <<'PY'
+            pqc_v5/track_s_genus3_ants_paper/H7SchemeIdeal.lean \
+            pqc_v5/track_y_frobenius_lattice_distribution/FrobeniusDistributionBounds.lean \
+            pqc_v6/track_z1_zk_formal_v4/HumbertSignZKv4.lean <<'PY'
           import re, sys
+          pub_tot = ax_tot = 0
           for path in sys.argv[1:]:
               txt = open(path).read()
               txt = re.sub(r'/-.*?-/', '', txt, flags=re.S)
               txt = re.sub(r'--.*', '', txt)
               if re.search(r'\b(sorry|native_decide)\b', txt):
                   print(f"FAIL: {path}"); sys.exit(1)
-          print(f"PASS: 0 sorry, 0 native_decide across all {len(sys.argv)-1} Lean 4.36 files.")
+              p = len(re.findall(r'^\s*(?:@\[[^\]]+\]\s+)?theorem\s+[A-Za-z0-9_.]+', txt, flags=re.M))
+              a = len(re.findall(r'^#print axioms\s+[A-Za-z0-9_.]+', txt, flags=re.M))
+              assert p == a, f"Mismatch in {path}: pub={p} vs ax={a}"
+              pub_tot += p; ax_tot += a
+          assert len(sys.argv) - 1 == 22 and pub_tot == 269, f"Unexpected counts: {len(sys.argv)-1} files, {pub_tot} thms"
+          print(f"PASS: 0 sorry, 0 native_decide, 1-to-1 axioms across all 22 Lean 4.36 files ({pub_tot} public theorems).")
           PY
       - name: Run Humbert254 classical constant-time tests & 500-scalar verification
         run: cd rust && cargo test --release && cargo run --release
@@ -77,8 +85,23 @@ jobs:
           (cd pqc_v3/track_i_h5_multiblock_sign/rust_humbertsign_151_e2e && cargo run --release)
           (cd pqc_v3/track_j_humbert7sign_prototype/rust_humbert7sign && cargo run --release)
           (cd pqc_v3/track_k_humbertsign_2d_and_rust_signer/rust_humbertsign_2d_p151 && cargo run --release)
-      - name: Run PQC v4 & v5 Rust E2E suites (Track N v2, Track O O7+ bridge & Track T v3 P208/P251)
+      - name: Run PQC v4 Rust E2E suites (Track N v2, Track O O7+ bridge)
         run: |
           (cd pqc_v4/track_n_humbertsign2d_v2/rust_humbertsign_2d_v2 && cargo test --release -- --test-threads=1 && cargo run --release)
           (cd pqc_v4/track_o_genus3_e2e_and_pq_web3/rust_o7_bridge && cargo run --release)
+
+  rust-pqc-v5-v6:
+    name: Rust PQC v5 & v6 (Track T+X v3, Track U 6D-Kani, Track V WASM, Track Z2 CT & Track Z4)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Run Track Z4 concrete NIST quantum cost model
+        run: python3 pqc_v6/track_z4_quantum_concrete_cost/quantum_cost_model.py | tail -n 20
+      - name: Run Track T+X v3, Track U 6D-Kani & Track V WASM crate tests
+        run: |
           (cd pqc_v5/track_t_humbertsign2d_v3_p200_p251/rust_humbertsign_2d_v3 && cargo test --release -- --test-threads=1)
+          (cd pqc_v5/track_u_genus3_6dkani_and_higher_g/rust_kani6d && cargo test --release && cargo run --release)
+          (cd pqc_v5/track_v_wasm_wallet_v3/rust_wallet_wasm_v3 && cargo test --release)
+      - name: Run Track Z2 Constant-Time Signer correctness & dudect audit
+        run: (cd pqc_v6/track_z2_constant_time_signer/rust_ct_signer_audit && cargo test --release -- --test-threads=1)

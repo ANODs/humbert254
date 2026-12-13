@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark light">
   <title>HumbertSign &amp; Higher-Dimensional RM Isogenies — Post-Quantum Cryptography 2027</title>
-  <meta name="description" content="100% post-quantum comparison for HumbertSign, HumbertSign-2D v2 (207 B research / 372 B Wesolowski-parity), Genus-3 Humbert7Sign, and NIST 2026 signature schemes, with live ISO 18004 QR codes and 223 Lean 4.36 theorems.">
+  <meta name="description" content="100% post-quantum comparison for HumbertSign-2D v3/v4 (306 B P208_C3 / 371 B P251_C5; 319 B / 384 B with provable Q_s=2^64 ZK), live Rust-WASM PQ Wallet, Genus-3 Humbert7Sign-2D, and NIST 2026 signature schemes, with 269 audited Lean 4.36 theorems.">
   <style>
     :root {
       color-scheme: dark;
@@ -904,12 +904,13 @@
         <span class="scope-pill">100% POST-QUANTUM · 2027</span>
       </div>
       <nav class="nav-links" aria-label="Page sections">
+        <a href="../wallet/" style="color: var(--ok); font-weight: 600;">Live WASM Wallet v3</a>
         <a href="#qr-test">QR Test</a>
         <a href="#hybrid-mtu">Hybrid MTU</a>
         <a href="#tamper">1-Bit Tamper</a>
         <a href="#benchmarks">Honest Benchmarks</a>
-        <a href="#papers">5 Papers</a>
-        <a href="../site/">Interactive Lab</a>
+        <a href="#papers">Papers</a>
+        <a href="../site/">Lab</a>
       </nav>
       <button type="button" class="theme-btn" id="theme-toggle" aria-label="Toggle light or dark theme">Light mode</button>
     </div>
@@ -927,35 +928,35 @@
               Standardized NIST post-quantum signatures are 40&times;&ndash;80&times; larger than classical keys:
               FIPS&nbsp;204 <strong>ML-DSA-44</strong> (<code>3,732 B</code>) overflows the maximum capacity of a single QR code
               (<code>2,953 B</code>), and hash-based <strong>SLH-DSA-128s</strong> (<code>7,888 B</code>) needs three.
-              <strong>HumbertSign</strong> and <strong>HumbertSign-2D v2</strong> are open-source, zero-padding genus-2 isogeny signature prototypes on the Humbert surface
-              &#x210B;<sub>5</sub> accompanied by <strong>223 audited standalone Lean&nbsp;4.36 theorems</strong> (18 files, zero Mathlib; 131 Tier&nbsp;A algebraic/geometric).
+              <strong>HumbertSign-2D v3/v4</strong> are open-source, post-Wesolowski genus-2 isogeny signatures on the Humbert surface
+              &#x210B;<sub>5</sub> (<code>306 B</code> at <code>P208_C3</code>, <code>371 B</code> at <code>P251_C5</code>; <code>319 / 384 B</code> with provable <em>Q<sub>s</sub></em>=2<sup>64</sup> R&eacute;nyi HVZK)
+              accompanied by a <a href="../wallet/" style="color: var(--ok); font-weight: 600;">live zero-dep Rust-WASM PQ Wallet</a> and <strong>269 audited standalone Lean&nbsp;4.36 theorems</strong> (22 files, 16,003 lines, zero Mathlib; 177 Tier&nbsp;A).
             </p>
 
             <div class="stat-grid">
               <div class="stat-card">
-                <div class="stat-val">207&ndash;290 B</div>
-                <div class="stat-lbl">Real zero-pad pk+sig (207 B Dual v2)</div>
+                <div class="stat-val">306 / 371 B</div>
+                <div class="stat-lbl">Post-Wesolowski v3 pk+sig (319 / 384 B v4 ZK)</div>
               </div>
               <div class="stat-card">
-                <div class="stat-val">4.36 ms</div>
-                <div class="stat-lbl">HumbertSign-2D v2 Verify (5.73 ms cold, 0 unsafe)</div>
+                <div class="stat-val">10.7 / 13.8 ms</div>
+                <div class="stat-lbl">v3 Rust Verify Warm (0 unsafe · 1.49 ms HD)</div>
               </div>
               <div class="stat-card">
-                <div class="stat-val">+4.2%&ndash;5.7%</div>
-                <div class="stat-lbl">ML-DSA-44 + HumbertSign hybrid delta</div>
+                <div class="stat-val">757 KB WASM</div>
+                <div class="stat-lbl"><a href="../wallet/" style="color: inherit; text-decoration: underline;">Live Browser PQ Wallet</a> (214 KB gzip · 0 deps)</div>
               </div>
               <div class="stat-card">
-                <div class="stat-val">244 thms</div>
-                <div class="stat-lbl">Audited Lean 4.36 (20 files, 152 Tier A, 0 sorry)</div>
+                <div class="stat-val">269 thms</div>
+                <div class="stat-lbl">Audited Lean 4.36 (22 files, 177 Tier A, 0 sorry)</div>
               </div>
             </div>
 
             <div class="honesty-strip">
-              <strong>Intellectual Honesty &amp; Wesolowski (ePrint 2026/1486) Caveat:</strong> Today's NIST Round&nbsp;2 standalone leader is
-              <strong>SQIsign R2</strong> (<code>213 B</code>, <code>~1.5&ndash;3.6 ms</code> C/asm, <code>251</code>-bit <em>p</em>, 6+ years of public cryptanalysis).
-              Our <code>207 B</code> <strong>HumbertSign-2D v2</strong> prototype runs at <code>136</code>-bit <em>p</em> (<code>P136_C115</code>, Costello&ndash;Smith/Grover-CS benchmark only &mdash; vulnerable to <code>2<sup>45.3</sup></code> if Wesolowski's July 2026 <em>p</em><sup>1/3+o(1)</sup> algorithm generalizes directly to &#x210B;<sub>5</sub>).
-              At Wesolowski-parity (<code>P251_C5 = 5&middot;2<sup>248</sup>&minus;1</code>, the exact SQIsign-I prime), our exact wire size is <code>372 B</code> (<code>559 B</code> for strict <em>p</em><sup>1/3</sup> &ge; 2<sup>128</sup> at <code>P388_C33</code>).
-              See <a href="https://github.com/ANODs/humbert254/blob/main/SECURITY_ANALYSIS.md" target="_blank" rel="noopener"><code>SECURITY_ANALYSIS.md</code></a> &amp; <a href="https://github.com/ANODs/humbert254/blob/main/LEAN_VERIFICATION_GUIDE.md" target="_blank" rel="noopener"><code>LEAN_VERIFICATION_GUIDE.md</code></a>.
+              <strong>Intellectual Honesty &amp; Post-Wesolowski (ePrint 2026/1486) Resolution:</strong> Our Track&nbsp;R+Y analysis proves unconditionally and effectively that generalized Wesolowski scales as <em>p</em><sup><em>g</em>/3+o(1)</sup> classically (<em>p</em><sup>2<em>g</em>/9+o(1)</sup> quantumly under QRAM) on split &#x210B;<sub>5</sub> and &#x210B;<sub>7</sub>.
+              Consequently, our historical <code>207 B</code> <code>P136_C115</code> prototype drops to <code>2<sup>90.7+o(1)</sup></code> classically and is <strong>retired</strong>.
+              Post-Wesolowski <strong>HumbertSign-2D v3</strong> targets <code>P208_C3</code> (<code>306 B</code> / <code>319 B</code> ZK &lt; <code>SQIsign-384</code> <code>~320 B</code>; Cl-Wes <code>2<sup>138.4+o(1)</sup></code>) and <code>P251_C5</code> (<code>371 B</code> / <code>384 B</code> ZK; Cl-Wes <code>2<sup>166.9+o(1)</sup></code>, passing all 4 concrete NIST&nbsp;L1 quantum models in Track&nbsp;Z4).
+              See <a href="../paper/Post_Wesolowski_HigherDim_RM_Paper.pdf">Paper&nbsp;2 (31 pp)</a>, <a href="https://github.com/ANODs/humbert254/blob/main/SECURITY_ANALYSIS.md" target="_blank" rel="noopener"><code>SECURITY_ANALYSIS.md</code></a> &amp; <a href="https://github.com/ANODs/humbert254/blob/main/LEAN_VERIFICATION_GUIDE.md" target="_blank" rel="noopener"><code>LEAN_VERIFICATION_GUIDE.md</code></a>.
               Strong-Nesting hybrid <strong>ML-DSA-44 + HumbertSign</strong> reduces unforgeability to FIPS&nbsp;204 ML-DSA-44.
             </div>
           </div>
@@ -1188,27 +1189,38 @@
               </tr>
             </thead>
             <tbody>
-              <tr class="row-ours" data-row="hs2dv2">
-                <th>HumbertSign-2D v2 (P136 CS-Bench)</th>
-                <td>&#x210B;<sub>5</sub> Isogeny (<code>P136_C115</code>, 0 unsafe Rust)</td>
-                <td class="num">68</td>
-                <td class="num">139</td>
-                <td class="num"><strong>207</strong></td>
-                <td class="num"><strong>4.36 ms</strong>*</td>
-                <td class="num">221&ndash;624 ms*</td>
-                <td class="mono">223 thms</td>
-                <td><span class="badge badge-warn">CS/Grover Bench (136b p; Needs Audit)</span></td>
-              </tr>
-              <tr class="row-ours">
+              <tr class="row-ours" data-row="hs2dv3_208">
                 <th>HumbertSign-2D v3 (P208_C3 / P251_C5)</th>
-                <td>&#x210B;<sub>5</sub> (<code>c=3/5</code>, SUF-CMA, 0 unsafe Rust, +HD)</td>
+                <td>&#x210B;<sub>5</sub> (<code>c=3/5</code>, SUF-CMA, 0 unsafe Rust, +HD +WASM)</td>
                 <td class="num">104 / 128</td>
                 <td class="num">202 / 243</td>
                 <td class="num"><strong>306 / 371</strong></td>
-                <td class="num"><strong>12.0 / 15.3 ms</strong></td>
-                <td class="num">242 / 387 ms</td>
-                <td class="mono">244 thms</td>
-                <td><span class="badge badge-ok">Post-Wesolowski 2026/1486 E2E</span></td>
+                <td class="num"><strong>10.7 / 13.8 ms</strong></td>
+                <td class="num">102 / 134 ms (4T)</td>
+                <td class="mono">269 thms</td>
+                <td><span class="badge badge-ok">Post-Wesolowski E2E + Live WASM</span></td>
+              </tr>
+              <tr class="row-ours">
+                <th>HumbertSign-2D v4 (ZK-NIST-64)</th>
+                <td>&#x210B;<sub>5</sub> (8D Klein&ndash;GPV + Fixed-Band Rej., +13 B)</td>
+                <td class="num">104 / 128</td>
+                <td class="num">215 / 256</td>
+                <td class="num"><strong>319 / 384</strong></td>
+                <td class="num">~12.9 / 16.0 ms</td>
+                <td class="num">+1 ms GPV</td>
+                <td class="mono">+9 ZK thms</td>
+                <td><span class="badge badge-ok">Provable Q<sub>s</sub>=2<sup>64</sup> R&eacute;nyi HVZK</span></td>
+              </tr>
+              <tr data-row="hs2dv2">
+                <th>HumbertSign-2D v2 (P136 Historical)</th>
+                <td>&#x210B;<sub>5</sub> Isogeny (<code>P136_C115</code>, 0 unsafe Rust)</td>
+                <td class="num">68</td>
+                <td class="num">139</td>
+                <td class="num">207</td>
+                <td class="num">4.36 ms*</td>
+                <td class="num">221&ndash;624 ms*</td>
+                <td class="mono">269 thms</td>
+                <td><span class="badge badge-warn">Retired (Cl-Wes 2<sup>90.7</sup> &lt; 2<sup>128</sup>)</span></td>
               </tr>
               <tr class="row-leader" data-row="sqisign">
                 <th>NIST SQIsign R2</th>
@@ -1288,49 +1300,48 @@
                 <td><span class="badge badge-warn">Tiny 96 B Sig / 66 KB Key</span></td>
               </tr>
               <tr>
-                <th>Humbert7Sign (P88 / P130)</th>
-                <td>Genus-3 &#x210B;<sub>7</sub> &sub; &#x2119;<sup>7</sup> (Cubic RM)</td>
-                <td class="num">44 / 66</td>
-                <td class="num">87&ndash;259</td>
-                <td class="num">131&ndash;325</td>
-                <td class="num">7.9&ndash;34.0 ms</td>
-                <td class="num">Cubic-KLPT</td>
+                <th>Humbert7Sign-2D (6D-Kani P130 / P194)</th>
+                <td>Genus-3 &#x210B;<sub>7</sub> &sub; &#x2119;<sup>7</sup> (Pure-&#x2119;<sup>7</sup> Z3 Compr.)</td>
+                <td class="num">100 / 148</td>
+                <td class="num">266 / 382</td>
+                <td class="num"><strong>366 / 530</strong></td>
+                <td class="num">2.39 / 6.71 s</td>
+                <td class="num">6D-Kani Rust</td>
                 <td class="mono">78 thms</td>
-                <td><span class="badge badge-warn">O7+ Bridge 2.28ms; 6D-Kani open</span></td>
+                <td><span class="badge badge-ok">Q-TW 2<sup>129.3</sup> at P194 (No Dickman)</span></td>
               </tr>
             </tbody>
           </table>
         </div>
         <p style="font-size: 12.5px; color: var(--text-3); margin: 8px 0 0 0;">
-          <sup>*</sup> <strong>HumbertSign-2D v2</strong> (<code>P136_C115</code>, pure safe Rust <code>0 unsafe</code>, zero Python): <code>4.36&ndash;4.58 ms</code> warm cached-<code>pk</code> Verify (<code>5.63&ndash;5.75 ms</code> cold); full standalone single-call Rust <code>sign_rust</code> = <code>221.0 ms</code> min / <code>623.6 ms</code> median (pure geometry <code>~82 ms</code>, single-candidate core sum <code>~17.3&ndash;19.0 ms</code>; prime-norm trial search <code>~492 ms</code>) on Apple M4&nbsp;Pro; <code>2<sup>66.26</sup></code> Grover-CS &gt; SQIsign-I <code>2<sup>63</sup></code>.
+          <sup>*</sup> <strong>HumbertSign-2D v3</strong> (Track&nbsp;T+X, pure safe Rust <code>#![forbid(unsafe_code)]</code>, Apple M4&nbsp;Pro): <code>P208_C3</code> (<code>306 B</code>) = <code>10.73 ms</code> Warm Verify (<code>13.49 ms</code> Cold), <code>101.7 ms</code> 4T / <code>127.6 ms</code> 1T Online Sign, <code>1.49 ms</code> watch-only HD; <code>P251_C5</code> (<code>371 B</code>) = <code>13.78 ms</code> Warm Verify (<code>17.46 ms</code> Cold), <code>134.3 ms</code> 4T / <code>196.1 ms</code> 1T Online Sign, <code>1.73 ms</code> HD. Historical <code>P136_C115</code> v2 (<code>207 B</code>, <code>4.36 ms</code>) is retired following Track&nbsp;R+Y's <em>p</em><sup>2/3+o(1)</sup> proof.
         </p>
 
         <div class="three-col">
           <div class="card">
             <div class="eyebrow">Differentiator 1</div>
-            <h3>223 Audited Lean 4.36 Theorems</h3>
+            <h3>269 Audited Lean 4.36 Theorems</h3>
             <p>
-              18 standalone files (13,783 lines, <strong>zero Mathlib</strong>, <code>0 sorry</code>, <code>0 native_decide</code>, standard axioms only),
+              22 standalone files (16,003 lines, <strong>zero Mathlib</strong>, <code>0 sorry</code>, <code>0 native_decide</code>, 1-to-1 <code>#print axioms</code>),
               honestly stratified in <a href="https://github.com/ANODs/humbert254/blob/main/LEAN_VERIFICATION_GUIDE.md" target="_blank" rel="noopener"><code>LEAN_VERIFICATION_GUIDE.md</code></a>
-              into <strong>131 Tier&nbsp;A</strong> algebraic/geometric theorems, 79 Tier&nbsp;B protocol checks, and 13 Tier&nbsp;C sanity checks (Lean does not prove DLP/isogeny hardness).
+              into <strong>177 Tier&nbsp;A</strong> algebraic/geometric/distribution/ZK theorems, 79 Tier&nbsp;B protocol checks, and 13 Tier&nbsp;C sanity checks.
             </p>
           </div>
           <div class="card">
             <div class="eyebrow">Differentiator 2</div>
-            <h3>Genus-3 &#x210B;<sub>7</sub> Cubic RM &amp; PQ-HD Wallets</h3>
+            <h3>Genus-3 &#x210B;<sub>7</sub> Cubic RM, 6D-Kani &amp; Compression</h3>
             <p>
-              Explicit cubic RM &phi;<sub>7</sub> on smooth plane quartics, minimal degree <em>d</em>&nbsp;=&nbsp;10 equations of &#x210B;<sub>7</sub> &sub; &#x2119;<sup>7</sup> (below Coble's <em>d</em>&nbsp;=&nbsp;16),
-              70/70 Cubic-KLPT solves, orthogonal &#x1D4AA;<sub>7</sub><sup>+</sup>-<code>IdealToIsogeny</code> bridge (<code>[u64; 2]</code> Rust: <code>1.92 ms</code> hash, <code>2.28 ms</code> bridge; <code>0.3 s</code> Python check in <code>genus3_highlight/</code>),
-              plus 151-bit <strong>Humbert-HD</strong> watch-only derivation (<code>xpub = 108 B</code>).
+              Explicit cubic RM &phi;<sub>7</sub> on smooth plane quartics, minimal degree <em>d</em>&nbsp;=&nbsp;10 ideal <em>I</em><sub>10</sub>(&#x210B;<sub>7</sub>) &cong; <em>S</em><sup>2</sup>(C<sup>8</sup>)&otimes;<em>V</em><sub>2</sub>,
+              working 6D-Kani (&#x2119;<sup>63</sup>) Rust verifier (<code>P130_C11</code> / <code>P194_C19</code>), pure-&#x2119;<sup>7</sup> compression to <code>366 B</code> / <code>530 B</code> (Track&nbsp;Z3),
+              and exhaustive 87-field RM optimality proof (Track&nbsp;Z5).
             </p>
           </div>
           <div class="card">
             <div class="eyebrow">Differentiator 3</div>
-            <h3>207 B Zero-SigningKLPT 4D-Kani Architecture</h3>
+            <h3>Post-Wesolowski v3/v4, Formal ZK &amp; CT Audit</h3>
             <p>
-              <strong>HumbertSign-2D v2</strong> eliminates <code>SigningKLPT</code> entirely using one 8D LLL short response
-              and Generalized Brahmagupta-&#x1D4AA;<sub>5</sub> 4D-Kani in &#x2119;<sup>15</sup>(&#x1D53D;<sub>p<sup>2</sup></sub>):
-              <code>pk+sig = 207 B</code> (&lt; SQIsign R2 <code>213 B</code>), <code>4.36 ms</code> warm / <code>5.73 ms</code> cold pure safe Rust Verify (<code>0 unsafe</code>), <code>~17.3 ms</code> native Rust Signer Core.
+              Unconditional effective <em>P<sub>g</sub></em> &ge; <em>p</em><sup>&minus;o(1)</sup> proof (Track&nbsp;Y), provable <em>Q<sub>s</sub></em>=2<sup>64</sup> R&eacute;nyi HVZK via 8D Klein&ndash;GPV (<code>+13 B</code> &rarr; <code>319 / 384 B</code>, Track&nbsp;Z1),
+              <code>9/9</code> <code>dudect</code> PASS CT signer crate (<code>0</code> ARM64 <code>udiv</code>, Track&nbsp;Z2), and <a href="../wallet/">live 757 KB Rust-WASM PQ Wallet</a>.
             </p>
           </div>
         </div>
@@ -1339,38 +1350,47 @@
           <div class="card ok-card">
             <h3>What Is Directly Verified Today</h3>
             <ul>
-              <li><strong>Zero-<code>fs_xor_pad</code> Standalone Rust E2E:</strong> 10/10 native Rust <code>keygen</code>/<code>sign</code>/<code>verify</code> + 5/5 Python cross-vectors for <code>HumbertSign-2D v2</code> (<code>207 B</code>, <code>4.36 ms</code>* warm / <code>5.73 ms</code> cold, <code>0 unsafe</code>, Welch <code>|t| &le; 2.65</code> PASS on all 6 field ops) + 115/115 total forgeries rejected across v3/v4 Rust crates.</li>
-              <li><strong>Hybrid Safety Today:</strong> <code>HybridSign-v1</code> (<code>ML-DSA-44 + HumbertSign</code>) adds <code>+4.2%&ndash;5.7%</code> with 9/9 attack rejections and full reduction to FIPS&nbsp;204 ML-DSA-44.</li>
-              <li><strong>Single-Command Reproduction:</strong> <code>./verify_all.sh --fast</code> verifies all 12 Rust crates, Lean 4.36 proofs, hybrid combiner, and 6 PDFs cleanly.</li>
+              <li><strong>Post-Wesolowski Safe Rust &amp; Browser WASM:</strong> <code>HumbertSign-2D v3</code> (<code>P208_C3</code> <code>306 B</code> &amp; <code>P251_C5</code> <code>371 B</code>, <code>0 unsafe</code>, <code>10.7 / 13.8 ms</code> Verify Warm, <code>1.49 / 1.73 ms</code> HD, <code>100%</code> forgery rejection) running natively and live in browser WASM (<code>wallet/</code>).</li>
+              <li><strong>Formal ZK &amp; Constant-Time Kernels:</strong> Track&nbsp;Z1 eliminates LLL's <code>&minus;11&sigma;</code> leak across 4,000 real ideals (<code>|t| &le; 0.52</code>, KS <code>p = 0.888</code>); Track&nbsp;Z2 passes <code>9/9</code> <code>dudect</code> checks (<code>|t<sub>crop95</sub>| &lt; 4.5</code>) with Gaussian <code>divstep</code> Cornacchia (<code>30.1 &mu;s</code>, <code>1.88&times;</code> faster than VT).</li>
+              <li><strong>Single-Command Reproduction:</strong> <code>./verify_all.sh --fast</code> verifies all Rust crates, 22 Lean&nbsp;4.36 files, Genus-3 math, concrete quantum cost model, and 7 PDFs cleanly.</li>
             </ul>
           </div>
           <div class="card warn-card">
             <h3>What Still Needs Audit Before Standalone Production</h3>
             <ul>
-              <li><strong>Independent Cryptanalysis:</strong> External review of &#x210B;<sub>5</sub> diagonal split-locus (|<em>V</em><sub>split</sub>| ~ <em>p</em>/12) attacks, &#x1D4AA;<sub>5</sub>-KLPT / 8D-LLL responses, and 256-bit parameter sets.</li>
-              <li><strong>Zero-Knowledge Distribution Proof:</strong> Formal statistical distance bound across 2<sup>20</sup>+ signatures to rule out secret-order leakage.</li>
-              <li><strong>Constant-Time Full Rust Signer:</strong> Wire the measured Rust signer kernels into a single <code>no_std</code> binary audited with <code>dudect</code> &amp; Valgrind <code>ctgrind</code>.</li>
+              <li><strong>Independent External Cryptanalysis:</strong> Public community review of higher-dimensional RM isogeny hardness, &#x210B;<sub>5</sub>/&#x210B;<sub>7</sub> parameters, and the open large-unramified-prime Page&ndash;Wesolowski lemma.</li>
+              <li><strong>Full-Pipeline v4 Integration:</strong> Wire Track&nbsp;Z1's 8D Klein&ndash;GPV sampler and Track&nbsp;Z2's CT 8D LLL / Cornacchia / HNF / Tonelli&ndash;Shanks into one unified <code>no_std</code> signer binary.</li>
+              <li><strong>Hardware Side-Channel &amp; Zeroization Audit:</strong> Valgrind <code>ctgrind</code>, LLVM-MIR verification, and secret-buffer zeroization before any non-hybrid deployment (today's Strong-Nesting hybrid reduces unforgeability to FIPS&nbsp;204 ML-DSA-44).</li>
             </ul>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 5 PAPERS + REPRODUCIBILITY -->
+    <!-- PAPERS + REPRODUCIBILITY -->
     <section id="papers">
       <div class="container">
         <div class="eyebrow">Open Preprint Series &amp; Reproducible Artifact</div>
-        <h2>Complete 5-Paper Series &amp; 2-Page Executive Technical Brief</h2>
+        <h2>Flagship Preprints, Historical Series &amp; 2-Page Technical Brief</h2>
         <p class="lead">
-          All five preprints, the 2-page technical brief, all 18 standalone Lean&nbsp;4.36 files (223 audited public theorems, 13,783 lines), and all 12 zero-dependency Rust crates
+          Both flagship preprints (ANTS Genus-3 &amp; Post-Wesolowski Higher-Dim RM), the 5 historical manuscripts, the 2-page technical brief, all 22 standalone Lean&nbsp;4.36 files (269 audited public theorems, 16,003 lines), and all zero-dependency Rust &amp; WASM crates
           are packaged for independent inspection.
         </p>
 
         <div class="paper-list">
           <div class="paper-item" style="border-color: color-mix(in srgb, var(--ok) 45%, var(--border));">
-            <div class="paper-num">ANTS</div>
+            <div class="paper-num">F2</div>
             <div>
-              <div style="font-weight: 600;">Explicit Cubic RM on Genus-3 Smooth Plane Quartics, Degree-10 &#x210B;<sub>7</sub> Equations &amp; &#x1D4AA;<sub>7</sub><sup>+</sup>-Isogeny Walks (Track S)</div>
+              <div style="font-weight: 600;">Higher-Dimensional Frobenius-Lattice Scaling, Effective Lower Bounds (<em>P<sub>g</sub></em> &ge; <em>p</em><sup>&minus;o(1)</sup>) &amp; Post-Wesolowski RM Signatures (Tracks R+T+U+X+Y)</div>
+              <div class="mono" style="font-size: 12px; color: var(--text-3);">Post_Wesolowski_HigherDim_RM_Paper.pdf · 31 pages · 0 LaTeX warnings · 31 Tier-A Lean thms · Stark mult-g &amp; 56D Voronoi</div>
+            </div>
+            <a class="btn-sm" href="../paper/Post_Wesolowski_HigherDim_RM_Paper.pdf">Open PDF</a>
+          </div>
+
+          <div class="paper-item" style="border-color: color-mix(in srgb, var(--ok) 45%, var(--border));">
+            <div class="paper-num">F1</div>
+            <div>
+              <div style="font-weight: 600;">Explicit Cubic RM on Genus-3 Smooth Plane Quartics, Degree-10 &#x210B;<sub>7</sub> Equations &amp; &#x1D4AA;<sub>7</sub><sup>+</sup>-Isogeny Walks (Track S, ANTS style)</div>
               <div class="mono" style="font-size: 12px; color: var(--text-3);">Genus3_H7_ANTS_Standalone.pdf · 18 pages · zero hype · LCI rank-4 &amp; I<sub>10</sub> &cong; S<sup>2</sup>(C<sup>8</sup>)&otimes;V<sub>2</sub></div>
             </div>
             <a class="btn-sm" href="../paper/Genus3_H7_ANTS_Standalone.pdf">Open PDF</a>
@@ -2329,12 +2349,18 @@
     // 6. INTERACTIVE 2026 PQC PARETO FRONTIER CHART (Wire Size vs Verify Speed)
     // =========================================================================
     const PARETO_SCHEMES = [
-      { id: "hs2dv2", name: "HumbertSign-2D v2", family: "H_5 Isogeny (Ours)", bytes: 207, verMs: 4.36, signStr: "221–624 ms (Rust)", color: "#10b981", r: 8, dx: 12, dy: -16, anchor: "start",
-        superpower: "Compact real E2E PQC prototype (207 B at 136b CS-bench; 372 B at SQI-parity P251_C5; 0 unsafe Rust; 223 Lean 4 thms)",
-        tradeoff: "136b prime vulnerable if direct p^{1/3} Wesolowski 2026/1486 applies to H_5; needs external audit & CT signing." },
-      { id: "sqisign", name: "SQIsign R2", family: "g=1 Isogeny (NIST R2)", bytes: 213, verMs: 2.5, signStr: "~20–30 ms (C/asm)", color: "#3b82f6", r: 7.5, dx: 12, dy: 16, anchor: "start",
-        superpower: "Today's NIST R2 isogeny leader (213 B, 1.5–3.6 ms C/asm, 6+ years public cryptanalysis)",
-        tradeoff: "Slow signing vs lattices; genus-1 lacks commutative RM for non-hardened PQ-HD wallets." },
+      { id: "hs2dv3_208", name: "HumbertSign-2D v3 (P208)", family: "H_5 Post-Wesolowski (Ours)", bytes: 306, verMs: 10.73, signStr: "102–138 ms (4T Rust)", color: "#10b981", r: 8.5, dx: 12, dy: -16, anchor: "start",
+        superpower: "Post-Wesolowski E2E safe Rust + live WASM (306 B < SQIsign-384 ~320 B; 319 B w/ v4 ZK; 1.49 ms watch-only HD; 269 Lean thms)",
+        tradeoff: "Needs external cryptanalysis and full-pipeline Z1+Z2 integration before standalone production." },
+      { id: "hs2dv3_251", name: "HumbertSign-2D v3 (P251)", family: "H_5 Full NIST-L1 (Ours)", bytes: 371, verMs: 13.78, signStr: "134–184 ms (4T Rust)", color: "#34d399", r: 7.5, dx: 12, dy: 14, anchor: "start",
+        superpower: "Exact SQIsign-I 251b prime (371 B / 384 B w/ v4 ZK); passes all 4 concrete NIST L1 quantum models in Track Z4 (2^136 Free-QRAM ops)",
+        tradeoff: "10.1× smaller than ML-DSA-44; slower signing than lattices (134 ms 4T online)." },
+      { id: "hs2dv2", name: "HumbertSign-2D v2 (P136 Ret.)", family: "H_5 Historical Bench", bytes: 207, verMs: 4.36, signStr: "221–624 ms (Rust)", color: "#64748b", r: 5.5, dx: 12, dy: -16, anchor: "start",
+        superpower: "Historical 136b pure safe Rust benchmark (207 B, 4.36 ms Verify)",
+        tradeoff: "RETIRED after Track R+Y proved p^{2/3+o(1)} = 2^{90.7} classical attack; superseded by v3/v4 above." },
+      { id: "sqisign", name: "SQIsign R2 (pre-Wes.)", family: "g=1 Isogeny (NIST R2)", bytes: 213, verMs: 2.5, signStr: "~20–30 ms (C/asm)", color: "#3b82f6", r: 7.5, dx: 12, dy: 16, anchor: "start",
+        superpower: "NIST R2 isogeny baseline (213 B at 251b; post-Wesolowski SQIsign-384 scales to ~320 B, ~8–15 ms Verify)",
+        tradeoff: "At 251b drops to p^{1/3} ~ 2^{84} under Wesolowski 2026/1486; NIST spec omits watch-only HD." },
       { id: "prism", name: "PRISM", family: "g=1 Prime Isogeny", bytes: 255, verMs: 4.0, signStr: "~15–40 ms (C)", color: "#60a5fa", r: 6, dx: 12, dy: 4, anchor: "start",
         superpower: "Simpler prime-degree isogeny identification protocol (255 B total)",
         tradeoff: "Slightly larger than SQIsign R2 / HumbertSign-2D v2; newer cryptanalysis." },
@@ -2355,7 +2381,7 @@
         tradeoff: "Massive 66.6 KB compact public key (412 KB expanded) breaks bandwidth budgets." }
     ];
 
-    let activeParetoId = "hs2dv2";
+    let activeParetoId = "hs2dv3_208";
     const paretoSvg = document.getElementById("pareto-svg");
     const paretoDetail = document.getElementById("pareto-detail");
 

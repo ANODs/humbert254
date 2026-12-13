@@ -224,4 +224,28 @@ Before any standalone deployment of `HumbertSign-2D v2` (even at `P251_C5` or `P
 
 ---
 
-*Reproducibility:* Run `python3 pqc_v4/security_params_check.py` to independently re-verify every prime certification, wire-size byte breakdown, QR percentage, ML-DSA ratio, and threat-model exponent reported in this document.
+*Reproducibility:* Run `python3 pqc_v4/security_params_check.py` to independently re-verify every prime certification, wire-size byte breakdown, QR percentage, ML-DSA ratio, and threat-model exponent reported in Sections 1–8.
+
+---
+
+## 9. Post-Wesolowski Resolution, Effective $P_g \ge p^{-o(1)}$ Proof & PQC v5–v6 Hardening (Tracks R, T, U, X, Y, Z1–Z5)
+
+Following the initial cryptanalytic audit in Sections 1–8, Tracks R, T, U, X, Y (`pqc_v5/`) and Z1–Z5 (`pqc_v6/`) closed the main open security and parameter questions (documented in full in [`paper/Post_Wesolowski_HigherDim_RM_Paper.pdf`](./paper/Post_Wesolowski_HigherDim_RM_Paper.pdf)):
+
+1. **Higher-Dimensional Wesolowski Scaling & Effective Lower Bound (`pqc_v5/track_r_*`, `track_y_*`):**
+   - Proved unconditionally and effectively that on split $\mathcal{H}_5$ ($g=2$) and $\mathcal{H}_7$ ($g=3$), the smooth Frobenius-isogeny hit probability satisfies $P_g \ge \exp(-O_g(\sqrt{\log p \log\log p})) = p^{-o(1)}$ (basis-free $F$-rank-2 concentration + Louboutin effective $K \ll_F (\log p)^g(\log\log p)^{2g}$ + Stark multiplicity-$g$ zero-free bound eliminating Siegel-zero ineffectivity for $g \ge 2$).
+   - Within the oriented cyclic $\mathcal{O}_F$-isogeny evaluation model, generalized Wesolowski solves $\mathsf{OneEnd}_{\mathcal{O}_F}$ in $p^{g/3+o(1)} = |V_g|^{1/3+o(1)}$ classical time/memory ($p^{2g/9+o(1)}$ quantumly under QRAM), while first-moment balancing unconditionally rules out faster exponents for this strategy.
+   - For $\mathsf{OneEnd}_{\mathcal{O}_F} \to \mathsf{EndRing}_{\mathcal{O}_F}$, adjoining the explicit $p$-quotient generator $\beta = \frac{1}{p}\alpha_1\alpha_2 = -\widehat{\varphi_1}\circ\varphi_2 \in \mathcal{O}_A$ removes the forced $p^g$ index factor (certified in `FrobeniusDistributionBounds.lean`), and uniqueness of the division-algebra maximal order saturates all ramified $\mathfrak{p}_i \mid p$ deterministically in $\operatorname{poly}(\log p)$; only large unramified primes $\mathfrak{q}\nmid p$ ($N\mathfrak{q} > B$) remain as a clean open lemma (higher-dimensional Page–Wesolowski `2023/1399`).
+   - Consequently, `P136_C115` (`207 B`) drops to $2^{90.7+o(1)}$ classically and is **retired as a historical benchmark**.
+2. **Post-Wesolowski Parameter Profiles & Concrete NIST Quantum Cost (`pqc_v5/track_t_*`, `pqc_v6/track_z4_*`):**
+   - **`P208_C3` (`306 B` v3 / `319 B` v4 ZK):** Cl-Wes `2^{138.4+o(1)}` (`2^{161.5}` w/ Dickman), Zero-QRAM Grover `2^{102.1}`, Free-QRAM Q-Tani–Wes `2^{92.3}` (`2^{120.7}` ops / `2^{145.6}` gates w/ Dickman; `2^{153.2}` Circuit-QRAM) — exceeding `SQIsign-384` (`~320 B`) by `+5.5` to `+16.0` bits across all 3 quantum models.
+   - **`P251_C5` (`371 B` v3 / `384 B` v4 ZK):** Cl-Wes `2^{166.9+o(1)}` (`2^{190.4}` w/ Dickman), Zero-QRAM Grover `2^{123.5}`, Free-QRAM Q-Tani–Wes `2^{111.3}` (**`2^{136.0}`** ops / **`2^{160.1}`** gates w/ Dickman; `2^{179.9}` Circuit-QRAM) — passing all 4 NIST Level-1 criteria simultaneously.
+   - **`Humbert7Sign-P194_C19` (6D-Kani `530 B` compressed in Track Z3):** Cl-Wes `2^{194.0+o(1)}`, Zero-QRAM Grover-DG `2^{145.5}`, Free-QRAM Q-Tani–Wes `2^{129.3}` (`2^{155.5}` w/ Dickman) — passing all 4 NIST L1 criteria even without Dickman smoothness.
+3. **Formal Statistical Zero-Knowledge (`HumbertSign-2D v4`, `pqc_v6/track_z1_zk_formal_v4/`):**
+   - Plain 8D LLL shortest-vector search exhibits an `-11σ` inter-key leak on `Tr(q_resp)` (`t = -10.88` / `-11.32` across 4,000 real ideals). Replacing it with **8D Klein–GPV discrete Gaussian sampling + fixed-band rejection (`ZK-NIST-64`)** eliminates the leak (`t = -0.52 / -0.22`, `KS p = 0.888`) and gives provable $Q_s = 2^{64}$ Rényi HVZK at a cost of only **`+13 B`** (`319 B` / `384 B`), with 9 Tier-A Lean theorems (`HumbertSignZKv4.lean`).
+4. **Constant-Time Signer Hardening (`pqc_v6/track_z2_constant_time_signer/`):**
+   - Pure safe Rust crate `rust_ct_signer_audit` (`#![forbid(unsafe_code)]`, `0` crates) eliminates timing leaks across 9 signer primitives (`dudect` Welch `|t_crop95|` reduced from `242..2868` down to `<= 3.83 < 4.5` on `9/9` primitives, `0` ARM64 `udiv`/`sdiv` instructions), including Gaussian `divstep` Cornacchia (`30.1 µs`, `1.88×` faster than VT), CT Montgomery ladder on $E_0$ (`69.6 µs`), and oblivious fixed-sweep 8D LLL (`12.56 / 14.63 ms`). Full-pipeline integration (8×8 HNF, Tonelli–Shanks, buffer zeroization, and `ctgrind` / LLVM-MIR audit) remains required before production use.
+5. **Exhaustive RM Field Optimality (`pqc_v6/track_z5_new_rm_varieties/`):**
+   - Screening all 60 quadratic ($\Delta \le 200$) and 27 cubic ($\Delta \le 1000$) fields confirms $\mathcal{H}_5$ and $\mathcal{H}_7$ are strict global optima for RM-isogeny signatures (no split-2 quadratic field satisfies $h(\mathcal{O}_F[i]) = 1$; $\mathcal{H}_9$ requires degree $d = 17$ in $\mathbb{P}^7$, `35×` heavier than $\mathcal{H}_7$'s $d = 10$).
+
+*Additional reproducibility commands:* `python3 pqc_v6/track_z4_quantum_concrete_cost/quantum_cost_model.py`, `python3 pqc_v6/track_z1_zk_formal_v4/exp_zk_gpv_rejection.py`, and `cargo test --release --manifest-path pqc_v6/track_z2_constant_time_signer/rust_ct_signer_audit/Cargo.toml -- --test-threads=1`.

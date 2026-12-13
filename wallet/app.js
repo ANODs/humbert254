@@ -4,7 +4,39 @@ import { QR } from "./qr.js";
   "use strict";
 
   // =========================================================================
-  // 1. THEME TOGGLE (Modern Web Guidance: dark-mode-toggle)
+  // 0. POST-WESOLOWSKI (ePrint 2026/1486) PROFILE SPECIFICATIONS
+  // =========================================================================
+  const PROFILES = {
+    0: {
+      id: 0,
+      code: "P208_C3",
+      primeHtml: "3&middot;2<sup>206</sup> &minus; 1",
+      pkBytes: 104,
+      sigBytes: 202,
+      totBytes: 306,
+      clWesHtml: "Cl-Wes 2<sup>138.4</sup>",
+      groverHtml: "Grover-CS 2<sup>102.1</sup>",
+      wireBadge: "104 B pk + 202 B sig = 306 B < SQIsign-384 (~320 B)",
+      wireCompareLabel: "Wire (vs SQIsign-384)",
+      wireCompareVal: "306 B < 320 B",
+    },
+    1: {
+      id: 1,
+      code: "P251_C5",
+      primeHtml: "5&middot;2<sup>248</sup> &minus; 1",
+      pkBytes: 128,
+      sigBytes: 243,
+      totBytes: 371,
+      clWesHtml: "Cl-Wes 2<sup>166.9</sup>",
+      groverHtml: "Exact SQIsign-I prime parity",
+      wireBadge: "128 B pk + 243 B sig = 371 B (SQIsign-I prime parity)",
+      wireCompareLabel: "Wire (P251_C5)",
+      wireCompareVal: "371 B (SQIsign-I)",
+    },
+  };
+
+  // =========================================================================
+  // 1. THEME TOGGLE
   // =========================================================================
   const metaColorScheme = document.querySelector('meta[name="color-scheme"]');
   const themeBtn = document.getElementById("theme-toggle");
@@ -73,7 +105,6 @@ import { QR } from "./qr.js";
 
   async function addressFromPk(pkBytes) {
     const digest = await sha256(pkBytes);
-    // Encode 20 bytes (160 bits) -> 32 base32 chars
     let acc = 0;
     let bits = 0;
     let out = "h5q1";
@@ -97,7 +128,7 @@ import { QR } from "./qr.js";
   }
 
   function encodeTxMessage(tx) {
-    const canonical = `H5TX|v2|from=${tx.from}|to=${tx.to}|amt=${tx.amountStr}|seq=${tx.seq}|memo=${tx.memo}`;
+    const canonical = `H5TX|v3|prof=${tx.profileCode}|from=${tx.from}|to=${tx.to}|amt=${tx.amountStr}|seq=${tx.seq}|memo=${tx.memo}`;
     return textEncoder.encode(canonical);
   }
 
@@ -144,7 +175,8 @@ import { QR } from "./qr.js";
       if (statusLabel) {
         busyOps = Math.max(0, busyOps - 1);
         if (busyOps === 0) {
-          setEngineStatus("ready", "Rust-WASM Worker Ready");
+          const prof = PROFILES[state.activeProfileId];
+          setEngineStatus("ready", `Rust-WASM Ready (${prof.code})`);
         }
       }
     });
@@ -155,27 +187,55 @@ import { QR } from "./qr.js";
   // =========================================================================
   const state = {
     wasmReady: false,
-    faucetSlot: null,
-    faucetAddr: "",
-    faucetPk: null,
-    activeWallet: null, // { slot, pk, addr, chainCode, balance, hdChildren: [] }
+    activeProfileId: 0,
+    supportedProfiles: [0],
+    walletsByProfile: { 0: null, 1: null },
+    faucetsByProfile: { 0: null, 1: null },
+    precompReadyByProfile: { 0: false, 1: false },
+    precompInFlightByProfile: { 0: false, 1: false },
     blocks: [],
     selectedBlockHeight: null,
-    inspectedWire: null, // Uint8Array(207): pk68 || sig139
+    inspectedWire: null,
     pristineWire: null,
     txSeq: 1,
     precompTimer: null,
-    precompReady: false,
-    precompInFlight: false,
   };
 
+  function currentProfile() {
+    return PROFILES[state.activeProfileId];
+  }
+
+  function activeWallet() {
+    return state.walletsByProfile[state.activeProfileId];
+  }
+
+  function activeFaucet() {
+    return state.faucetsByProfile[state.activeProfileId];
+  }
+
   // DOM References
+  const heroEyebrow = document.getElementById("hero-eyebrow");
+  const heroSub = document.getElementById("hero-sub");
+  const profBtn0 = document.getElementById("prof-btn-0");
+  const profBtn1 = document.getElementById("prof-btn-1");
+  const badgeWire = document.getElementById("badge-wire");
+  const badgeClWes = document.getElementById("badge-clwes");
+  const badgeGrover = document.getElementById("badge-grover");
+
   const telWasmSize = document.getElementById("tel-wasm-size");
   const telInitMs = document.getElementById("tel-init-ms");
+  const telKgLabel = document.getElementById("tel-kg-label");
   const telKgMs = document.getElementById("tel-kg-ms");
+  const telSignLabel = document.getElementById("tel-sign-label");
   const telSignMs = document.getElementById("tel-sign-ms");
   const telVerifyMs = document.getElementById("tel-verify-ms");
+  const telWireLabel = document.getElementById("tel-wire-label");
+  const telWireVal = document.getElementById("tel-wire-val");
 
+  const walletPanelTag = document.getElementById("wallet-panel-tag");
+  const sendPanelTag = document.getElementById("send-panel-tag");
+  const walletAddrLabel = document.getElementById("wallet-addr-label");
+  const walletPkLabel = document.getElementById("wallet-pk-label");
   const walletQrCanvas = document.getElementById("wallet-qr-canvas");
   const walletQrMeta = document.getElementById("wallet-qr-meta");
   const walletBalanceEl = document.getElementById("wallet-balance");
@@ -217,18 +277,47 @@ import { QR } from "./qr.js";
   const flipBitBtn = document.getElementById("flip-bit-btn");
   const restoreTxBtn = document.getElementById("restore-tx-btn");
   const copyTxBtn = document.getElementById("copy-tx-btn");
+  const wireLegendEl = document.getElementById("wire-legend");
   const wireHexGrid = document.getElementById("wire-hex-grid");
   const scaleBarsEl = document.getElementById("scale-bars");
 
   // =========================================================================
   // 5. RENDERING FUNCTIONS
   // =========================================================================
+  function renderProfileChrome() {
+    const p = currentProfile();
+    profBtn0.classList.toggle("active", p.id === 0);
+    profBtn0.setAttribute("aria-pressed", String(p.id === 0));
+    profBtn1.classList.toggle("active", p.id === 1);
+    profBtn1.setAttribute("aria-pressed", String(p.id === 1));
+
+    heroEyebrow.innerHTML = `Post-Wesolowski (ePrint 2026/1486) · ${p.code} = ${p.primeHtml} · SUF-CMA hardened · 0 unsafe in crypto · 0 external crates`;
+    heroSub.innerHTML = `Every keypair, ${p.sigBytes}-byte signature, watch-only <code>Humbert-HD</code> derivation, and 1-bit tamper check executes directly inside our compiled pure-safe-Rust <code>wasm32</code> binary in a background Web Worker.`;
+
+    badgeWire.textContent = p.wireBadge;
+    badgeClWes.innerHTML = p.clWesHtml;
+    badgeGrover.innerHTML = p.groverHtml;
+
+    telKgLabel.textContent = `keygen (${p.pkBytes} B pk)`;
+    telSignLabel.textContent = `sign_tx (${p.sigBytes} B sig)`;
+    telWireLabel.textContent = p.wireCompareLabel;
+    telWireVal.textContent = p.wireCompareVal;
+
+    walletPanelTag.textContent = `${p.code} · pk = ${p.pkBytes} B · sig = ${p.sigBytes} B`;
+    sendPanelTag.textContent = `SUF-CMA · ${p.totBytes} B witness`;
+    walletAddrLabel.textContent = `Active PQ Address (SHA-256(pk${p.pkBytes}))`;
+    walletPkLabel.textContent = `Public Key (${p.pkBytes} B raw hex)`;
+  }
+
   function renderScaleBars() {
     const schemes = [
-      { name: "HumbertSign-2D v2", sub: "68 + 139 = 207 B/tx", kb1000: 207, label: "207 KB (1.0×)", cls: "ok" },
-      { name: "SQIsign R2 (NIST L1)", sub: "65 + 148 = 213 B/tx", kb1000: 213, label: "213 KB (1.03×)", cls: "accent" },
-      { name: "ML-DSA-44 (FIPS 204)", sub: "1,312 + 2,420 = 3,732 B/tx", kb1000: 3732, label: "3.73 MB (18×)", cls: "warn" },
-      { name: "SLH-DSA-128s (FIPS 205)", sub: "32 + 7,856 = 7,888 B/tx", kb1000: 7888, label: "7.89 MB (38×)", cls: "err" },
+      { name: "HumbertSign-2D v3 (P208_C3)", sub: "104 + 202 = 306 B/tx", kb1000: 306, label: "306 KB (1.0×)", cls: "ok" },
+      { name: "SQIsign-384 (post-2026/1486)", sub: "~96 + ~224 = ~320 B/tx", kb1000: 320, label: "320 KB (1.05×)", cls: "accent" },
+      { name: "HumbertSign-2D v3 (P251_C5)", sub: "128 + 243 = 371 B/tx", kb1000: 371, label: "371 KB (1.21×)", cls: "ok" },
+      { name: "MAYO-1", sub: "1,168 + 321 = 1,489 B/tx", kb1000: 1489, label: "1.49 MB (4.9×)", cls: "muted" },
+      { name: "FN-DSA-512", sub: "897 + 666 = 1,563 B/tx", kb1000: 1563, label: "1.56 MB (5.1×)", cls: "muted" },
+      { name: "ML-DSA-44 (FIPS 204)", sub: "1,312 + 2,420 = 3,732 B/tx", kb1000: 3732, label: "3.73 MB (12.2×)", cls: "warn" },
+      { name: "SLH-DSA-128s (FIPS 205)", sub: "32 + 7,856 = 7,888 B/tx", kb1000: 7888, label: "7.89 MB (25.8×)", cls: "err" },
     ];
     const maxKb = 7888;
     const rows = schemes.map((s) => {
@@ -248,7 +337,7 @@ import { QR } from "./qr.js";
       rail.className = "bar-rail";
       const fill = document.createElement("div");
       fill.className = `bar-fill ${s.cls}`;
-      const w = Math.max(1.8, (s.kb1000 / maxKb) * 100);
+      const w = Math.max(2.0, (s.kb1000 / maxKb) * 100);
       fill.style.inlineSize = `${w.toFixed(2)}%`;
       rail.appendChild(fill);
 
@@ -263,13 +352,13 @@ import { QR } from "./qr.js";
   }
 
   function renderWallet() {
-    const w = state.activeWallet;
+    const w = activeWallet();
     if (!w) return;
     walletBalanceEl.textContent = `${w.balance.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} tH5`;
     walletAddrEl.textContent = w.addr;
     walletPkEl.textContent = toHex(w.pk);
 
-    const qrPayload = `h5:${w.addr}|pk:${toHex(w.pk)}`;
+    const qrPayload = `h5v3:${PROFILES[w.profileId].code}:${w.addr}|pk:${toHex(w.pk)}`;
     const qrBytes = textEncoder.encode(qrPayload);
     const qr = QR.encodeBytes(qrBytes);
     QR.renderToCanvas(walletQrCanvas, qr, 138);
@@ -280,7 +369,7 @@ import { QR } from "./qr.js";
   }
 
   function renderHdChildren() {
-    const w = state.activeWallet;
+    const w = activeWallet();
     if (!w) return;
     const rows = w.hdChildren.map((ch) => {
       const row = document.createElement("div");
@@ -312,15 +401,16 @@ import { QR } from "./qr.js";
 
   function renderRecipientChips() {
     const chips = [];
-    const w = state.activeWallet;
+    const w = activeWallet();
+    const f = activeFaucet();
     if (w && w.hdChildren.length > 0) {
       chips.push({ label: "HD m/0", addr: w.hdChildren[0].addr });
       if (w.hdChildren.length > 1) {
         chips.push({ label: "HD m/1", addr: w.hdChildren[1].addr });
       }
     }
-    if (state.faucetAddr) {
-      chips.push({ label: "Faucet Vault", addr: state.faucetAddr });
+    if (f && f.addr) {
+      chips.push({ label: "Faucet Vault", addr: f.addr });
     }
 
     const els = chips.map((c) => {
@@ -354,7 +444,7 @@ import { QR } from "./qr.js";
       meta.className = "block-meta";
       const title = document.createElement("div");
       title.className = "block-title";
-      title.textContent = `${blk.height === 0 ? "Genesis" : "TX"}: ${blk.tx.amountStr} tH5 → ${shortAddr(blk.tx.to)}`;
+      title.textContent = `${blk.height === 0 ? "Genesis" : "TX"} (${blk.tx.profileCode}): ${blk.tx.amountStr} tH5 → ${shortAddr(blk.tx.to)}`;
       const sub = document.createElement("div");
       sub.className = "block-sub";
       sub.textContent = `hash ${blk.blockHashHex.slice(0, 16)}... · sign ${blk.signMs.toFixed(1)} ms`;
@@ -371,15 +461,32 @@ import { QR } from "./qr.js";
     blockFeedEl.replaceChildren(...items);
   }
 
-  function sectionClassForByte(i) {
-    if (i < 68) return "sec-pk";
-    if (i === 68) return "sec-hdr";
-    if (i < 137) return "sec-aux";
-    if (i < 191) return "sec-mat";
+  function sectionClassForByte(i, pkLen, totalLen) {
+    const dualStart = totalLen - 16;
+    const auxEnd = pkLen + 1 + pkLen;
+    if (i < pkLen) return "sec-pk";
+    if (i === pkLen) return "sec-hdr";
+    if (i < auxEnd) return "sec-aux";
+    if (i < dualStart) return "sec-mat";
     return "sec-dual";
   }
 
-  function renderWireGrid() {
+  function renderWireLegend(pkLen, totalLen) {
+    const dualStart = totalLen - 16;
+    const auxStart = pkLen + 1;
+    const auxEnd = pkLen + 1 + pkLen - 1;
+    const mStart = auxEnd + 1;
+    const mEnd = dualStart - 1;
+    const mLen = mEnd - mStart + 1;
+    wireLegendEl.innerHTML =
+      `<span><span class="legend-swatch" style="background:var(--text-3);"></span>0..${pkLen - 1}: pk (${pkLen} B)</span>` +
+      `<span><span class="legend-swatch" style="background:var(--warn);"></span>${pkLen}: hdr (1 B)</span>` +
+      `<span><span class="legend-swatch" style="background:var(--accent);"></span>${auxStart}..${auxEnd}: X&apos;_aux (${pkLen} B)</span>` +
+      `<span><span class="legend-swatch" style="background:var(--ok);"></span>${mStart}..${mEnd}: M_3ent (${mLen} B)</span>` +
+      `<span><span class="legend-swatch" style="background:#a855f7;"></span>${dualStart}..${totalLen - 1}: dual_ch (16 B)</span>`;
+  }
+
+  function renderWireGrid(pkLen) {
     const wire = state.inspectedWire;
     const orig = state.pristineWire;
     if (!wire || !orig) {
@@ -387,12 +494,14 @@ import { QR } from "./qr.js";
       return;
     }
 
+    renderWireLegend(pkLen, wire.length);
+
     const cells = [];
     for (let i = 0; i < wire.length; i++) {
       const btn = document.createElement("button");
       btn.type = "button";
       const changed = wire[i] !== orig[i];
-      btn.className = `hex-byte ${sectionClassForByte(i)}${changed ? " flipped" : ""}`;
+      btn.className = `hex-byte ${sectionClassForByte(i, pkLen, wire.length)}${changed ? " flipped" : ""}`;
       btn.textContent = wire[i].toString(16).padStart(2, "0");
       btn.title = `Byte ${i} (0x${i.toString(16).padStart(2, "0")}) — click to flip bit 0`;
       btn.addEventListener("click", () => {
@@ -414,9 +523,11 @@ import { QR } from "./qr.js";
   }
 
   function renderInspectorStatic(blk) {
-    inspectorTxidTag.textContent = `TX #${blk.height} · ${blk.txidHex.slice(0, 12)}...`;
+    const pkLen = blk.tx.pk.length;
+    const sigLen = blk.tx.sig.length;
+    inspectorTxidTag.textContent = `TX #${blk.height} · ${blk.tx.profileCode} · ${blk.txidHex.slice(0, 10)}...`;
     insAmount.textContent = `${blk.tx.amountStr} tH5`;
-    insWeight.textContent = `${blk.tx.pk.length} + ${blk.tx.sig.length} = ${blk.tx.pk.length + blk.tx.sig.length} B`;
+    insWeight.textContent = `${pkLen} + ${sigLen} = ${pkLen + sigLen} B`;
     insFrom.textContent = shortAddr(blk.tx.from);
     insFrom.title = blk.tx.from;
     insTo.textContent = shortAddr(blk.tx.to);
@@ -425,9 +536,10 @@ import { QR } from "./qr.js";
     insBlockhash.title = blk.blockHashHex;
     insMemo.textContent = blk.tx.memo || "(empty)";
 
-    // Render live scannable QR code of the complete signed TX payload
+    // Live scannable QR code of complete signed TX payload
     const txPayload = JSON.stringify({
-      v: 2,
+      v: 3,
+      p: blk.tx.profileCode,
       from: blk.tx.from,
       to: blk.tx.to,
       amt: blk.tx.amountStr,
@@ -446,22 +558,30 @@ import { QR } from "./qr.js";
   // 6. CORE WORKFLOWS (RUST-WASM)
   // =========================================================================
   async function scheduleBackgroundPrecomp() {
-    if (!state.wasmReady || state.precompInFlight || state.precompReady) return;
+    const pid = state.activeProfileId;
+    if (!state.wasmReady || state.precompInFlightByProfile[pid] || state.precompReadyByProfile[pid]) {
+      return;
+    }
     if (state.precompTimer) clearTimeout(state.precompTimer);
     state.precompTimer = setTimeout(async () => {
-      if (state.precompInFlight || state.precompReady || busyOps > 0) return;
-      state.precompInFlight = true;
-      precompStatusEl.textContent = "Commit pool: precomputing 1 fresh commitment in Worker...";
+      if (state.activeProfileId !== pid) return;
+      if (state.precompInFlightByProfile[pid] || state.precompReadyByProfile[pid] || busyOps > 0) return;
+      state.precompInFlightByProfile[pid] = true;
+      precompStatusEl.textContent = `Commit pool (${PROFILES[pid].code}): precomputing 1 fresh commitment in Worker...`;
       try {
-        const res = await rpc("precompute_commit", { nonce: randomBytes(32) });
+        const res = await rpc("precompute_commit", { profileId: pid, nonce: randomBytes(32) });
         if (res.ok) {
-          state.precompReady = true;
-          precompStatusEl.textContent = `Commit pool: 1 fresh com ready (${res.precompMs.toFixed(0)} ms in background)`;
+          state.precompReadyByProfile[pid] = true;
+          if (state.activeProfileId === pid) {
+            precompStatusEl.textContent = `Commit pool (${PROFILES[pid].code}): 1 fresh com ready (${res.precompMs.toFixed(0)} ms in background)`;
+          }
         }
       } catch {
-        precompStatusEl.textContent = "Commit pool: on-demand mode";
+        if (state.activeProfileId === pid) {
+          precompStatusEl.textContent = "Commit pool: on-demand mode";
+        }
       } finally {
-        state.precompInFlight = false;
+        state.precompInFlightByProfile[pid] = false;
       }
     }, 120);
   }
@@ -483,10 +603,12 @@ import { QR } from "./qr.js";
   async function runInspectorVerify() {
     const blk = state.blocks.find((b) => b.height === state.selectedBlockHeight);
     if (!blk || !state.inspectedWire) return;
-    renderWireGrid();
+    const pkLen = blk.tx.pk.length;
+    const totLen = state.inspectedWire.length;
+    renderWireGrid(pkLen);
 
-    const pk = state.inspectedWire.slice(0, 68);
-    const sig = state.inspectedWire.slice(68);
+    const pk = state.inspectedWire.slice(0, pkLen);
+    const sig = state.inspectedWire.slice(pkLen);
     let pkMatches = blk.tx.pk && blk.tx.pk.length === pk.length;
     if (pkMatches) {
       for (let i = 0; i < pk.length; i++) {
@@ -500,8 +622,8 @@ import { QR } from "./qr.js";
 
     const res = await rpc(
       "verify_tx",
-      { pk, msg: blk.tx.msgBytes, sig, cachedSlot },
-      "Verifying 207 B sig in Rust-WASM..."
+      { profileId: blk.tx.profileId, pk, msg: blk.tx.msgBytes, sig, cachedSlot },
+      `Verifying ${totLen} B ${blk.tx.profileCode} sig in Rust-WASM...`
     );
 
     telVerifyMs.textContent = `${res.ms.toFixed(1)} ms (${res.meta.warm_cache ? "warm" : "cold"})`;
@@ -510,25 +632,25 @@ import { QR } from "./qr.js";
       verdictBanner.className = "verdict-banner valid";
       verdictBadge.className = "badge badge-ok";
       verdictBadge.textContent = "PASS · CRYPTOGRAPHICALLY VALID";
-      verdictDetail.textContent = `Rust-WASM verified 207 B HumbertSign-2D v2 (e_ver=${res.meta.e_ver}, piv=${res.meta.piv}, n_vanish=${res.meta.n_vanish}/36).`;
+      verdictDetail.textContent = `Rust-WASM verified ${totLen} B HumbertSign-2D v3 ${blk.tx.profileCode} (e_ver=${res.meta.e_ver}, piv=${res.meta.piv}, n_vanish=${res.meta.n_vanish}/36).`;
       verdictTiming.textContent = `${res.ms.toFixed(2)} ms (${res.meta.warm_cache ? "warm pk" : "cold pk"})`;
     } else {
       verdictBanner.className = "verdict-banner invalid";
       verdictBadge.className = "badge badge-err";
       verdictBadge.textContent = "REJECT · FORGERY / TAMPER DETECTED";
-      verdictDetail.textContent = `Rust-WASM rejected signature: ${res.meta.error || "verification failed"}.`;
+      verdictDetail.textContent = `Rust-WASM rejected ${blk.tx.profileCode} signature: ${res.meta.error || "verification failed"}.`;
       verdictTiming.textContent = `${res.ms.toFixed(2)} ms`;
     }
   }
 
   async function deriveNextHdChild() {
-    const w = state.activeWallet;
+    const w = activeWallet();
     if (!w) return;
     const idx = w.hdChildren.length;
     const res = await rpc(
       "derive_hd_pub",
-      { pk: w.pk, chainCode: w.chainCode, index: idx },
-      `Deriving HD m/${idx} in Rust-WASM...`
+      { profileId: w.profileId, pk: w.pk, chainCode: w.chainCode, index: idx },
+      `Deriving HD m/${idx} (${PROFILES[w.profileId].code}) in Rust-WASM...`
     );
     const addr = await addressFromPk(res.childPk);
     w.hdChildren.push({ index: idx, pk: res.childPk, addr, ms: res.ms });
@@ -537,15 +659,22 @@ import { QR } from "./qr.js";
   }
 
   async function createNewActiveWallet(isInitialBoot = false) {
+    const pid = state.activeProfileId;
+    const prof = PROFILES[pid];
     createWalletBtn.disabled = true;
     try {
       const seed = randomBytes(32);
-      const kgRes = await rpc("keygen", { seed }, "Generating 68 B PQ keypair in Rust-WASM...");
+      const kgRes = await rpc(
+        "keygen",
+        { profileId: pid, seed },
+        `Generating ${prof.pkBytes} B ${prof.code} keypair in Rust-WASM...`
+      );
       telKgMs.textContent = `${kgRes.ms.toFixed(1)} ms`;
       const addr = await addressFromPk(kgRes.pk);
       const cc = await sha256(new Uint8Array([...kgRes.pk, 0x48, 0x44]));
 
-      state.activeWallet = {
+      state.walletsByProfile[pid] = {
+        profileId: pid,
         slot: kgRes.slot,
         pk: kgRes.pk,
         addr,
@@ -554,15 +683,15 @@ import { QR } from "./qr.js";
         hdChildren: [],
       };
 
-      // Derive initial watch-only HD child m/0 and m/1 directly in Rust-WASM
+      // Derive initial watch-only HD children m/0 and m/1 directly in Rust-WASM
       await deriveNextHdChild();
       await deriveNextHdChild();
       renderWallet();
 
-      if (isInitialBoot) {
-        await mintGenesisBlock();
+      if (isInitialBoot && state.blocks.length === 0) {
+        await mintGenesisBlock(pid);
       } else {
-        txToInput.value = state.activeWallet.hdChildren[0].addr;
+        txToInput.value = state.walletsByProfile[pid].hdChildren[0].addr;
         clearFieldError(txToInput, txToErr);
       }
 
@@ -572,34 +701,42 @@ import { QR } from "./qr.js";
     }
   }
 
-  async function mintGenesisBlock() {
-    // Genesis Faucet keypair (real Rust-WASM keygen + real 139 B signature!)
-    const fSeed = await sha256(textEncoder.encode("HumbertWallet-Genesis-Faucet-2026"));
-    const fKg = await rpc("keygen", { seed: fSeed }, "Minting Genesis Block #0 in Rust-WASM...");
-    state.faucetSlot = fKg.slot;
-    state.faucetPk = fKg.pk;
-    state.faucetAddr = await addressFromPk(fKg.pk);
+  async function ensureFaucetForProfile(pid) {
+    if (state.faucetsByProfile[pid]) return state.faucetsByProfile[pid];
+    const prof = PROFILES[pid];
+    const fSeed = await sha256(textEncoder.encode(`HumbertWallet-v3-Genesis-Faucet-${prof.code}-2026`));
+    const fKg = await rpc("keygen", { profileId: pid, seed: fSeed }, `Initializing ${prof.code} Faucet in Rust-WASM...`);
+    const fAddr = await addressFromPk(fKg.pk);
+    const faucet = { slot: fKg.slot, pk: fKg.pk, addr: fAddr };
+    state.faucetsByProfile[pid] = faucet;
     renderRecipientChips();
+    return faucet;
+  }
 
-    const w = state.activeWallet;
+  async function mintGenesisBlock(pid) {
+    const prof = PROFILES[pid];
+    const faucet = await ensureFaucetForProfile(pid);
+    const w = state.walletsByProfile[pid];
     txToInput.value = w.hdChildren[0].addr;
 
     const tx = {
-      from: state.faucetAddr,
+      profileId: pid,
+      profileCode: prof.code,
+      from: faucet.addr,
       to: w.addr,
       amountStr: "1000.00",
       seq: 0,
-      memo: "Genesis Faucet Allocation",
-      pk: state.faucetPk,
-      signerSlot: state.faucetSlot,
+      memo: `Genesis Faucet Allocation (${prof.code})`,
+      pk: faucet.pk,
+      signerSlot: faucet.slot,
     };
     tx.msgBytes = encodeTxMessage(tx);
 
-    const nonce = await sha256(textEncoder.encode("Genesis-Nonce-2026"));
+    const nonce = await sha256(textEncoder.encode(`Genesis-Nonce-v3-${prof.code}-2026`));
     const sRes = await rpc(
       "sign_tx",
-      { slot: state.faucetSlot, msg: tx.msgBytes, nonce, usePrecomp: false },
-      "Signing Genesis TX in Rust-WASM..."
+      { profileId: pid, slot: faucet.slot, msg: tx.msgBytes, nonce, usePrecomp: false },
+      `Signing ${prof.sigBytes} B Genesis TX in Rust-WASM...`
     );
     tx.sig = sRes.sig;
     telSignMs.textContent = `${sRes.ms.toFixed(1)} ms`;
@@ -618,8 +755,44 @@ import { QR } from "./qr.js";
     await selectBlock(0);
   }
 
+  async function switchProfile(targetPid) {
+    if (!state.wasmReady || targetPid === state.activeProfileId) return;
+    if (!state.supportedProfiles.includes(targetPid)) return;
+
+    profBtn0.disabled = true;
+    profBtn1.disabled = true;
+    try {
+      state.activeProfileId = targetPid;
+      renderProfileChrome();
+
+      const prof = PROFILES[targetPid];
+      const initRes = await rpc("init_profile", { profileId: targetPid }, `Initializing ${prof.code} context...`);
+      if (initRes.initMs > 0) {
+        telInitMs.textContent = `${initRes.initMs.toFixed(1)} ms (${prof.code})`;
+      }
+
+      if (!state.walletsByProfile[targetPid]) {
+        await createNewActiveWallet(false);
+        await ensureFaucetForProfile(targetPid);
+      } else {
+        renderWallet();
+        txToInput.value = state.walletsByProfile[targetPid].hdChildren[0]?.addr || "";
+        clearFieldError(txToInput, txToErr);
+        if (state.precompReadyByProfile[targetPid]) {
+          precompStatusEl.textContent = `Commit pool (${prof.code}): 1 fresh com ready`;
+        } else {
+          precompStatusEl.textContent = `Commit pool (${prof.code}): warming up in Worker...`;
+          scheduleBackgroundPrecomp();
+        }
+      }
+    } finally {
+      profBtn0.disabled = false;
+      profBtn1.disabled = !state.supportedProfiles.includes(1);
+    }
+  }
+
   // =========================================================================
-  // 7. FORM VALIDATION & SUBMISSION (Modern Web Guidance: forms)
+  // 7. FORM VALIDATION & SUBMISSION
   // =========================================================================
   function setFieldError(input, errEl, message) {
     input.setCustomValidity(message);
@@ -652,7 +825,8 @@ import { QR } from "./qr.js";
   function validateAmount() {
     const raw = txAmountInput.value.trim();
     const num = Number(raw);
-    const maxBal = state.activeWallet ? state.activeWallet.balance : 0;
+    const w = activeWallet();
+    const maxBal = w ? w.balance : 0;
     if (!raw || !Number.isFinite(num) || num <= 0) {
       setFieldError(txAmountInput, txAmountErr, "Enter an amount greater than 0.");
       return false;
@@ -677,7 +851,8 @@ import { QR } from "./qr.js";
 
   sendTxForm.addEventListener("submit", async (e) => {
     e.preventDefault();
-    if (!state.wasmReady || !state.activeWallet) return;
+    const w = activeWallet();
+    if (!state.wasmReady || !w) return;
 
     const okTo = validateRecipient();
     const okAmt = validateAmount();
@@ -690,7 +865,8 @@ import { QR } from "./qr.js";
       return;
     }
 
-    const w = state.activeWallet;
+    const pid = w.profileId;
+    const prof = PROFILES[pid];
     const recipient = txToInput.value.trim();
     const amountNum = Number(txAmountInput.value.trim());
     const amountStr = amountNum.toFixed(2);
@@ -699,10 +875,12 @@ import { QR } from "./qr.js";
 
     signBroadcastBtn.disabled = true;
     const origText = signBroadcastBtn.textContent;
-    signBroadcastBtn.textContent = "Signing 139 B in Rust-WASM...";
+    signBroadcastBtn.textContent = `Signing ${prof.sigBytes} B in Rust-WASM...`;
 
     try {
       const tx = {
+        profileId: pid,
+        profileCode: prof.code,
         from: w.addr,
         to: recipient,
         amountStr,
@@ -715,13 +893,13 @@ import { QR } from "./qr.js";
 
       const sRes = await rpc(
         "sign_tx",
-        { slot: w.slot, msg: tx.msgBytes, nonce: randomBytes(32), usePrecomp: true },
-        "Signing TX in Rust-WASM..."
+        { profileId: pid, slot: w.slot, msg: tx.msgBytes, nonce: randomBytes(32), usePrecomp: true },
+        `Signing ${prof.code} TX in Rust-WASM...`
       );
       tx.sig = sRes.sig;
       if (sRes.meta.used_precomp) {
-        state.precompReady = false;
-        precompStatusEl.textContent = "Commit pool: consumed 1 precomputed com; refilling...";
+        state.precompReadyByProfile[pid] = false;
+        precompStatusEl.textContent = `Commit pool (${prof.code}): consumed 1 precomputed com; refilling...`;
       }
       telSignMs.textContent = `${sRes.ms.toFixed(1)} ms${sRes.meta.used_precomp ? " (pre)" : ""}`;
 
@@ -755,20 +933,24 @@ import { QR } from "./qr.js";
   // =========================================================================
   // 8. BUTTON HANDLERS
   // =========================================================================
+  profBtn0.addEventListener("click", () => switchProfile(0));
+  profBtn1.addEventListener("click", () => switchProfile(1));
   createWalletBtn.addEventListener("click", () => createNewActiveWallet(false));
   faucetBtn.addEventListener("click", () => {
-    if (!state.activeWallet) return;
-    state.activeWallet.balance += 500.0;
+    const w = activeWallet();
+    if (!w) return;
+    w.balance += 500.0;
     renderWallet();
   });
   deriveHdBtn.addEventListener("click", () => deriveNextHdChild());
 
   verifyWasmBtn.addEventListener("click", () => runInspectorVerify());
   flipBitBtn.addEventListener("click", () => {
-    if (!state.inspectedWire) return;
-    // Flip a random bit inside the 139 B signature (offsets 68..206)
-    const sigLen = state.inspectedWire.length - 68;
-    const byteIdx = 68 + Math.floor(Math.random() * sigLen);
+    const blk = state.blocks.find((b) => b.height === state.selectedBlockHeight);
+    if (!blk || !state.inspectedWire) return;
+    const pkLen = blk.tx.pk.length;
+    const sigLen = state.inspectedWire.length - pkLen;
+    const byteIdx = pkLen + Math.floor(Math.random() * sigLen);
     const bitIdx = Math.floor(Math.random() * 8);
     state.inspectedWire[byteIdx] ^= 1 << bitIdx;
     runInspectorVerify();
@@ -789,24 +971,28 @@ import { QR } from "./qr.js";
       });
     });
   }
-  wireCopy(copyAddrBtn, () => state.activeWallet?.addr || "", "Copy");
-  wireCopy(copyPkBtn, () => (state.activeWallet ? toHex(state.activeWallet.pk) : ""), "Copy PK");
+  wireCopy(copyAddrBtn, () => activeWallet()?.addr || "", "Copy");
+  wireCopy(copyPkBtn, () => { const w = activeWallet(); return w ? toHex(w.pk) : ""; }, "Copy PK");
   wireCopy(copyTxBtn, () => (state.inspectedWire ? toHex(state.inspectedWire) : ""), "Copy TX Hex");
 
   // =========================================================================
   // 9. BOOT
   // =========================================================================
   async function boot() {
+    renderProfileChrome();
     renderScaleBars();
     try {
-      const wasmUrl = new URL("./humbertsign_2d_v2.wasm", import.meta.url).href;
-      const info = await rpc("init", { wasmUrl }, "Initializing Rust-WASM context...");
+      const wasmUrl = new URL("./humbertsign_2d_v3.wasm", import.meta.url).href;
+      const info = await rpc("init", { wasmUrl }, "Initializing Rust-WASM v3 context...");
       telWasmSize.textContent = `${(info.wasmBytes / 1024).toFixed(1)} KB`;
       telInitMs.textContent = `${info.initMs.toFixed(1)} ms`;
+      state.supportedProfiles = info.supportedProfiles || [0];
       state.wasmReady = true;
 
       await createNewActiveWallet(true);
 
+      profBtn0.disabled = false;
+      profBtn1.disabled = !state.supportedProfiles.includes(1);
       createWalletBtn.disabled = false;
       faucetBtn.disabled = false;
       deriveHdBtn.disabled = false;
@@ -814,7 +1000,7 @@ import { QR } from "./qr.js";
       verifyWasmBtn.disabled = false;
       flipBitBtn.disabled = false;
       copyTxBtn.disabled = false;
-      setEngineStatus("ready", "Rust-WASM Worker Ready");
+      setEngineStatus("ready", "Rust-WASM Ready (P208_C3)");
     } catch (err) {
       setEngineStatus("error", `WASM init failed: ${err.message}`);
       verdictBanner.className = "verdict-banner invalid";

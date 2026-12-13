@@ -22,29 +22,23 @@ use crate::field_trait::FieldExt2;
 
 #[inline(always)]
 pub(crate) fn add4_unreduced(a: [u64; 4], b: [u64; 4]) -> [u64; 4] {
-    let (s0, c0) = a[0].overflowing_add(b[0]);
-    let (s1, c1a) = a[1].overflowing_add(b[1]);
-    let (s1, c1b) = s1.overflowing_add(c0 as u64);
-    let (s2, c2a) = a[2].overflowing_add(b[2]);
-    let (s2, c2b) = s2.overflowing_add((c1a | c1b) as u64);
+    let s0 = (a[0] as u128) + (b[0] as u128);
+    let s1 = (a[1] as u128) + (b[1] as u128) + (s0 >> 64);
+    let s2 = (a[2] as u128) + (b[2] as u128) + (s1 >> 64);
     let s3 = a[3]
         .wrapping_add(b[3])
-        .wrapping_add((c2a | c2b) as u64);
-    [s0, s1, s2, s3]
+        .wrapping_add((s2 >> 64) as u64);
+    [s0 as u64, s1 as u64, s2 as u64, s3]
 }
 
 /// Computes `a + (kp - b)` with ZERO branches and ZERO underflow whenever `b < kp`.
 #[inline(always)]
 pub(crate) fn sub4_biased(a: [u64; 4], b: [u64; 4], kp: [u64; 4]) -> [u64; 4] {
-    let (t0, b0) = kp[0].overflowing_sub(b[0]);
-    let (t1, b1a) = kp[1].overflowing_sub(b[1]);
-    let (t1, b1b) = t1.overflowing_sub(b0 as u64);
-    let (t2, b2a) = kp[2].overflowing_sub(b[2]);
-    let (t2, b2b) = t2.overflowing_sub((b1a | b1b) as u64);
-    let t3 = kp[3]
-        .wrapping_sub(b[3])
-        .wrapping_sub((b2a | b2b) as u64);
-    add4_unreduced(a, [t0, t1, t2, t3])
+    let d0 = (kp[0] as u128).wrapping_sub(b[0] as u128);
+    let d1 = (kp[1] as u128).wrapping_sub(b[1] as u128).wrapping_sub(d0 >> 127);
+    let d2 = (kp[2] as u128).wrapping_sub(b[2] as u128).wrapping_sub(d1 >> 127);
+    let d3 = kp[3].wrapping_sub(b[3]).wrapping_sub((d2 >> 127) as u64);
+    add4_unreduced(a, [d0 as u64, d1 as u64, d2 as u64, d3])
 }
 
 #[inline(always)]
@@ -175,12 +169,11 @@ pub(crate) fn sqr_wide_8(a: [u64; 4]) -> [u64; 8] {
 #[inline(always)]
 fn add_wide_8(a: [u64; 8], b: [u64; 8]) -> [u64; 8] {
     let mut out = [0u64; 8];
-    let mut carry = 0u64;
+    let mut carry = 0u128;
     for i in 0..8 {
-        let (s1, c1) = a[i].overflowing_add(b[i]);
-        let (s2, c2) = s1.overflowing_add(carry);
-        out[i] = s2;
-        carry = (c1 | c2) as u64;
+        let s = (a[i] as u128) + (b[i] as u128) + carry;
+        out[i] = s as u64;
+        carry = s >> 64;
     }
     out
 }
@@ -188,28 +181,35 @@ fn add_wide_8(a: [u64; 8], b: [u64; 8]) -> [u64; 8] {
 #[inline(always)]
 fn sub_wide_8(a: [u64; 8], b: [u64; 8]) -> [u64; 8] {
     let mut out = [0u64; 8];
-    let mut borrow = 0u64;
+    let mut borrow = 0u128;
     for i in 0..8 {
-        let (d1, b1) = a[i].overflowing_sub(b[i]);
-        let (d2, b2) = d1.overflowing_sub(borrow);
-        out[i] = d2;
-        borrow = (b1 | b2) as u64;
+        let d = (a[i] as u128).wrapping_sub(b[i] as u128).wrapping_sub(borrow);
+        out[i] = d as u64;
+        borrow = d >> 127;
     }
     out
 }
 
-/// Computes `p0 + 2^256 * P - p1` exact in 512 bits (zero underflow whenever `p1 < 2^256 * P`).
+/// Branchless `p0 - p1` if `p0 >= p1`, else `p0 - p1 + 2^256 * P`!
+/// Precondition: `p0 < 2^256 * P` and `p1 < 2^256 * P`.
+/// Postcondition: `0 <= out < 2^256 * P`, so `mont_reduce_8_raw(out) < 2 * P` (ZERO `reduce_4limb` needed!).
 #[inline(always)]
-fn sub_wide_8_padded_r_p(p0: [u64; 8], p1: [u64; 8], p: [u64; 4]) -> [u64; 8] {
-    let (s4, c4) = p0[4].overflowing_add(p[0]);
-    let (s5, c5a) = p0[5].overflowing_add(p[1]);
-    let (s5, c5b) = s5.overflowing_add(c4 as u64);
-    let (s6, c6a) = p0[6].overflowing_add(p[2]);
-    let (s6, c6b) = s6.overflowing_add((c5a | c5b) as u64);
-    let s7 = p0[7]
-        .wrapping_add(p[3])
-        .wrapping_add((c6a | c6b) as u64);
-    sub_wide_8([p0[0], p0[1], p0[2], p0[3], s4, s5, s6, s7], p1)
+fn sub_wide_8_cond_rp(p0: [u64; 8], p1: [u64; 8], p: [u64; 4]) -> [u64; 8] {
+    let mut out = [0u64; 8];
+    let mut borrow = 0u128;
+    for i in 0..8 {
+        let d = (p0[i] as u128).wrapping_sub(p1[i] as u128).wrapping_sub(borrow);
+        out[i] = d as u64;
+        borrow = d >> 127;
+    }
+    let mask = (borrow as u64).wrapping_neg();
+    let s4 = (out[4] as u128) + ((p[0] & mask) as u128);
+    let s5 = (out[5] as u128) + ((p[1] & mask) as u128) + (s4 >> 64);
+    let s6 = (out[6] as u128) + ((p[2] & mask) as u128) + (s5 >> 64);
+    let s7 = out[7]
+        .wrapping_add(p[3] & mask)
+        .wrapping_add((s6 >> 64) as u64);
+    [out[0], out[1], out[2], out[3], s4 as u64, s5 as u64, s6 as u64, s7]
 }
 
 // ============================================================================
@@ -234,6 +234,8 @@ pub trait Fp4Spec: Copy + Clone + Debug + PartialEq + Eq + Default + 'static {
     const P16: [u64; 4];
     /// P + 1 = P3_P1 * 2^192
     const P3_P1: u64;
+    /// True iff `1024 * P >= 2^256` (so `sqr_lazy` needs `mont_reduce_8_lazy` instead of `mont_reduce_8`).
+    const LAZY_SQR_NEEDS_FULL_RED: bool;
 
     const R1: [u64; 4];
     const R2: [u64; 4];
@@ -250,6 +252,10 @@ pub trait Fp4Spec: Copy + Clone + Debug + PartialEq + Eq + Default + 'static {
     /// Returns `(q, rem_limb3)` such that `s3 * 2^192 == rem_limb3 * 2^192 + q (mod P)` and `rem_limb3 < P3_P1`.
     fn reduce_top_limb(s3: u64) -> (u64, u64);
 
+    /// Branchless division-free quotient & remainder of `p3: u128 < P3_P1 * 2^58` modulo `P3_P1`.
+    /// Used by fast direct `Fp4::mul_small_u64` (4 muls + 1 Barrett mul, ZERO R2 Mont mul!).
+    fn reduce_top_u128(p3: u128) -> (u64, u64);
+
     /// Optimal addition chain for x^{(p+1)/4} in F_p.
     fn pow_pp1d4(x: Fp4<Self>) -> Fp4<Self>;
     /// Optimal addition chain for x^{(p-3)/4} in F_p.
@@ -260,12 +266,23 @@ pub trait Fp4Spec: Copy + Clone + Debug + PartialEq + Eq + Default + 'static {
     fn pow_pp1d4_2(x: [Fp4<Self>; 2]) -> [Fp4<Self>; 2];
     /// 2-way ILP pow_pm3d4.
     fn pow_pm3d4_2(x: [Fp4<Self>; 2]) -> [Fp4<Self>; 2];
+    /// 3-way ILP pow_pm3d4 (used for fused `sqrt_batch_2_with_prod_inv`).
+    fn pow_pm3d4_3(x: [Fp4<Self>; 3]) -> [Fp4<Self>; 3];
     /// 4-way ILP pow_pp1d4.
     fn pow_pp1d4_4(x: [Fp4<Self>; 4]) -> [Fp4<Self>; 4];
     /// 4-way ILP pow_pm3d4.
     fn pow_pm3d4_4(x: [Fp4<Self>; 4]) -> [Fp4<Self>; 4];
+    /// 5-way ILP pow_pm3d4 (used for fused `sqrt_batch_4_plus_inv`).
+    fn pow_pm3d4_5(x: [Fp4<Self>; 5]) -> [Fp4<Self>; 5];
+    /// 0-loop cbrt in F_{p^2}, returning `(r, r^{-1})` for nonzero `a` (ZERO extra inv!).
+    fn cbrt_with_inv_fp2(a: Fp4_2<Self>) -> Option<(Fp4_2<Self>, Fp4_2<Self>)>;
     /// 0-loop cbrt in F_{p^2}.
-    fn cbrt_fp2(a: Fp4_2<Self>) -> Option<Fp4_2<Self>>;
+    fn cbrt_fp2(a: Fp4_2<Self>) -> Option<Fp4_2<Self>> {
+        if a.is_zero() {
+            return Some(Fp4_2::ZERO);
+        }
+        Self::cbrt_with_inv_fp2(a).map(|(r, _)| r)
+    }
     /// Raise F_{p^2} element to PRIME_C.
     fn pow_cofactor_fp2(x: Fp4_2<Self>) -> Fp4_2<Self>;
 }
@@ -299,19 +316,17 @@ impl<S: Fp4Spec> Fp4<S> {
     /// and `r - P = (r + 1) - P3_P1 * 2^192`!
     #[inline(always)]
     pub fn sub_p_if_ge_branchless(r: [u64; 4]) -> Self {
-        let (d0, c0) = r[0].overflowing_add(1);
-        let (d1, c1) = r[1].overflowing_add(c0 as u64);
-        let (d2, c2) = r[2].overflowing_add(c1 as u64);
-        let (d3, c3) = r[3].overflowing_add(c2 as u64);
-        // r + 1 = d + c3 * 2^256; compare with P3_P1 * 2^192.
-        // If c3 == 1, definitely >= P3_P1 * 2^192!
-        let (d3_sub, borrow) = d3.overflowing_sub(S::P3_P1);
-        let ge = c3 | !borrow;
+        let d0 = (r[0] as u128) + 1;
+        let d1 = (r[1] as u128) + (d0 >> 64);
+        let d2 = (r[2] as u128) + (d1 >> 64);
+        let d3 = (r[3] as u128) + (d2 >> 64);
+        let ge = d3 >= (S::P3_P1 as u128);
         let mask = (ge as u64).wrapping_neg();
+        let d3_sub = (d3 as u64).wrapping_sub(S::P3_P1);
         Self::from_mont_limbs([
-            (d0 & mask) | (r[0] & !mask),
-            (d1 & mask) | (r[1] & !mask),
-            (d2 & mask) | (r[2] & !mask),
+            ((d0 as u64) & mask) | (r[0] & !mask),
+            ((d1 as u64) & mask) | (r[1] & !mask),
+            ((d2 as u64) & mask) | (r[2] & !mask),
             (d3_sub & mask) | (r[3] & !mask),
         ])
     }
@@ -320,11 +335,11 @@ impl<S: Fp4Spec> Fp4<S> {
     #[inline(always)]
     pub fn reduce_4limb(s: [u64; 4]) -> Self {
         let (q, r3) = S::reduce_top_limb(s[3]);
-        let (d0, c0) = s[0].overflowing_add(q);
-        let (d1, c1) = s[1].overflowing_add(c0 as u64);
-        let (d2, c2) = s[2].overflowing_add(c1 as u64);
-        let d3 = r3.wrapping_add(c2 as u64);
-        Self::sub_p_if_ge_branchless([d0, d1, d2, d3])
+        let d0 = (s[0] as u128) + (q as u128);
+        let d1 = (s[1] as u128) + (d0 >> 64);
+        let d2 = (s[2] as u128) + (d1 >> 64);
+        let d3 = r3.wrapping_add((d2 >> 64) as u64);
+        Self::sub_p_if_ge_branchless([d0 as u64, d1 as u64, d2 as u64, d3])
     }
 
     /// Unreduced 4-step Montgomery reduction on 8-limb `t` with ZERO N_PRIME muls!
@@ -373,9 +388,30 @@ impl<S: Fp4Spec> Fp4<S> {
         Self::mont_reduce_8(sqr_wide_8(self.limbs))
     }
 
+    /// Direct 4x1-limb multiplication by `k < 2^58` in Montgomery form:
+    /// ONLY 4 `u64*u64` muls + 1 Barrett mul (ZERO `R2` Mont mul, ~10x faster!).
+    #[inline]
+    pub(crate) fn mul_small_u64(self, k: u64) -> Self {
+        let k128 = k as u128;
+        let p0 = (self.limbs[0] as u128) * k128;
+        let p1 = (self.limbs[1] as u128) * k128 + (p0 >> 64);
+        let p2 = (self.limbs[2] as u128) * k128 + (p1 >> 64);
+        let p3 = (self.limbs[3] as u128) * k128 + (p2 >> 64);
+        let (q, r3) = S::reduce_top_u128(p3);
+        let d0 = (p0 as u64 as u128) + (q as u128);
+        let d1 = (p1 as u64 as u128) + (d0 >> 64);
+        let d2 = (p2 as u64 as u128) + (d1 >> 64);
+        let d3 = r3.wrapping_add((d2 >> 64) as u64);
+        Self::sub_p_if_ge_branchless([d0 as u64, d1 as u64, d2 as u64, d3])
+    }
+
     #[inline(always)]
     pub fn from_u64(v: u64) -> Self {
-        Self::from_mont_limbs([v, 0, 0, 0]).mul(Self::from_mont_limbs(S::R2))
+        if v < (1u64 << 58) {
+            Self::ONE.mul_small_u64(v)
+        } else {
+            Self::from_mont_limbs([v, 0, 0, 0]).mul(Self::from_mont_limbs(S::R2))
+        }
     }
 
     #[inline(always)]
@@ -403,27 +439,24 @@ impl<S: Fp4Spec> Fp4<S> {
         Self::sub_p_if_ge_branchless(add4_unreduced(self.limbs, rhs.limbs))
     }
 
-    /// Truly constant-time branchless subtraction mod P = P3_P1 * 2^192 - 1.
+    /// Truly constant-time branchless subtraction mod P = P3_P1 * 2^192 - 1 (u128 borrow -> ARM64 sbcs!).
     #[inline(always)]
     pub fn sub(self, rhs: Self) -> Self {
-        let (d0, b0) = self.limbs[0].overflowing_sub(rhs.limbs[0]);
-        let (d1, b1a) = self.limbs[1].overflowing_sub(rhs.limbs[1]);
-        let (d1, b1b) = d1.overflowing_sub(b0 as u64);
-        let (d2, b2a) = self.limbs[2].overflowing_sub(rhs.limbs[2]);
-        let (d2, b2b) = d2.overflowing_sub((b1a | b1b) as u64);
-        let (d3, b3a) = self.limbs[3].overflowing_sub(rhs.limbs[3]);
-        let (d3, b3b) = d3.overflowing_sub((b2a | b2b) as u64);
-        let mask = ((b3a | b3b) as u64).wrapping_neg();
+        let d0 = (self.limbs[0] as u128).wrapping_sub(rhs.limbs[0] as u128);
+        let d1 = (self.limbs[1] as u128).wrapping_sub(rhs.limbs[1] as u128).wrapping_sub(d0 >> 127);
+        let d2 = (self.limbs[2] as u128).wrapping_sub(rhs.limbs[2] as u128).wrapping_sub(d1 >> 127);
+        let d3 = (self.limbs[3] as u128).wrapping_sub(rhs.limbs[3] as u128).wrapping_sub(d2 >> 127);
+        let mask = ((d3 >> 127) as u64).wrapping_neg();
         // d + P = (d - 1) + P3_P1 * 2^192
-        let (r0, bb0) = d0.overflowing_sub(1);
-        let (r1, bb1) = d1.overflowing_sub(bb0 as u64);
-        let (r2, bb2) = d2.overflowing_sub(bb1 as u64);
-        let r3 = d3.wrapping_add(S::P3_P1).wrapping_sub(bb2 as u64);
+        let r0 = (d0 as u64 as u128).wrapping_sub(1);
+        let r1 = (d1 as u64 as u128).wrapping_sub(r0 >> 127);
+        let r2 = (d2 as u64 as u128).wrapping_sub(r1 >> 127);
+        let r3 = (d3 as u64).wrapping_add(S::P3_P1).wrapping_sub((r2 >> 127) as u64);
         Self::from_mont_limbs([
-            (r0 & mask) | (d0 & !mask),
-            (r1 & mask) | (d1 & !mask),
-            (r2 & mask) | (d2 & !mask),
-            (r3 & mask) | (d3 & !mask),
+            ((r0 as u64) & mask) | ((d0 as u64) & !mask),
+            ((r1 as u64) & mask) | ((d1 as u64) & !mask),
+            ((r2 as u64) & mask) | ((d2 as u64) & !mask),
+            (r3 & mask) | ((d3 as u64) & !mask),
         ])
     }
 
@@ -447,7 +480,11 @@ impl<S: Fp4Spec> Fp4<S> {
 
     #[inline]
     pub fn mul_u64(self, k: u64) -> Self {
-        self.mul(Self::from_u64(k))
+        if k < (1u64 << 58) {
+            self.mul_small_u64(k)
+        } else {
+            self.mul(Self::from_u64(k))
+        }
     }
 
     #[inline]
@@ -537,12 +574,12 @@ impl<S: Fp4Spec> Fp4_2<S> {
     }
 
     /// Granger-Scott cyclotomic squaring for norm-1 elements in G_{p+1} (c0^2 + c1^2 = 1):
-    /// c0' = 2*c0^2 - 1, c1' = 2*c0*c1! (Only 1 sqr + 1 mul instead of 2 full muls!)
+    /// c0' = 2*c0^2 - 1, c1' = 2*c0*c1! (Only 1 sqr + 1 mul instead of 2 full muls; ZERO sub_p on 2*c0!)
     #[inline(always)]
     pub(crate) fn sqr_cyclotomic(self) -> Self {
         let c0_sq = self.c0.sqr();
         let new_c0 = c0_sq.double().sub(Fp4::ONE);
-        let new_c1 = self.c0.double().mul(self.c1);
+        let new_c1 = Fp4::mont_reduce_8(mul_wide_8(shl1_4(self.c0.limbs), self.c1.limbs));
         Self { c0: new_c0, c1: new_c1 }
     }
 
@@ -635,6 +672,126 @@ impl<S: Fp4Spec> Fp4_2<S> {
         }
         Some(out)
     }
+
+    /// Fused 2-way sqrt + `(w0 * w1)^{-1}` using 3-way ILP `pow_pm3d4_3`:
+    /// Eliminates an entire sequential `Fp::inv` chain in `solve_quartic_ferrari`!
+    #[inline]
+    pub fn sqrt_batch_2_with_prod_inv_impl(vals: [Self; 2]) -> Option<([Self; 2], Self)> {
+        if vals[0].c1.is_zero() || vals[1].c1.is_zero() {
+            let ws = [vals[0].sqrt()?, vals[1].sqrt()?];
+            let prod = ws[0].mul(ws[1]);
+            if prod.is_zero() {
+                return None;
+            }
+            return Some((ws, prod.inv()));
+        }
+        let norms = [vals[0].norm_fp(), vals[1].norm_fp()];
+        let rs = S::pow_pp1d4_2(norms);
+        let inv2 = Fp4::from_mont_limbs(S::INV2_M);
+        let mut us = [Fp4::ZERO; 2];
+        for i in 0..2 {
+            if rs[i].sqr() != norms[i] || rs[i].is_zero() {
+                return None;
+            }
+            let u = vals[i].c0.add(rs[i]).mul(inv2);
+            if u.is_zero() {
+                // Degenerate c0 == -r impossible when c1 != 0, safe fallback
+                let ws = Self::sqrt_batch_2_impl(vals)?;
+                let prod = ws[0].mul(ws[1]);
+                if prod.is_zero() {
+                    return None;
+                }
+                return Some((ws, prod.inv()));
+            }
+            us[i] = u;
+        }
+        let r_prod = rs[0].mul(rs[1]);
+        let vs = S::pow_pm3d4_3([us[0], us[1], r_prod]);
+        let inv_r_prod = Fp4::sub_p_if_ge_branchless(
+            vs[2].sqr_raw().sqr_raw().mul_raw(r_prod).limbs,
+        );
+        let mut out = [Self::ZERO; 2];
+        let mut flip = false;
+        for i in 0..2 {
+            let x = us[i].mul(vs[i]);
+            if x.sqr() == us[i] {
+                let y = vals[i].c1.mul(inv2).mul(vs[i]);
+                out[i] = Self { c0: x, c1: y };
+            } else {
+                let x2 = vals[i].c1.neg().mul(inv2).mul(vs[i]);
+                out[i] = Self { c0: x2, c1: x };
+                flip = !flip;
+            }
+        }
+        let w_prod = out[0].mul(out[1]);
+        let inv_norm = if flip { inv_r_prod.neg() } else { inv_r_prod };
+        let inv_prod = Self {
+            c0: w_prod.c0.mul(inv_norm),
+            c1: w_prod.c1.neg().mul(inv_norm),
+        };
+        debug_assert_eq!(w_prod.mul(inv_prod), Self::ONE);
+        Some((out, inv_prod))
+    }
+
+    /// Fused 4-way sqrt + `to_inv.inv()` using 5-way ILP `pow_pm3d4_5`:
+    /// Eliminates 106/129 sequential `Fp::inv` chains in 4D-Kani Verify and 410/494 in Sign!
+    #[inline]
+    pub fn sqrt_batch_4_plus_inv_impl(vals: [Self; 4], to_inv: Self) -> Option<([Self; 4], Self)> {
+        if to_inv.is_zero() {
+            return None;
+        }
+        if vals[0].c1.is_zero()
+            || vals[1].c1.is_zero()
+            || vals[2].c1.is_zero()
+            || vals[3].c1.is_zero()
+        {
+            let ws = Self::sqrt_batch_4_impl(vals)?;
+            return Some((ws, to_inv.inv()));
+        }
+        let norms = [
+            vals[0].norm_fp(),
+            vals[1].norm_fp(),
+            vals[2].norm_fp(),
+            vals[3].norm_fp(),
+        ];
+        let rs = S::pow_pp1d4_4(norms);
+        let inv2 = Fp4::from_mont_limbs(S::INV2_M);
+        let mut us = [Fp4::ZERO; 4];
+        for i in 0..4 {
+            if rs[i].sqr() != norms[i] {
+                return None;
+            }
+            let mut u = vals[i].c0.add(rs[i]).mul(inv2);
+            if u.is_zero() {
+                u = vals[i].c0.sub(rs[i]).mul(inv2);
+            }
+            us[i] = u;
+        }
+        let n_inv = to_inv.norm_fp();
+        if n_inv.is_zero() {
+            return None;
+        }
+        let vs = S::pow_pm3d4_5([us[0], us[1], us[2], us[3], n_inv]);
+        let inv_n = Fp4::sub_p_if_ge_branchless(
+            vs[4].sqr_raw().sqr_raw().mul_raw(n_inv).limbs,
+        );
+        let res_inv = Self {
+            c0: to_inv.c0.mul(inv_n),
+            c1: to_inv.c1.neg().mul(inv_n),
+        };
+        let mut out = [Self::ZERO; 4];
+        for i in 0..4 {
+            let x = us[i].mul(vs[i]);
+            if x.sqr() == us[i] {
+                let y = vals[i].c1.mul(inv2).mul(vs[i]);
+                out[i] = Self { c0: x, c1: y };
+            } else {
+                let x2 = vals[i].c1.neg().mul(inv2).mul(vs[i]);
+                out[i] = Self { c0: x2, c1: x };
+            }
+        }
+        Some((out, res_inv))
+    }
 }
 
 #[inline(always)]
@@ -654,6 +811,7 @@ impl<S: Fp4Spec> FieldExt2 for Fp4_2<S> {
     const E_COM: usize = S::E_COM;
     const E_VER_BASE: usize = S::E_VER_BASE;
     const NU_RATIO_CAP: f64 = S::NU_RATIO_CAP;
+    const PUSH_LAZY: bool = !S::LAZY_SQR_NEEDS_FULL_RED;
     const P_LIMBS: [u64; 4] = S::P;
     const P_DEC: &'static str = S::P_DEC;
 
@@ -698,7 +856,7 @@ impl<S: Fp4Spec> FieldExt2 for Fp4_2<S> {
         Self { c0: self.c0.double(), c1: self.c1.double() }
     }
 
-    /// Lazy-reduction Karatsuba F_{p^2} multiplication: ONLY 3 wide muls + 2 mont_reduce_8!
+    /// Lazy-reduction Karatsuba F_{p^2} multiplication: ONLY 3 wide muls + 2 mont_reduce_8 (ZERO reduce_4limb)!
     #[inline]
     fn mul(self, rhs: Self) -> Self {
         let a0 = self.c0.limbs;
@@ -710,16 +868,16 @@ impl<S: Fp4Spec> FieldExt2 for Fp4_2<S> {
         let p0 = mul_wide_8(a0, b0);     // < P^2
         let p1 = mul_wide_8(a1, b1);     // < P^2
         let p2 = mul_wide_8(sa, sb);     // < 4*P^2
-        let d0 = sub_wide_8_padded_r_p(p0, p1, S::P);
-        let d1 = sub_wide_8(sub_wide_8(p2, p0), p1);
+        let d0 = sub_wide_8_cond_rp(p0, p1, S::P); // < 2^256 * P
+        let d1 = sub_wide_8(sub_wide_8(p2, p0), p1); // < 2*P^2 < 2^256 * P
         Self {
-            c0: Fp4::mont_reduce_8_lazy(d0),
+            c0: Fp4::mont_reduce_8(d0),
             c1: Fp4::mont_reduce_8(d1),
         }
     }
 
     /// Lazy-reduction F_{p^2} squaring: ONLY 2 fused Mont muls!
-    #[inline]
+    #[inline(always)]
     fn sqr(self) -> Self {
         let a0 = self.c0.limbs;
         let a1 = self.c1.limbs;
@@ -788,13 +946,33 @@ impl<S: Fp4Spec> FieldExt2 for Fp4_2<S> {
     }
 
     #[inline]
+    fn sqrt_batch_2_with_prod_inv(vals: [Self; 2]) -> Option<([Self; 2], Self)> {
+        Self::sqrt_batch_2_with_prod_inv_impl(vals)
+    }
+
+    #[inline]
     fn sqrt_batch_4(vals: [Self; 4]) -> Option<[Self; 4]> {
         Self::sqrt_batch_4_impl(vals)
     }
 
     #[inline]
+    fn sqrt_batch_4_plus_inv(vals: [Self; 4], to_inv: Self) -> Option<([Self; 4], Self)> {
+        Self::sqrt_batch_4_plus_inv_impl(vals, to_inv)
+    }
+
+    #[inline]
     fn cbrt(self) -> Option<Self> {
         S::cbrt_fp2(self)
+    }
+
+    #[inline]
+    fn cbrt_with_inv(self) -> Option<(Self, Self)> {
+        S::cbrt_with_inv_fp2(self)
+    }
+
+    #[inline(always)]
+    fn sqr_cyc(self) -> Self {
+        self.sqr_cyclotomic()
     }
 
     #[inline(always)]
@@ -841,7 +1019,7 @@ impl<S: Fp4Spec> FieldExt2 for Fp4_2<S> {
         S::pow_cofactor_fp2(self)
     }
 
-    #[inline]
+    #[inline(always)]
     fn hadamard_16_lazy(mut x: [Self; 16]) -> [Self; 16] {
         #[inline(always)]
         fn bfly<S: Fp4Spec>(u: Fp4_2<S>, v: Fp4_2<S>, kp: [u64; 4]) -> (Fp4_2<S>, Fp4_2<S>) {
@@ -898,20 +1076,27 @@ impl<S: Fp4Spec> FieldExt2 for Fp4_2<S> {
         h
     }
 
-    #[inline]
+    #[inline(always)]
     fn sqr_lazy(self) -> Self {
         let a0 = self.c0.limbs;
         let a1 = self.c1.limbs;
         let t0 = add4_unreduced(a0, a1);     // < 32*P < 2^256
         let t1 = sub4_biased(a0, a1, S::P16); // < 32*P < 2^256
         let a0x2 = shl1_4(a0);               // < 32*P < 2^256
-        Self {
-            c0: Fp4::mont_reduce_8_lazy(mul_wide_8(t0, t1)),
-            c1: Fp4::mont_reduce_8_lazy(mul_wide_8(a0x2, a1)),
+        if S::LAZY_SQR_NEEDS_FULL_RED {
+            Self {
+                c0: Fp4::mont_reduce_8_lazy(mul_wide_8(t0, t1)),
+                c1: Fp4::mont_reduce_8_lazy(mul_wide_8(a0x2, a1)),
+            }
+        } else {
+            Self {
+                c0: Fp4::mont_reduce_8(mul_wide_8(t0, t1)),
+                c1: Fp4::mont_reduce_8(mul_wide_8(a0x2, a1)),
+            }
         }
     }
 
-    #[inline]
+    #[inline(always)]
     fn mul_lazy_canon(self, rhs: Self) -> Self {
         let a0 = self.c0.limbs;
         let a1 = self.c1.limbs;
@@ -919,14 +1104,14 @@ impl<S: Fp4Spec> FieldExt2 for Fp4_2<S> {
         let b1 = rhs.c1.limbs;
         let sa = add4_unreduced(a0, a1); // < 32*P < 2^256
         let sb = add4_unreduced(b0, b1); // < 2*P
-        let p0 = mul_wide_8(a0, b0);     // < 16*P^2
-        let p1 = mul_wide_8(a1, b1);     // < 16*P^2
+        let p0 = mul_wide_8(a0, b0);     // < 16*P^2 < 2^256 * P
+        let p1 = mul_wide_8(a1, b1);     // < 16*P^2 < 2^256 * P
         let p2 = mul_wide_8(sa, sb);     // < 64*P^2
-        let d0 = sub_wide_8_padded_r_p(p0, p1, S::P);
-        let d1 = sub_wide_8(sub_wide_8(p2, p0), p1);
+        let d0 = sub_wide_8_cond_rp(p0, p1, S::P);   // < 2^256 * P
+        let d1 = sub_wide_8(sub_wide_8(p2, p0), p1); // < 32*P^2 < 2^256 * P
         Self {
-            c0: Fp4::mont_reduce_8_lazy(d0),
-            c1: Fp4::mont_reduce_8_lazy(d1),
+            c0: Fp4::mont_reduce_8(d0),
+            c1: Fp4::mont_reduce_8(d1),
         }
     }
 
@@ -1056,6 +1241,40 @@ fn p208_pow_ew_cyc(w: Fp208_2) -> Fp208_2 {
     acc.mul(w)
 }
 
+#[inline]
+fn p208_pow_pm3d4_n<const N: usize>(x1: [Fp208; N]) -> [Fp208; N] {
+    #[inline(always)]
+    fn sqr_n<const M: usize>(mut v: [Fp208; M], n: usize) -> [Fp208; M] {
+        for _ in 0..n {
+            for i in 0..M {
+                v[i] = v[i].sqr_raw();
+            }
+        }
+        v
+    }
+    #[inline(always)]
+    fn mul_n<const M: usize>(a: [Fp208; M], b: [Fp208; M]) -> [Fp208; M] {
+        let mut out = [Fp208::ZERO; M];
+        for i in 0..M {
+            out[i] = a[i].mul_raw(b[i]);
+        }
+        out
+    }
+    let x2 = mul_n(sqr_n(x1, 1), x1);
+    let x3 = mul_n(sqr_n(x2, 1), x1);
+    let x6 = mul_n(sqr_n(x3, 3), x3);
+    let x12 = mul_n(sqr_n(x6, 6), x6);
+    let x24 = mul_n(sqr_n(x12, 12), x12);
+    let x48 = mul_n(sqr_n(x24, 24), x24);
+    let x51 = mul_n(sqr_n(x48, 3), x3);
+    let x102 = mul_n(sqr_n(x51, 51), x51);
+    let x204 = mul_n(sqr_n(x102, 102), x102);
+    let y = mul_n(x204, x1);
+    let y2 = sqr_n(y, 1);
+    let r = mul_n(y2, x204);
+    std::array::from_fn(|i| Fp208::sub_p_if_ge_branchless(r[i].limbs))
+}
+
 impl Fp4Spec for P208Spec {
     const NAME: &'static str = "P208_C3 (3*2^206 - 1, 208b=26B, c=3, pk+sig=306B const, 0-table 0-loop cbrt)";
     const PROFILE_ID: &'static str = "P208_C3";
@@ -1073,6 +1292,7 @@ impl Fp4Spec for P208Spec {
     const P8: [u64; 4] = [0xfffffffffffffff8, 0xffffffffffffffff, 0xffffffffffffffff, 0x000000000005ffff];
     const P16: [u64; 4] = [0xfffffffffffffff0, 0xffffffffffffffff, 0xffffffffffffffff, 0x00000000000bffff];
     const P3_P1: u64 = 0xc000; // 3 * 2^14 = 49152
+    const LAZY_SQR_NEEDS_FULL_RED: bool = false;
 
     const R1: [u64; 4] = [0x0001555555555555, 0x0000000000000000, 0x0000000000000000, 0x0000000000004000];
     const R2: [u64; 4] = [0x71c71c71c71c71c7, 0x555555571c71c71c, 0x5555555555555555, 0x0000000000001555];
@@ -1093,6 +1313,17 @@ impl Fp4Spec for P208Spec {
         let q = (((top as u128) * M3) >> 64) as u64;
         let r_top = top.wrapping_sub(q.wrapping_mul(3));
         let r3 = (r_top << 14) | (s3 & 0x3fff);
+        (q, r3)
+    }
+
+    /// Branchless exact division of `p3 < 0xC000 * 2^58` by `3 * 2^14` (ZERO division instructions!).
+    #[inline(always)]
+    fn reduce_top_u128(p3: u128) -> (u64, u64) {
+        const M3: u128 = 0x5555_5555_5555_5556;
+        let top = p3 >> 14; // < 3 * 2^58 < 2^60 < 2^63
+        let q = ((top * M3) >> 64) as u64;
+        let r_top = (top as u64).wrapping_sub(q.wrapping_mul(3));
+        let r3 = (r_top << 14) | ((p3 as u64) & 0x3fff);
         (q, r3)
     }
 
@@ -1138,34 +1369,12 @@ impl Fp4Spec for P208Spec {
 
     #[inline]
     fn pow_pm3d4_2(x1: [Fp208; 2]) -> [Fp208; 2] {
-        #[inline(always)]
-        fn sqr2_n(mut v: [Fp208; 2], n: usize) -> [Fp208; 2] {
-            for _ in 0..n {
-                v[0] = v[0].sqr_raw();
-                v[1] = v[1].sqr_raw();
-            }
-            v
-        }
-        #[inline(always)]
-        fn mul2(a: [Fp208; 2], b: [Fp208; 2]) -> [Fp208; 2] {
-            [a[0].mul_raw(b[0]), a[1].mul_raw(b[1])]
-        }
-        let x2 = mul2(sqr2_n(x1, 1), x1);
-        let x3 = mul2(sqr2_n(x2, 1), x1);
-        let x6 = mul2(sqr2_n(x3, 3), x3);
-        let x12 = mul2(sqr2_n(x6, 6), x6);
-        let x24 = mul2(sqr2_n(x12, 12), x12);
-        let x48 = mul2(sqr2_n(x24, 24), x24);
-        let x51 = mul2(sqr2_n(x48, 3), x3);
-        let x102 = mul2(sqr2_n(x51, 51), x51);
-        let x204 = mul2(sqr2_n(x102, 102), x102);
-        let y = mul2(x204, x1);
-        let y2 = sqr2_n(y, 1);
-        let r = mul2(y2, x204);
-        [
-            Fp208::sub_p_if_ge_branchless(r[0].limbs),
-            Fp208::sub_p_if_ge_branchless(r[1].limbs),
-        ]
+        p208_pow_pm3d4_n(x1)
+    }
+
+    #[inline]
+    fn pow_pm3d4_3(x1: [Fp208; 3]) -> [Fp208; 3] {
+        p208_pow_pm3d4_n(x1)
     }
 
     #[inline]
@@ -1187,50 +1396,19 @@ impl Fp4Spec for P208Spec {
 
     #[inline]
     fn pow_pm3d4_4(x1: [Fp208; 4]) -> [Fp208; 4] {
-        #[inline(always)]
-        fn sqr4_n(mut v: [Fp208; 4], n: usize) -> [Fp208; 4] {
-            for _ in 0..n {
-                v[0] = v[0].sqr_raw();
-                v[1] = v[1].sqr_raw();
-                v[2] = v[2].sqr_raw();
-                v[3] = v[3].sqr_raw();
-            }
-            v
-        }
-        #[inline(always)]
-        fn mul4(a: [Fp208; 4], b: [Fp208; 4]) -> [Fp208; 4] {
-            [
-                a[0].mul_raw(b[0]),
-                a[1].mul_raw(b[1]),
-                a[2].mul_raw(b[2]),
-                a[3].mul_raw(b[3]),
-            ]
-        }
-        let x2 = mul4(sqr4_n(x1, 1), x1);
-        let x3 = mul4(sqr4_n(x2, 1), x1);
-        let x6 = mul4(sqr4_n(x3, 3), x3);
-        let x12 = mul4(sqr4_n(x6, 6), x6);
-        let x24 = mul4(sqr4_n(x12, 12), x12);
-        let x48 = mul4(sqr4_n(x24, 24), x24);
-        let x51 = mul4(sqr4_n(x48, 3), x3);
-        let x102 = mul4(sqr4_n(x51, 51), x51);
-        let x204 = mul4(sqr4_n(x102, 102), x102);
-        let y = mul4(x204, x1);
-        let y2 = sqr4_n(y, 1);
-        let r = mul4(y2, x204);
-        [
-            Fp208::sub_p_if_ge_branchless(r[0].limbs),
-            Fp208::sub_p_if_ge_branchless(r[1].limbs),
-            Fp208::sub_p_if_ge_branchless(r[2].limbs),
-            Fp208::sub_p_if_ge_branchless(r[3].limbs),
-        ]
+        p208_pow_pm3d4_n(x1)
     }
 
-    /// 0-table, 0-loop cyclotomic cbrt for P208_C3 (p == 2 mod 9, v_3(p+1) = 1):
-    /// ZERO F_p inversion AND ZERO lookup table!
-    fn cbrt_fp2(a: Fp208_2) -> Option<Fp208_2> {
+    #[inline]
+    fn pow_pm3d4_5(x1: [Fp208; 5]) -> [Fp208; 5] {
+        p208_pow_pm3d4_n(x1)
+    }
+
+    /// 0-table, 0-loop cyclotomic cbrt + inverse for P208_C3 (p == 2 mod 9, v_3(p+1) = 1):
+    /// ZERO F_p inversion AND returns `r^{-1} = r.frob() * n_inv3` in ONLY 2 F_p muls!
+    fn cbrt_with_inv_fp2(a: Fp208_2) -> Option<(Fp208_2, Fp208_2)> {
         if a.is_zero() {
-            return Some(Fp208_2::ZERO);
+            return None;
         }
         let na = a.norm_fp();
         if na.is_zero() {
@@ -1250,7 +1428,11 @@ impl Fp4Spec for P208Spec {
             c1: aw.c1.mul(n_inv3),
         };
         if r.sqr().mul(r) == a {
-            Some(r)
+            let r_inv = Fp208_2 {
+                c0: r.c0.mul(n_inv3),
+                c1: r.c1.neg().mul(n_inv3),
+            };
+            Some((r, r_inv))
         } else {
             None
         }
@@ -1361,26 +1543,62 @@ fn p251_pow_2m1_246_raw(x1: Fp251) -> Fp251 {
 }
 
 #[inline]
-fn p251_pow_pp2d3(a: Fp251_2) -> Fp251_2 {
-    // (p + 2)/3 = 0x1aa followed by 15 chunks of 0xaaaa, then + 1
+fn p251_pow_pp2d3_cyc(w: Fp251_2) -> Fp251_2 {
+    // E_w = (p + 2)/3 = (5 * 2^248 + 1)/3 = 0x1aa followed by 15 chunks of 0xaaaa, then + 1
+    // Since w in G_{p+1} (norm 1), every squaring uses Granger-Scott cyclotomic squaring!
     #[inline(always)]
-    fn sqr_n(mut v: Fp251_2, n: usize) -> Fp251_2 {
+    fn sqr_n_cyc(mut v: Fp251_2, n: usize) -> Fp251_2 {
         for _ in 0..n {
-            v = v.sqr();
+            v = v.sqr_cyclotomic();
         }
         v
     }
-    let s2 = a.sqr();                    // 2
-    let s4 = s2.sqr();                   // 4
-    let s8 = s4.sqr();                   // 8
-    let aa = s8.mul(s2);                 // 0xa
-    let a8 = sqr_n(aa, 4).mul(aa);       // 0xaa
-    let a16 = sqr_n(a8, 8).mul(a8);      // 0xaaaa
-    let mut acc = sqr_n(a, 8).mul(a8);   // 0x1aa
+    let s2 = w.sqr_cyclotomic();          // 2
+    let s4 = s2.sqr_cyclotomic();         // 4
+    let s8 = s4.sqr_cyclotomic();         // 8
+    let aa = s8.mul(s2);                  // 0xa
+    let a8 = sqr_n_cyc(aa, 4).mul(aa);    // 0xaa
+    let a16 = sqr_n_cyc(a8, 8).mul(a8);   // 0xaaaa
+    let mut acc = sqr_n_cyc(w, 8).mul(a8); // 0x1aa
     for _ in 0..15 {
-        acc = sqr_n(acc, 16).mul(a16);
+        acc = sqr_n_cyc(acc, 16).mul(a16);
     }
-    acc.mul(a)
+    acc.mul(w)
+}
+
+#[inline]
+fn p251_pow_pm3d4_n<const N: usize>(x1: [Fp251; N]) -> [Fp251; N] {
+    #[inline(always)]
+    fn sqr_n<const M: usize>(mut v: [Fp251; M], n: usize) -> [Fp251; M] {
+        for _ in 0..n {
+            for i in 0..M {
+                v[i] = v[i].sqr_raw();
+            }
+        }
+        v
+    }
+    #[inline(always)]
+    fn mul_n<const M: usize>(a: [Fp251; M], b: [Fp251; M]) -> [Fp251; M] {
+        let mut out = [Fp251::ZERO; M];
+        for i in 0..M {
+            out[i] = a[i].mul_raw(b[i]);
+        }
+        out
+    }
+    let x2 = mul_n(sqr_n(x1, 1), x1);
+    let x3 = mul_n(sqr_n(x2, 1), x1);
+    let x6 = mul_n(sqr_n(x3, 3), x3);
+    let x12 = mul_n(sqr_n(x6, 6), x6);
+    let x15 = mul_n(sqr_n(x12, 3), x3);
+    let x30 = mul_n(sqr_n(x15, 15), x15);
+    let x60 = mul_n(sqr_n(x30, 30), x30);
+    let x120 = mul_n(sqr_n(x60, 60), x60);
+    let x123 = mul_n(sqr_n(x120, 3), x3);
+    let x246 = mul_n(sqr_n(x123, 123), x123);
+    let y = mul_n(x246, x1);
+    let y4 = sqr_n(y, 2);
+    let r = mul_n(y4, x246);
+    std::array::from_fn(|i| Fp251::sub_p_if_ge_branchless(r[i].limbs))
 }
 
 impl Fp4Spec for P251Spec {
@@ -1400,6 +1618,7 @@ impl Fp4Spec for P251Spec {
     const P8: [u64; 4] = [0xfffffffffffffff8, 0xffffffffffffffff, 0xffffffffffffffff, 0x27ffffffffffffff];
     const P16: [u64; 4] = [0xfffffffffffffff0, 0xffffffffffffffff, 0xffffffffffffffff, 0x4fffffffffffffff];
     const P3_P1: u64 = 0x0500_0000_0000_0000;
+    const LAZY_SQR_NEEDS_FULL_RED: bool = true;
 
     const R1: [u64; 4] = [0x0000000000000033, 0x0000000000000000, 0x0000000000000000, 0x0100000000000000];
     const R2: [u64; 4] = [0x3333333333333d70, 0x3333333333333333, 0x3333333333333333, 0x0333333333333333];
@@ -1419,6 +1638,17 @@ impl Fp4Spec for P251Spec {
         let q = (top * 205) >> 10; // exact top / 5 for all top <= 255
         let r_top = top - 5 * q;
         let r3 = (r_top << 56) | (s3 & 0x00ff_ffff_ffff_ffff);
+        (q, r3)
+    }
+
+    /// Branchless exact division of `p3 < (5 << 56) * 2^58` by `5 << 56` (ZERO division instructions!).
+    #[inline(always)]
+    fn reduce_top_u128(p3: u128) -> (u64, u64) {
+        const M5: u128 = 0x3333_3333_3333_3334;
+        let top = p3 >> 56; // < 5 * 2^58 < 2^61 < 2^62
+        let q = ((top * M5) >> 64) as u64;
+        let r_top = (top as u64).wrapping_sub(q.wrapping_mul(5));
+        let r3 = (r_top << 56) | ((p3 as u64) & 0x00ff_ffff_ffff_ffff);
         (q, r3)
     }
 
@@ -1465,35 +1695,12 @@ impl Fp4Spec for P251Spec {
 
     #[inline]
     fn pow_pm3d4_2(x1: [Fp251; 2]) -> [Fp251; 2] {
-        #[inline(always)]
-        fn sqr2_n(mut v: [Fp251; 2], n: usize) -> [Fp251; 2] {
-            for _ in 0..n {
-                v[0] = v[0].sqr_raw();
-                v[1] = v[1].sqr_raw();
-            }
-            v
-        }
-        #[inline(always)]
-        fn mul2(a: [Fp251; 2], b: [Fp251; 2]) -> [Fp251; 2] {
-            [a[0].mul_raw(b[0]), a[1].mul_raw(b[1])]
-        }
-        let x2 = mul2(sqr2_n(x1, 1), x1);
-        let x3 = mul2(sqr2_n(x2, 1), x1);
-        let x6 = mul2(sqr2_n(x3, 3), x3);
-        let x12 = mul2(sqr2_n(x6, 6), x6);
-        let x15 = mul2(sqr2_n(x12, 3), x3);
-        let x30 = mul2(sqr2_n(x15, 15), x15);
-        let x60 = mul2(sqr2_n(x30, 30), x30);
-        let x120 = mul2(sqr2_n(x60, 60), x60);
-        let x123 = mul2(sqr2_n(x120, 3), x3);
-        let x246 = mul2(sqr2_n(x123, 123), x123);
-        let y = mul2(x246, x1);
-        let y4 = sqr2_n(y, 2);
-        let r = mul2(y4, x246);
-        [
-            Fp251::sub_p_if_ge_branchless(r[0].limbs),
-            Fp251::sub_p_if_ge_branchless(r[1].limbs),
-        ]
+        p251_pow_pm3d4_n(x1)
+    }
+
+    #[inline]
+    fn pow_pm3d4_3(x1: [Fp251; 3]) -> [Fp251; 3] {
+        p251_pow_pm3d4_n(x1)
     }
 
     #[inline]
@@ -1516,50 +1723,19 @@ impl Fp4Spec for P251Spec {
 
     #[inline]
     fn pow_pm3d4_4(x1: [Fp251; 4]) -> [Fp251; 4] {
-        #[inline(always)]
-        fn sqr4_n(mut v: [Fp251; 4], n: usize) -> [Fp251; 4] {
-            for _ in 0..n {
-                v[0] = v[0].sqr_raw();
-                v[1] = v[1].sqr_raw();
-                v[2] = v[2].sqr_raw();
-                v[3] = v[3].sqr_raw();
-            }
-            v
-        }
-        #[inline(always)]
-        fn mul4(a: [Fp251; 4], b: [Fp251; 4]) -> [Fp251; 4] {
-            [
-                a[0].mul_raw(b[0]),
-                a[1].mul_raw(b[1]),
-                a[2].mul_raw(b[2]),
-                a[3].mul_raw(b[3]),
-            ]
-        }
-        let x2 = mul4(sqr4_n(x1, 1), x1);
-        let x3 = mul4(sqr4_n(x2, 1), x1);
-        let x6 = mul4(sqr4_n(x3, 3), x3);
-        let x12 = mul4(sqr4_n(x6, 6), x6);
-        let x15 = mul4(sqr4_n(x12, 3), x3);
-        let x30 = mul4(sqr4_n(x15, 15), x15);
-        let x60 = mul4(sqr4_n(x30, 30), x30);
-        let x120 = mul4(sqr4_n(x60, 60), x60);
-        let x123 = mul4(sqr4_n(x120, 3), x3);
-        let x246 = mul4(sqr4_n(x123, 123), x123);
-        let y = mul4(x246, x1);
-        let y4 = sqr4_n(y, 2);
-        let r = mul4(y4, x246);
-        [
-            Fp251::sub_p_if_ge_branchless(r[0].limbs),
-            Fp251::sub_p_if_ge_branchless(r[1].limbs),
-            Fp251::sub_p_if_ge_branchless(r[2].limbs),
-            Fp251::sub_p_if_ge_branchless(r[3].limbs),
-        ]
+        p251_pow_pm3d4_n(x1)
     }
 
-    /// 0-loop norm-reduced cbrt for P251_C5 (p == 1 mod 9, v_3(p-1) = 4, 27-entry F_p table).
-    fn cbrt_fp2(a: Fp251_2) -> Option<Fp251_2> {
+    #[inline]
+    fn pow_pm3d4_5(x1: [Fp251; 5]) -> [Fp251; 5] {
+        p251_pow_pm3d4_n(x1)
+    }
+
+    /// 0-loop cyclotomic norm-reduced cbrt + inverse for P251_C5 (p == 1 mod 9, v_3(p-1) = 4):
+    /// Uses Granger-Scott `sqr_cyclotomic` in G_{p+1} AND returns `r^{-1} = r.frob() * u_cbrt` in 2 F_p muls!
+    fn cbrt_with_inv_fp2(a: Fp251_2) -> Option<(Fp251_2, Fp251_2)> {
         if a.is_zero() {
-            return Some(Fp251_2::ZERO);
+            return None;
         }
         let na = a.norm_fp();
         if na.is_zero() {
@@ -1576,13 +1752,24 @@ impl Fp4Spec for P251Spec {
         }
         let corr = corr_opt?;
         let u_cbrt = r_fp.mul(corr);
-        let ap = p251_pow_pp2d3(a);
+        let n_inv = u_cbrt.sqr().mul(u_cbrt); // u_cbrt^3 = na^{-1}
+        let abar_sq = a.frob().sqr();
+        let w = Fp251_2 {
+            c0: abar_sq.c0.mul(n_inv),
+            c1: abar_sq.c1.mul(n_inv),
+        };
+        let w_cbrt = p251_pow_pp2d3_cyc(w);
+        let aw = a.mul(w_cbrt);
         let r = Fp251_2 {
-            c0: ap.c0.mul(u_cbrt),
-            c1: ap.c1.mul(u_cbrt),
+            c0: aw.c0.mul(u_cbrt),
+            c1: aw.c1.mul(u_cbrt),
         };
         if r.sqr().mul(r) == a {
-            Some(r)
+            let r_inv = Fp251_2 {
+                c0: r.c0.mul(u_cbrt),
+                c1: r.c1.neg().mul(u_cbrt),
+            };
+            Some((r, r_inv))
         } else {
             None
         }

@@ -1,0 +1,19 @@
+[package]
+name = "rust_wallet_wasm_v3"
+version = "0.3.0"
+edition = "2021"
+
+[features]
+default = ["profile-p251"]
+profile-p251 = []
+
+[lib]
+name = "humbertsign_2d_v3"
+crate-type = ["cdylib", "rlib"]
+
+[profile.release]
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = "symbols"

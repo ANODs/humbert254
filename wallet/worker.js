@@ -1,10 +1,11 @@
-// Web Worker hosting the compiled Rust -> wasm32 HumbertSign-2D v2 binary.
+// Web Worker hosting the compiled Rust -> wasm32 HumbertSign-2D v3 binary.
+// Dual-profile post-Wesolowski (ePrint 2026/1486): P208_C3 (306 B) & P251_C5 (371 B).
 // Zero external JS dependencies. All cryptographic ops run inside WebAssembly.
 
 let wasm = null;
 let ex = null;
-let hasPrecomp = false;
-let precompNonce = null;
+const precompReadyByProfile = { 0: false, 1: false };
+const ctxInitedByProfile = { 0: false, 1: false };
 
 function writeBuf(kind, bytes) {
   ex.in_clear(kind);
@@ -25,6 +26,28 @@ function readMeta() {
   return JSON.parse(new TextDecoder().decode(raw));
 }
 
+function selectProfile(profileId) {
+  const pid = profileId === 1 ? 1 : 0;
+  if (ex.get_profile() !== pid) {
+    const ok = ex.set_profile(pid);
+    if (ok !== 1) throw new Error(`Profile ${pid} is not available in this WASM build`);
+  }
+  return pid;
+}
+
+function ensureProfileCtx(profileId) {
+  const pid = selectProfile(profileId);
+  if (!ctxInitedByProfile[pid]) {
+    const t0 = performance.now();
+    const ok = ex.init_ctx();
+    const initMs = performance.now() - t0;
+    if (ok !== 1) throw new Error(`WASM init_ctx() failed for profile ${pid}`);
+    ctxInitedByProfile[pid] = true;
+    return { initMs, meta: readMeta() };
+  }
+  return { initMs: 0, meta: {} };
+}
+
 async function initWasm(wasmUrl) {
   const resp = await fetch(wasmUrl);
   if (!resp.ok) {
@@ -35,34 +58,35 @@ async function initWasm(wasmUrl) {
   wasm = res.instance;
   ex = wasm.exports;
 
-  const t0 = performance.now();
-  const ok = ex.init_ctx();
-  const initMs = performance.now() - t0;
-  if (ok !== 1) throw new Error("WASM init_ctx() returned non-1");
+  const { initMs } = ensureProfileCtx(0);
+  const supportedProfiles = [0];
+  if (ex.has_profile(1) === 1) supportedProfiles.push(1);
 
   return {
     wasmBytes: bytes.byteLength,
     initMs,
+    supportedProfiles,
     exports: Object.keys(ex).filter((k) => typeof ex[k] === "function"),
   };
 }
 
-function doPrecompute(nonceBytes) {
+function doPrecompute(profileId, nonceBytes) {
   if (!ex) return null;
+  const pid = selectProfile(profileId);
+  ensureProfileCtx(pid);
   writeBuf(1, nonceBytes);
   const t0 = performance.now();
   const ok = ex.precompute_commit();
   const ms = performance.now() - t0;
   if (ok === 1) {
-    hasPrecomp = true;
-    precompNonce = new Uint8Array(nonceBytes);
-    return { ok: true, precompMs: ms, meta: readMeta() };
+    precompReadyByProfile[pid] = true;
+    return { ok: true, profileId: pid, precompMs: ms, meta: readMeta() };
   }
-  return { ok: false, precompMs: ms };
+  return { ok: false, profileId: pid, precompMs: ms };
 }
 
 self.addEventListener("message", async (ev) => {
-  const { id, cmd, payload } = ev.data;
+  const { id, cmd, payload = {} } = ev.data;
   try {
     if (cmd === "init") {
       const info = await initWasm(payload.wasmUrl);
@@ -72,22 +96,33 @@ self.addEventListener("message", async (ev) => {
 
     if (!ex) throw new Error("WASM engine is not initialized");
 
+    if (cmd === "init_profile") {
+      const pid = selectProfile(payload.profileId);
+      const { initMs, meta } = ensureProfileCtx(pid);
+      self.postMessage({ id, ok: true, result: { profileId: pid, initMs, meta } });
+      return;
+    }
+
     if (cmd === "keygen") {
+      const pid = selectProfile(payload.profileId ?? 0);
+      ensureProfileCtx(pid);
       const seed = new Uint8Array(payload.seed);
       writeBuf(0, seed);
       const t0 = performance.now();
       const slot = ex.keygen();
       const ms = performance.now() - t0;
+      if (slot < 0) throw new Error(`keygen failed (${slot})`);
       const pk = readOut(0);
       const meta = readMeta();
       self.postMessage(
-        { id, ok: true, result: { slot, pk, ms, meta } },
+        { id, ok: true, result: { profileId: pid, slot, pk, ms, meta } },
         [pk.buffer]
       );
       return;
     }
 
     if (cmd === "derive_hd_pub") {
+      const pid = selectProfile(payload.profileId ?? 0);
       const pk = new Uint8Array(payload.pk);
       const cc = new Uint8Array(payload.chainCode);
       writeBuf(2, pk);
@@ -95,28 +130,50 @@ self.addEventListener("message", async (ev) => {
       const t0 = performance.now();
       const len = ex.derive_hd_pub(payload.index >>> 0);
       const ms = performance.now() - t0;
-      if (len !== 68) throw new Error(`derive_hd_pub failed (${len})`);
+      if (len <= 0) throw new Error(`derive_hd_pub failed (${len})`);
       const childPk = readOut(2);
+      const meta = readMeta();
       self.postMessage(
-        { id, ok: true, result: { childPk, ms, index: payload.index >>> 0 } },
+        { id, ok: true, result: { profileId: pid, childPk, ms, index: payload.index >>> 0, meta } },
+        [childPk.buffer]
+      );
+      return;
+    }
+
+    if (cmd === "derive_hd_sk") {
+      const pid = selectProfile(payload.profileId ?? 0);
+      ensureProfileCtx(pid);
+      const cc = new Uint8Array(payload.chainCode);
+      writeBuf(3, cc);
+      const t0 = performance.now();
+      const childSlot = ex.derive_hd_sk(payload.slot >>> 0, payload.index >>> 0);
+      const ms = performance.now() - t0;
+      if (childSlot < 0) throw new Error(`derive_hd_sk failed (${childSlot})`);
+      const childPk = readOut(2);
+      const meta = readMeta();
+      self.postMessage(
+        { id, ok: true, result: { profileId: pid, childSlot, childPk, ms, index: payload.index >>> 0, meta } },
         [childPk.buffer]
       );
       return;
     }
 
     if (cmd === "precompute_commit") {
+      const pid = payload.profileId ?? 0;
       const nonce = new Uint8Array(payload.nonce);
-      const r = doPrecompute(nonce);
+      const r = doPrecompute(pid, nonce);
       self.postMessage({ id, ok: true, result: r });
       return;
     }
 
     if (cmd === "sign_tx") {
+      const pid = selectProfile(payload.profileId ?? 0);
+      ensureProfileCtx(pid);
       const msg = new Uint8Array(payload.msg);
       const nonce = new Uint8Array(payload.nonce);
-      const usePrecomp = payload.usePrecomp && hasPrecomp ? 1 : 0;
+      const usePrecomp = payload.usePrecomp && precompReadyByProfile[pid] ? 1 : 0;
       if (usePrecomp) {
-        hasPrecomp = false;
+        precompReadyByProfile[pid] = false;
       }
       writeBuf(1, nonce);
       writeBuf(4, msg);
@@ -127,13 +184,15 @@ self.addEventListener("message", async (ev) => {
       const sig = readOut(1);
       const meta = readMeta();
       self.postMessage(
-        { id, ok: true, result: { sig, ms, meta } },
+        { id, ok: true, result: { profileId: pid, sig, ms, meta } },
         [sig.buffer]
       );
       return;
     }
 
     if (cmd === "verify_tx") {
+      const pid = selectProfile(payload.profileId ?? 0);
+      ensureProfileCtx(pid);
       const pk = new Uint8Array(payload.pk);
       const msg = new Uint8Array(payload.msg);
       const sig = new Uint8Array(payload.sig);
@@ -148,7 +207,7 @@ self.addEventListener("message", async (ev) => {
       self.postMessage({
         id,
         ok: true,
-        result: { valid: ok === 1, ms, meta },
+        result: { profileId: pid, valid: ok === 1, ms, meta },
       });
       return;
     }

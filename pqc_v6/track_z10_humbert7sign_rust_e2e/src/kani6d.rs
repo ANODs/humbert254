@@ -888,6 +888,20 @@ fn get_inv_sums_lvl<F: FieldExt2>(ctx: &BasisCtxP7<F>, lvl_idx: usize) -> [Optio
 /// Evaluate any linear combination `sum_{c=0}^5 w_vec[c] * P_c` on `A[2^{b_bits}]` via 6D differential ladder.
 pub fn eval_6d_ladder_ctx<F: FieldExt2>(
     ctx: &BasisCtxP7<F>,
+    b_bits: usize,
+    w_vec: &[u128; 6],
+) -> [F; 8] {
+    if !crate::ladder_plan::enabled() {
+        return eval_6d_ladder_ctx_original(ctx, b_bits, w_vec);
+    }
+    let result = eval_6d_ladder_ctx_pruned(ctx, b_bits, w_vec);
+    #[cfg(feature = "ladder-check")]
+    assert_eq!(result, eval_6d_ladder_ctx_original(ctx, b_bits, w_vec), "ladder differential check");
+    result
+}
+
+fn eval_6d_ladder_ctx_original<F: FieldExt2>(
+    ctx: &BasisCtxP7<F>,
     mut b_bits: usize,
     w_vec: &[u128; 6],
 ) -> [F; 8] {
@@ -1034,6 +1048,170 @@ pub fn eval_6d_ladder_ctx<F: FieldExt2>(
             }
         }
         state[..n_sub].copy_from_slice(&nxt[..n_sub]);
+    }
+    norm_p8(state[0])
+}
+
+fn eval_6d_ladder_ctx_pruned<F: FieldExt2>(
+    ctx: &BasisCtxP7<F>,
+    mut b_bits: usize,
+    w_vec: &[u128; 6],
+) -> [F; 8] {
+    let mut w = [0u128; 6];
+    let mask = if b_bits == 128 { u128::MAX } else { (1u128 << b_bits) - 1 };
+    let mut tz = b_bits as u32;
+    let mut any_nz = false;
+    for c in 0..6 {
+        w[c] = w_vec[c] & mask;
+        if w[c] != 0 {
+            any_nz = true;
+            tz = tz.min(w[c].trailing_zeros());
+        }
+    }
+    if !any_nz {
+        return ctx.u;
+    }
+    let nz_count = w.iter().filter(|&&x| x != 0).count();
+    if nz_count == 1 {
+        if let Some(j) = (0..6).find(|&c| w[c] == 1) {
+            return ctx.lvl_sums[b_bits - 1][1usize << j];
+        }
+    }
+    let mut tz = tz as usize;
+    if b_bits - tz == 1 {
+        let mut msk = 0usize;
+        for c in 0..6 {
+            if ((w[c] >> tz) & 1) != 0 {
+                msk |= 1usize << c;
+            }
+        }
+        return ctx.lvl_sums[0][msk];
+    }
+    if b_bits - tz == 2 {
+        let mut mlo = 0usize;
+        let mut mhi = 0usize;
+        for c in 0..6 {
+            let ws = w[c] >> tz;
+            if (ws & 1) != 0 {
+                mlo |= 1usize << c;
+            }
+            if (ws & 2) != 0 {
+                mhi |= 1usize << c;
+            }
+        }
+        return translate_by_2tor_ctx(ctx, ctx.lvl_sums[1][mlo], mhi);
+    }
+    while tz > 0 && ctx.lvl_has_zero[b_bits - tz - 1] {
+        tz -= 1;
+    }
+    if tz > 0 {
+        b_bits -= tz;
+        for c in 0..6 {
+            w[c] >>= tz;
+        }
+    }
+    let lvl_idx = b_bits - 1;
+    let sums_b = &ctx.lvl_sums[lvl_idx];
+    let inv_sums_b = get_inv_sums_lvl(ctx, lvl_idx);
+
+    // Active-coordinate subset reduction (`2^d` states instead of `64` when `d < 6`)
+    // plus per-bit `h_sq[i] = wht8(sqr(state[i]))` precomputation (2x fewer squarings & WHT-8s).
+    let mut act_cols = [0usize; 6];
+    let mut d = 0usize;
+    for c in 0..6 {
+        if w[c] != 0 {
+            act_cols[d] = c;
+            d += 1;
+        }
+    }
+    let n_sub = 1usize << d;
+    let mut full_mask = [0usize; 64];
+    let mut state = &mut [[F::ZERO; 8]; 64];
+    for sub in 0..n_sub {
+        let mut fm = 0usize;
+        for k in 0..d {
+            if ((sub >> k) & 1) != 0 {
+                fm |= 1usize << act_cols[k];
+            }
+        }
+        full_mask[sub] = fm;
+        state[sub] = sums_b[fm];
+    }
+
+    let mut h_sq = [[F::ZERO; 8]; 64];
+    let mut nxt = &mut [[F::ZERO; 8]; 64];
+    let mut masks = [0usize; 128];
+    for bit_idx in 0..b_bits {
+        let mut eps_sub = 0usize;
+        for k in 0..d {
+            if ((w[act_cols[k]] >> bit_idx) & 1) != 0 {
+                eps_sub |= 1usize << k;
+            }
+        }
+        masks[bit_idx] = eps_sub;
+    }
+    let live = crate::ladder_plan::plan(&masks[..b_bits], d);
+    for bit_idx in (0..b_bits).rev() {
+        let eps_sub = masks[bit_idx];
+        if bit_idx == 0 {
+            if eps_sub == 0 {
+                return norm_p8(theta3_dbl_raw(&ctx.inv_u, &ctx.inv_a, state[0]));
+            }
+            let diff_full = full_mask[eps_sub];
+            let out = if let Some(ref inv_d) = inv_sums_b[diff_full] {
+                theta3_dadd_inv_raw(&ctx.inv_a, state[eps_sub], state[0], inv_d)
+            } else {
+                theta3_add_pm(&ctx.inv_a_eps, state[eps_sub], state[0]).0
+            };
+            return norm_p8(out);
+        }
+        let mut todo = live[bit_idx + 1];
+        while todo != 0 {
+            let sub = todo.trailing_zeros() as usize;
+            todo &= todo - 1;
+            let mut sq = [F::ZERO; 8];
+            for i in 0..8 {
+                sq[i] = state[sub][i].sqr();
+            }
+            h_sq[sub] = wht8(sq);
+        }
+        let mut todo = live[bit_idx];
+        while todo != 0 {
+            let sub = todo.trailing_zeros() as usize;
+            todo &= todo - 1;
+            let r_sub = eps_sub | sub;
+            let s_sub = eps_sub & sub;
+            let diff_sub = r_sub ^ s_sub;
+            if diff_sub == 0 {
+                let hr = &h_sq[r_sub];
+                let mut t = [F::ZERO; 8];
+                for i in 0..8 {
+                    t[i] = hr[i].sqr().mul(ctx.inv_a[i]);
+                }
+                let h = wht8(t);
+                let mut out = [F::ZERO; 8];
+                for i in 0..8 {
+                    out[i] = h[i].mul(ctx.inv_u[i]);
+                }
+                nxt[sub] = out;
+            } else if let Some(ref inv_d) = inv_sums_b[full_mask[diff_sub]] {
+                let hr = &h_sq[r_sub];
+                let hs = &h_sq[s_sub];
+                let mut p = [F::ZERO; 8];
+                for i in 0..8 {
+                    p[i] = hr[i].mul(hs[i]).mul(ctx.inv_a[i]);
+                }
+                let pp = wht8(p);
+                let mut out = [F::ZERO; 8];
+                for i in 0..8 {
+                    out[i] = pp[i].mul(inv_d[i]);
+                }
+                nxt[sub] = out;
+            } else {
+                nxt[sub] = theta3_add_pm(&ctx.inv_a_eps, state[r_sub], state[s_sub]).0;
+            }
+        }
+        std::mem::swap(&mut state, &mut nxt);
     }
     norm_p8(state[0])
 }

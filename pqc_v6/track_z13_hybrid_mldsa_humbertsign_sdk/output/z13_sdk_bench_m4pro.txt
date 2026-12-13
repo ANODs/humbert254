@@ -1,0 +1,159 @@
+================================================================================
+Track Z13 — Real Zero-Stub Hybrid PQC Signature SDK Raw Verification & Benchmark
+================================================================================
+Host CPU     : Apple M4 Pro
+OS / Kernel  : Darwin 27.2.0 arm64
+rustc        : rustc 1.99.1 (58cf8f9c3 2026-10-13)
+cargo        : cargo 1.99.1 (5f94df478 2026-08-27)
+cc           : Apple clang version 21.0.0 (clang-2100.4.1.1)
+OpenSSL      : OpenSSL 4.1.0 23 Oct 2026 (Library: OpenSSL 4.1.0 23 Oct 2026)
+Node.js      : v22.14.0
+Cargo deps   : humbert_hybrid_ffi v0.4.0 (/Users/tim/Documents/GitHub/BTC/research/humbert254_pqc_v6/track_z13_hybrid_mldsa_humbertsign_sdk/humbert_hybrid_ffi) └── humbert_hybrid_sdk v0.4.0 (/Users/tim/Documents/GitHub/BTC/research/humbert254_pqc_v6/track_z13_hybrid_mldsa_humbertsign_sdk/humbert_hybrid_sdk)  humbert_hybrid_sdk v0.4.0 (/Users/tim/Documents/GitHub/BTC/research/humbert254_pqc_v6/track_z13_hybrid_mldsa_humbertsign_sdk/humbert_hybrid_sdk)  humbert_hybrid_wasm v0.4.0 (/Users/tim/Documents/GitHub/BTC/research/humbert254_pqc_v6/track_z13_hybrid_mldsa_humbertsign_sdk/humbert_hybrid_wasm) └── humbert_hybrid_sdk v0.4.0 (/Users/tim/Documents/GitHub/BTC/research/humbert254_pqc_v6/track_z13_hybrid_mldsa_humbertsign_sdk/humbert_hybrid_sdk) 
+
+=== [1] Core Crate Unit & Adversarial Tests (cargo test --release, 18 tests) ===
+    Finished `release` profile [optimized] target(s) in 0.00s
+     Running unittests src/lib.rs (target/release/deps/humbert_hybrid_sdk-71dc48f5ded3eda9)
+
+running 18 tests
+test tests::test_01_fips202_shake_vectors ... ok
+test tests::test_02_mldsa44_ntt_algebraic_identities ... ok
+test tests::test_03_mldsa44_fips204_exact_vectors_and_pk_from_sk ... ok
+test tests::test_04_humbert_v4_p208_e2e_cold_and_warm ... ok
+test tests::test_05_humbert_v4_p251_e2e_cold_and_warm ... ok
+test tests::test_06_hybrid_v2_e2e_p208_and_sk_roundtrip ... ok
+test tests::test_08_attack_1_wrong_message ... ok
+test tests::test_07_hybrid_v2_e2e_p251 ... ok
+test tests::test_09_attack_2_mldsa_1bit_flip ... ok
+test tests::test_10_attack_3_humbert_1bit_flip_fast_reject ... ok
+test tests::test_11_attack_3b_humbert_1bit_flip_under_simulated_lattice_break ... ok
+test tests::test_12_attack_4_stripping_attack ... ok
+test tests::test_14_attack_6_cross_profile_replay ... ok
+test tests::test_13_attack_5_key_swap_mix_and_match ... ok
+test tests::test_16_attack_8_trailing_bytes ... ok
+test tests::test_15_attack_7_truncation ... ok
+test tests::test_17_attack_9_invalid_pk ... ok
+test tests::test_18_humbert_v4_rejects_noncanonical_eoff_header ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.25s
+
+     Running unittests src/bin/humbert_hybrid.rs (target/release/deps/humbert_hybrid-fc24127fbca1efdb)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests humbert_hybrid_sdk
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+=== [2] Live Bidirectional FIPS 204 ML-DSA-44 Interop vs OpenSSL 4.1.0 ===
+=== Live Bidirectional FIPS 204 ML-DSA-44 Interop vs OpenSSL 4.1.0 23 Oct 2026 (Library: OpenSSL 4.1.0 23 Oct 2026) ===
+  [PASS 1/5] seed=000000000000.. msg=   0B ctx=''                                   | PK=EXACT SK=EXACT DetSig=EXACT Rust->OSSL=OK OSSL->Rust=OK BitFlip=REJECT
+  [PASS 2/5] seed=0123456789ab.. msg=  25B ctx='HYB2-TEST'                          | PK=EXACT SK=EXACT DetSig=EXACT Rust->OSSL=OK OSSL->Rust=OK BitFlip=REJECT
+  [PASS 3/5] seed=5e99fb3f7c12.. msg= 160B ctx='HYB2-OUTER'                         | PK=EXACT SK=EXACT DetSig=EXACT Rust->OSSL=OK OSSL->Rust=OK BitFlip=REJECT
+  [PASS 4/5] seed=52eb544ccdb6.. msg=1024B ctx=''                                   | PK=EXACT SK=EXACT DetSig=EXACT Rust->OSSL=OK OSSL->Rust=OK BitFlip=REJECT
+  [PASS 5/5] seed=f8be157de4b4.. msg= 257B ctx='arbitrary-domain-context-string-v4' | PK=EXACT SK=EXACT DetSig=EXACT Rust->OSSL=OK OSSL->Rust=OK BitFlip=REJECT
+
+100% BIT-EXACT BIDIRECTIONAL FIPS 204 ML-DSA-44 INTEROP VERIFIED AGAINST OPENSSL!
+
+=== [3] Real CLI End-to-End on Sample Firmware Blob (Fresh Processes) ===
+OK keygen profile=P208_C3 pk=output/sample_firmware_p208.pk (1421 B, raw=1416 B) sk=output/sample_firmware_p208.sk (2599 B) total=29.01 ms (ml_dsa=0.053 ms, humbert_v4=28.95 ms)
+OK sign profile=P208_C3 in=output/sample_firmware.bin (4124 B) out=output/sample_firmware_p208.sig (2640 B, raw=2635 B) e_ver=125 gpv_tries=562 total=200.29 ms (ml_dsa=0.247 ms, humbert_v4=200.02 ms [commit=46.26 ms, online=153.76 ms])
+VALID profile=P208_C3 pk=1421 B sig=2640 B e_ver=125 total=16.534 ms (ml_dsa=0.061 ms, humbert_v4_cold=16.472 ms)
+OK keygen profile=P251_C5 pk=output/sample_firmware_p251.pk (1445 B, raw=1440 B) sk=output/sample_firmware_p251.sk (2599 B) total=48.88 ms (ml_dsa=0.061 ms, humbert_v4=48.82 ms)
+OK sign profile=P251_C5 in=output/sample_firmware.bin (4124 B) out=output/sample_firmware_p251.sig (2681 B, raw=2676 B) e_ver=147 gpv_tries=127 total=267.36 ms (ml_dsa=0.143 ms, humbert_v4=267.20 ms [commit=73.36 ms, online=193.83 ms])
+VALID profile=P251_C5 pk=1445 B sig=2681 B e_ver=147 total=20.190 ms (ml_dsa=0.061 ms, humbert_v4_cold=20.129 ms)
+REJECT: outer ML-DSA-44 verification failed (fast-reject)
+CLI tamper check: wrong --ctx cleanly rejected (nonzero exit)
+
+=== [4] Real C ABI Build & Execution (libhumbert_hybrid_ffi.a + examples/c_demo.c) ===
+=== humbert_hybrid_ffi C ABI Verification ===
+
+--- C ABI Demo: P208_C3 (pk=1421 B, sk=2599 B, sig=2640 B) ---
+  keygen     : OK (23.93 ms, header='HYB2', prof=0x01)
+  sign       : OK (193.10 ms, 2640 B)
+  verify_cold: VALID (14.630 ms)
+  verify_warm: VALID (11.365 ms)
+  tamper tests: ALL 4 REJECTED (wrong-msg=0, mldsa-flip=0, humbert-flip=0 [0.013 ms fast-reject], trunc=0)
+
+--- C ABI Demo: P251_C5 (pk=1445 B, sk=2599 B, sig=2681 B) ---
+  keygen     : OK (59.59 ms, header='HYB2', prof=0x02)
+  sign       : OK (501.73 ms, 2681 B)
+  verify_cold: VALID (20.393 ms)
+  verify_warm: VALID (16.037 ms)
+  tamper tests: ALL 4 REJECTED (wrong-msg=0, mldsa-flip=0, humbert-flip=0 [0.014 ms fast-reject], trunc=0)
+
+ALL C ABI TESTS PASSED!
+
+=== [5] Real WASM Build (wasm32-unknown-unknown) & Node.js V8 E2E Benchmark ===
+=== Node.js v22.14.0 V8 WASM E2E Test & Benchmark ===
+WASM binary: /Users/tim/Documents/GitHub/BTC/research/humbert254_pqc_v6/track_z13_hybrid_mldsa_humbertsign_sdk/target/wasm32-unknown-unknown/wasm-release/humbert_hybrid_wasm.wasm
+  Raw  size: 773,220 bytes (755.1 KiB)
+  Gzip size: 225,717 bytes (220.4 KiB)
+
+--- WASM Profile P208_C3 (expected pk=1421 B, sig=2640 B) ---
+  init       : 132.89 ms | meta={"profile":"P208_C3","e_ver":125,"pk_bytes":1421,"sig_bytes":2640}
+  keygen     : 161.12 ms | pk=1421 B | slot=0
+  sign (full): 899.28 ms | sig=2640 B | e_ver=125 | gpv_tries=25
+  sign split : commit=339.96 ms | online=640.14 ms
+  verify cold: 82.42 ms | meta={"ok":true,"profile":"P208_C3","e_ver":125,"warm":false}
+  prepare_pk : 15.48 ms
+  verify warm: 68.01 ms (median of 3: [67.52, 68.01, 68.30])
+  tamper rej : REJECTED in 0.107 ms | meta={"ok":false,"error":"outer ML-DSA-44 verification failed (fast-reject)"}
+
+--- WASM Profile P251_C5 (expected pk=1445 B, sig=2681 B) ---
+  init       : 137.39 ms | meta={"profile":"P251_C5","e_ver":147,"pk_bytes":1445,"sig_bytes":2681}
+  keygen     : 152.60 ms | pk=1445 B | slot=0
+  sign (full): 1531.15 ms | sig=2681 B | e_ver=147 | gpv_tries=459
+  sign split : commit=571.26 ms | online=1492.87 ms
+  verify cold: 106.36 ms | meta={"ok":true,"profile":"P251_C5","e_ver":147,"warm":false}
+  prepare_pk : 23.10 ms
+  verify warm: 81.84 ms (median of 3: [81.57, 81.84, 82.50])
+  tamper rej : REJECTED in 0.063 ms | meta={"ok":false,"error":"outer ML-DSA-44 verification failed (fast-reject)"}
+
+ALL WASM NODE.JS V8 TESTS PASSED!
+
+=== [6] Native Apple M4 Pro Full Benchmark (iters=20, ML-DSA iters=400) ===
+==========================================================================
+ Track Z13 — REAL ZERO-STUB HybridSign-v2 Benchmark (Apple Silicon Rust)
+   ML-DSA-44 (FIPS 204) + HumbertSign-2D v4 (ZK-NIST-64, 8D Klein-GPV)
+   iters=20 (ML-DSA standalone=400)
+==========================================================================
+
+[1] Standalone FIPS 204 ML-DSA-44 (pk=1,312 B, sk=2,560 B, sig=2,420 B):
+    KeyGen      : median =   0.040 ms | mean =   0.042 ms
+    Sign        : median =   0.111 ms | mean =   0.139 ms
+    Cold Verify : median =   0.041 ms | mean =   0.044 ms
+    Warm Verify : median =   0.012 ms | mean =   0.013 ms
+
+[2] Profile P208_C3 (e_ver=125, Humbert pk=104 B, sig=215 B | Hybrid raw pk=1416 B, sig=2635 B | framed pk=1421 B, sig=2640 B):
+    KeyGen (Hybrid)     : median =   31.50 ms (mean   32.43 ms) | ML-DSA =  0.044 ms | Humbert-v4 =   31.45 ms
+    Sign Full (Hybrid)  : median =  176.44 ms (mean  181.58 ms) | ML-DSA =  0.134 ms | Humbert-v4 =  176.27 ms
+      Humbert-v4 Split  : commit =   49.18 ms | online =  128.16 ms | LLL+KleinGPV =  10.18 ms (mean GPV tries = 161.4)
+    Cold Verify (Hybrid): median =  14.961 ms (mean  14.987 ms) | ML-DSA =  0.048 ms | Humbert-v4 =  14.909 ms [basis=7.22, kani4d=5.91, ferrari=1.51]
+    Warm Verify (Hybrid): median =  12.025 ms (mean  12.008 ms) | ML-DSA =  0.018 ms | Humbert-v4 =  12.007 ms [basis=4.13, kani4d=6.20, ferrari=1.51]
+    DoS Fast-Reject     : median =   0.017 ms (mean   0.018 ms) [tampered sig rejected at outer ML-DSA-44]
+
+[2] Profile P251_C5 (e_ver=147, Humbert pk=128 B, sig=256 B | Hybrid raw pk=1440 B, sig=2676 B | framed pk=1445 B, sig=2681 B):
+    KeyGen (Hybrid)     : median =   45.74 ms (mean   50.11 ms) | ML-DSA =  0.044 ms | Humbert-v4 =   45.69 ms
+    Sign Full (Hybrid)  : median =  280.04 ms (mean  297.35 ms) | ML-DSA =  0.120 ms | Humbert-v4 =  279.85 ms
+      Humbert-v4 Split  : commit =   79.78 ms | online =  190.47 ms | LLL+KleinGPV =  12.04 ms (mean GPV tries = 114.9)
+    Cold Verify (Hybrid): median =  20.401 ms (mean  20.576 ms) | ML-DSA =  0.048 ms | Humbert-v4 =  20.354 ms [basis=10.13, kani4d=8.09, ferrari=1.90]
+    Warm Verify (Hybrid): median =  16.298 ms (mean  16.137 ms) | ML-DSA =  0.018 ms | Humbert-v4 =  16.279 ms [basis=5.84, kani4d=8.19, ferrari=1.97]
+    DoS Fast-Reject     : median =   0.019 ms (mean   0.021 ms) [tampered sig rejected at outer ML-DSA-44]
+
+=== [7] Artifact Sizes ===
+-rwxr-xr-x  1 tim  staff   6.4M Dec 14 01:33 output/c_demo
+-rw-r--r--@ 1 tim  staff   4.0K Dec 14 01:32 output/sample_firmware.bin
+-rw-r--r--@ 1 tim  staff   1.4K Dec 14 01:33 output/sample_firmware_p208.pk
+-rw-r--r--@ 1 tim  staff   2.6K Dec 14 01:33 output/sample_firmware_p208.sig
+-rw-r--r--@ 1 tim  staff   2.5K Dec 14 01:33 output/sample_firmware_p208.sk
+-rw-r--r--@ 1 tim  staff   1.4K Dec 14 01:33 output/sample_firmware_p251.pk
+-rw-r--r--@ 1 tim  staff   2.6K Dec 14 01:33 output/sample_firmware_p251.sig
+-rw-r--r--@ 1 tim  staff   2.5K Dec 14 01:33 output/sample_firmware_p251.sk
+-rwxr-xr-x@ 1 tim  staff   5.3M Dec 14 01:32 target/release/humbert-hybrid
+-rw-r--r--@ 1 tim  staff    24M Dec 14 01:32 target/release/libhumbert_hybrid_ffi.a
+-rwxr-xr-x@ 1 tim  staff   755K Dec 14 01:32 target/wasm32-unknown-unknown/wasm-release/humbert_hybrid_wasm.wasm

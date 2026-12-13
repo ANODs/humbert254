@@ -556,6 +556,32 @@ pub fn step_h7_push_fast<F: FieldExt2>(
     norm_p8_checked(out)
 }
 
+// Homogeneous degree two. Keep zero rejection at each step.
+#[inline]
+pub(crate) fn step_h7_push_raw_checked<F: FieldExt2>(
+    v_p: &[F; 8],
+    b9: usize,
+    inv_unext: &[F; 8],
+) -> Option<[F; 8]> {
+    let (base, b) = if b9 == 8 {
+        (apply_s0(v_p), 0usize)
+    } else {
+        (*v_p, b9)
+    };
+    let twisted = apply_phase_twist(&base, b);
+    let h1 = wht8(twisted);
+    let mut sq = [F::ZERO; 8];
+    for a in 0..8 {
+        sq[a] = h1[a].sqr();
+    }
+    let yp = wht8(sq);
+    let mut out = [F::ZERO; 8];
+    for a in 0..8 {
+        out[a] = yp[a].mul(inv_unext[a]);
+    }
+    out.iter().any(|x| !x.is_zero()).then_some(out)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

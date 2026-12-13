@@ -1,0 +1,2543 @@
+{
+  "suite_name": "Humbert254 External Cryptanalysis Challenge Suite (Track Z16, v1.0)",
+  "generated_by": "generate_cryptanalysis_challenges.py (deterministic, zero external deps)",
+  "policy": "Public challenge file contains ZERO secret walk indices. Every instance commits the SHA-256 digest of its canonical walk from E_0^g; any valid O_F-linear isogeny E_0^g -> A_pk or verified non-scalar O_F-linear endomorphism of A_pk counts as a full break regardless of whether it equals the committed path.",
+  "h5_challenges": [
+    {
+      "challenge_id": "H5-16b",
+      "variety": "H_5",
+      "genus": 2,
+      "rm_ring": "O_5 = Z[(1+sqrt(5))/2]",
+      "tier": "toy_full_mixing",
+      "challenge_statement": "Find an O_5-linear isogeny E_0^2 -> A_pk or a non-scalar O_5-linear endomorphism of A_pk",
+      "prime": {
+        "p_dec": "35111",
+        "p_hex": "0x8927",
+        "bit_length": 16,
+        "form_c_2f_m1": "4389 * 2^3 - 1",
+        "cofactor_c": "4389",
+        "v2_p_plus_1": 3,
+        "p_mod_4": 3,
+        "p_mod_5": 1,
+        "p_mod_7": 6,
+        "p_mod_8": 7,
+        "p_mod_9": 2,
+        "certified_prime_mr64": true
+      },
+      "starting_variety": {
+        "base": "E_0^2 where E_0: y^2 = x^3 + x over F_{p^2} = F_p[i], Phi = [[0,1],[1,-1]]",
+        "gluing_step0_a1": [
+          "32661",
+          "0"
+        ],
+        "gluing_step0_b1": [
+          "9381",
+          "0"
+        ],
+        "gluing_step0_t_split": [
+          "1912",
+          "0"
+        ]
+      },
+      "security_estimates": {
+        "log2_p": 15.0996,
+        "log2_mass_oriented": 24.292,
+        "log2_mass_unoriented": 23.292,
+        "cl_mitm_unoriented_bits": 11.65,
+        "cl_split_locus_vertex_bits": 11.78,
+        "cl_split_locus_t2edge_bits": 13.78,
+        "cl_wesolowski_asymp_p23_bits": 10.07,
+        "q_grover_split_bits": 5.89,
+        "q_tani_wesolowski_asymp_p49_bits": 6.71,
+        "full_mixing_steps_min": 12
+      },
+      "public_challenge": {
+        "walk_steps_after_glue": 12,
+        "total_22_isogeny_steps": 13,
+        "a_pk": [
+          "7687",
+          "2026"
+        ],
+        "b_pk": [
+          "21985",
+          "31097"
+        ],
+        "tau_mod_pk": [
+          [
+            "6834",
+            "5257"
+          ],
+          [
+            "4948",
+            "32946"
+          ]
+        ],
+        "canon_unoriented_ab": [
+          [
+            "6834",
+            "5257"
+          ],
+          [
+            "4948",
+            "32946"
+          ]
+        ],
+        "delta_E_nonzero": true,
+        "secret_path_sha256": "3af01eddf67943595b7dc37da4333ec693842d05fb5f65d7cc00ddca21607e18",
+        "commitment_format": "SHA256('H5-FERRARI-PATH-V1|p=<dec>|glue=E0xE0->(-7744/9261,234256/194481)|steps=<s0,s1,...>')"
+      }
+    },
+    {
+      "challenge_id": "H5-20b",
+      "variety": "H_5",
+      "genus": 2,
+      "rm_ring": "O_5 = Z[(1+sqrt(5))/2]",
+      "tier": "toy_full_mixing",
+      "challenge_statement": "Find an O_5-linear isogeny E_0^2 -> A_pk or a non-scalar O_5-linear endomorphism of A_pk",
+      "prime": {
+        "p_dec": "557759",
+        "p_hex": "0x882bf",
+        "bit_length": 20,
+        "form_c_2f_m1": "8715 * 2^6 - 1",
+        "cofactor_c": "8715",
+        "v2_p_plus_1": 6,
+        "p_mod_4": 3,
+        "p_mod_5": 4,
+        "p_mod_7": 6,
+        "p_mod_8": 7,
+        "p_mod_9": 2,
+        "certified_prime_mr64": true
+      },
+      "starting_variety": {
+        "base": "E_0^2 where E_0: y^2 = x^3 + x over F_{p^2} = F_p[i], Phi = [[0,1],[1,-1]]",
+        "gluing_step0_a1": [
+          "59744",
+          "0"
+        ],
+        "gluing_step0_b1": [
+          "20180",
+          "0"
+        ],
+        "gluing_step0_t_split": [
+          "269395",
+          "0"
+        ]
+      },
+      "security_estimates": {
+        "log2_p": 19.0893,
+        "log2_mass_oriented": 32.272,
+        "log2_mass_unoriented": 31.272,
+        "cl_mitm_unoriented_bits": 15.64,
+        "cl_split_locus_vertex_bits": 15.77,
+        "cl_split_locus_t2edge_bits": 17.77,
+        "cl_wesolowski_asymp_p23_bits": 12.73,
+        "q_grover_split_bits": 7.88,
+        "q_tani_wesolowski_asymp_p49_bits": 8.48,
+        "full_mixing_steps_min": 16
+      },
+      "public_challenge": {
+        "walk_steps_after_glue": 16,
+        "total_22_isogeny_steps": 17,
+        "a_pk": [
+          "226853",
+          "52629"
+        ],
+        "b_pk": [
+          "247101",
+          "87576"
+        ],
+        "tau_mod_pk": [
+          [
+            "176545",
+            "87220"
+          ],
+          [
+            "150887",
+            "191265"
+          ]
+        ],
+        "canon_unoriented_ab": [
+          [
+            "176545",
+            "87220"
+          ],
+          [
+            "150887",
+            "191265"
+          ]
+        ],
+        "delta_E_nonzero": true,
+        "secret_path_sha256": "d4d1b8c2748e2ef10640f03f5a5ef187ac44d71c24f4385520c34511d615ce63",
+        "commitment_format": "SHA256('H5-FERRARI-PATH-V1|p=<dec>|glue=E0xE0->(-7744/9261,234256/194481)|steps=<s0,s1,...>')"
+      }
+    },
+    {
+      "challenge_id": "H5-24b",
+      "variety": "H_5",
+      "genus": 2,
+      "rm_ring": "O_5 = Z[(1+sqrt(5))/2]",
+      "tier": "toy_small_crypto",
+      "challenge_statement": "Find an O_5-linear isogeny E_0^2 -> A_pk or a non-scalar O_5-linear endomorphism of A_pk",
+      "prime": {
+        "p_dec": "8912999",
+        "p_hex": "0x880067",
+        "bit_length": 24,
+        "form_c_2f_m1": "1114125 * 2^3 - 1",
+        "cofactor_c": "1114125",
+        "v2_p_plus_1": 3,
+        "p_mod_4": 3,
+        "p_mod_5": 4,
+        "p_mod_7": 4,
+        "p_mod_8": 7,
+        "p_mod_9": 2,
+        "certified_prime_mr64": true
+      },
+      "starting_variety": {
+        "base": "E_0^2 where E_0: y^2 = x^3 + x over F_{p^2} = F_p[i], Phi = [[0,1],[1,-1]]",
+        "gluing_step0_a1": [
+          "8377891",
+          "0"
+        ],
+        "gluing_step0_b1": [
+          "3741810",
+          "0"
+        ],
+        "gluing_step0_t_split": [
+          "1576450",
+          "0"
+        ]
+      },
+      "security_estimates": {
+        "log2_p": 23.0875,
+        "log2_mass_oriented": 40.268,
+        "log2_mass_unoriented": 39.268,
+        "cl_mitm_unoriented_bits": 19.63,
+        "cl_split_locus_vertex_bits": 19.77,
+        "cl_split_locus_t2edge_bits": 21.77,
+        "cl_wesolowski_asymp_p23_bits": 15.39,
+        "q_grover_split_bits": 9.88,
+        "q_tani_wesolowski_asymp_p49_bits": 10.26,
+        "full_mixing_steps_min": 20
+      },
+      "public_challenge": {
+        "walk_steps_after_glue": 20,
+        "total_22_isogeny_steps": 21,
+        "a_pk": [
+          "5029753",
+          "5548539"
+        ],
+        "b_pk": [
+          "4420487",
+          "7394151"
+        ],
+        "tau_mod_pk": [
+          [
+            "6824842",
+            "3262290"
+          ],
+          [
+            "3388055",
+            "1039761"
+          ]
+        ],
+        "canon_unoriented_ab": [
+          [
+            "5029753",
+            "5548539"
+          ],
+          [
+            "4420487",
+            "7394151"
+          ]
+        ],
+        "delta_E_nonzero": true,
+        "secret_path_sha256": "1009baebaf4ae33abbe2d27b6364b10d64d94b33deec7e0cc1ea7bcef717a11a",
+        "commitment_format": "SHA256('H5-FERRARI-PATH-V1|p=<dec>|glue=E0xE0->(-7744/9261,234256/194481)|steps=<s0,s1,...>')"
+      },
+      "bounded_toy_subchallenge": {
+        "walk_steps_after_glue": 14,
+        "total_22_isogeny_steps": 15,
+        "a_pk": [
+          "5634668",
+          "8061638"
+        ],
+        "b_pk": [
+          "8368423",
+          "7290787"
+        ],
+        "tau_mod_pk": [
+          [
+            "7756846",
+            "3828314"
+          ],
+          [
+            "5506333",
+            "5092833"
+          ]
+        ],
+        "canon_unoriented_ab": [
+          [
+            "5634668",
+            "8061638"
+          ],
+          [
+            "8368423",
+            "7290787"
+          ]
+        ],
+        "delta_E_nonzero": true,
+        "secret_path_sha256": "6a1fdc0d65dd8249126656efbadd1d2f2bec39b62f7e3bd180482043b68029c0",
+        "commitment_format": "SHA256('H5-FERRARI-PATH-V1|p=<dec>|glue=E0xE0->(-7744/9261,234256/194481)|steps=<s0,s1,...>')",
+        "scope_warning": "Bounded-depth toy regression instance (L_toy=14 < full_mixing=20) solvable in seconds via MITM; the official public_challenge above uses full Ramanujan mixing L=20."
+      }
+    },
+    {
+      "challenge_id": "H5-32b",
+      "variety": "H_5",
+      "genus": 2,
+      "rm_ring": "O_5 = Z[(1+sqrt(5))/2]",
+      "tier": "challenge_small",
+      "challenge_statement": "Find an O_5-linear isogeny E_0^2 -> A_pk or a non-scalar O_5-linear endomorphism of A_pk",
+      "prime": {
+        "p_dec": "2281702259",
+        "p_hex": "0x88000373",
+        "bit_length": 32,
+        "form_c_2f_m1": "570425565 * 2^2 - 1",
+        "cofactor_c": "570425565",
+        "v2_p_plus_1": 2,
+        "p_mod_4": 3,
+        "p_mod_5": 4,
+        "p_mod_7": 4,
+        "p_mod_8": 3,
+        "p_mod_9": 2,
+        "certified_prime_mr64": true
+      },
+      "starting_variety": {
+        "base": "E_0^2 where E_0: y^2 = x^3 + x over F_{p^2} = F_p[i], Phi = [[0,1],[1,-1]]",
+        "gluing_step0_a1": [
+          "1259974662",
+          "0"
+        ],
+        "gluing_step0_b1": [
+          "303760025",
+          "0"
+        ],
+        "gluing_step0_t_split": [
+          "2033353715",
+          "0"
+        ]
+      },
+      "security_estimates": {
+        "log2_p": 31.0875,
+        "log2_mass_oriented": 56.268,
+        "log2_mass_unoriented": 55.268,
+        "cl_mitm_unoriented_bits": 27.63,
+        "cl_split_locus_vertex_bits": 27.77,
+        "cl_split_locus_t2edge_bits": 29.77,
+        "cl_wesolowski_asymp_p23_bits": 20.72,
+        "q_grover_split_bits": 13.88,
+        "q_tani_wesolowski_asymp_p49_bits": 13.82,
+        "full_mixing_steps_min": 28
+      },
+      "public_challenge": {
+        "walk_steps_after_glue": 48,
+        "total_22_isogeny_steps": 49,
+        "a_pk": [
+          "262249664",
+          "276204520"
+        ],
+        "b_pk": [
+          "2225933007",
+          "954712159"
+        ],
+        "tau_mod_pk": [
+          [
+            "1099346664",
+            "1644396989"
+          ],
+          [
+            "552471553",
+            "573420942"
+          ]
+        ],
+        "canon_unoriented_ab": [
+          [
+            "262249664",
+            "276204520"
+          ],
+          [
+            "2225933007",
+            "954712159"
+          ]
+        ],
+        "delta_E_nonzero": true,
+        "secret_path_sha256": "b31bd3384240e1d1ed18d44d2370837e6c7c2243f838658be2ebcf2578214d6d",
+        "commitment_format": "SHA256('H5-FERRARI-PATH-V1|p=<dec>|glue=E0xE0->(-7744/9261,234256/194481)|steps=<s0,s1,...>')"
+      }
+    },
+    {
+      "challenge_id": "H5-48b",
+      "variety": "H_5",
+      "genus": 2,
+      "rm_ring": "O_5 = Z[(1+sqrt(5))/2]",
+      "tier": "challenge_medium",
+      "challenge_statement": "Find an O_5-linear isogeny E_0^2 -> A_pk or a non-scalar O_5-linear endomorphism of A_pk",
+      "prime": {
+        "p_dec": "149533581377891",
+        "p_hex": "0x880000000163",
+        "bit_length": 48,
+        "form_c_2f_m1": "37383395344473 * 2^2 - 1",
+        "cofactor_c": "37383395344473",
+        "v2_p_plus_1": 2,
+        "p_mod_4": 3,
+        "p_mod_5": 1,
+        "p_mod_7": 4,
+        "p_mod_8": 3,
+        "p_mod_9": 2,
+        "certified_prime_mr64": true
+      },
+      "starting_variety": {
+        "base": "E_0^2 where E_0: y^2 = x^3 + x over F_{p^2} = F_p[i], Phi = [[0,1],[1,-1]]",
+        "gluing_step0_a1": [
+          "104952842992796",
+          "0"
+        ],
+        "gluing_step0_b1": [
+          "5472156656263",
+          "0"
+        ],
+        "gluing_step0_t_split": [
+          "26448116434186",
+          "0"
+        ]
+      },
+      "security_estimates": {
+        "log2_p": 47.0875,
+        "log2_mass_oriented": 88.268,
+        "log2_mass_unoriented": 87.268,
+        "cl_mitm_unoriented_bits": 43.63,
+        "cl_split_locus_vertex_bits": 43.77,
+        "cl_split_locus_t2edge_bits": 45.77,
+        "cl_wesolowski_asymp_p23_bits": 31.39,
+        "q_grover_split_bits": 21.88,
+        "q_tani_wesolowski_asymp_p49_bits": 20.93,
+        "full_mixing_steps_min": 44
+      },
+      "public_challenge": {
+        "walk_steps_after_glue": 64,
+        "total_22_isogeny_steps": 65,
+        "a_pk": [
+          "125347028480248",
+          "15523824099742"
+        ],
+        "b_pk": [
+          "74737843306007",
+          "118961819016289"
+        ],
+        "tau_mod_pk": [
+          [
+            "19603790377861",
+            "91694622096992"
+          ],
+          [
+            "4915365977592",
+            "101686218731537"
+          ]
+        ],
+        "canon_unoriented_ab": [
+          [
+            "19603790377861",
+            "91694622096992"
+          ],
+          [
+            "4915365977592",
+            "101686218731537"
+          ]
+        ],
+        "delta_E_nonzero": true,
+        "secret_path_sha256": "4f7fec2c35d5273f861f37af8310b0d95372b8623799aecf7b472d90deccaae1",
+        "commitment_format": "SHA256('H5-FERRARI-PATH-V1|p=<dec>|glue=E0xE0->(-7744/9261,234256/194481)|steps=<s0,s1,...>')"
+      }
+    },
+    {
+      "challenge_id": "H5-64b",
+      "variety": "H_5",
+      "genus": 2,
+      "rm_ring": "O_5 = Z[(1+sqrt(5))/2]",
+      "tier": "challenge_medium",
+      "challenge_statement": "Find an O_5-linear isogeny E_0^2 -> A_pk or a non-scalar O_5-linear endomorphism of A_pk",
+      "prime": {
+        "p_dec": "9799832789158199339",
+        "p_hex": "0x880000000000002b",
+        "bit_length": 64,
+        "form_c_2f_m1": "2449958197289549835 * 2^2 - 1",
+        "cofactor_c": "2449958197289549835",
+        "v2_p_plus_1": 2,
+        "p_mod_4": 3,
+        "p_mod_5": 4,
+        "p_mod_7": 6,
+        "p_mod_8": 3,
+        "p_mod_9": 2,
+        "certified_prime_mr64": true
+      },
+      "starting_variety": {
+        "base": "E_0^2 where E_0: y^2 = x^3 + x over F_{p^2} = F_p[i], Phi = [[0,1],[1,-1]]",
+        "gluing_step0_a1": [
+          "5249645877012614935",
+          "0"
+        ],
+        "gluing_step0_b1": [
+          "7021094613407720360",
+          "0"
+        ],
+        "gluing_step0_t_split": [
+          "4733252571634232335",
+          "0"
+        ]
+      },
+      "security_estimates": {
+        "log2_p": 63.0875,
+        "log2_mass_oriented": 120.268,
+        "log2_mass_unoriented": 119.268,
+        "cl_mitm_unoriented_bits": 59.63,
+        "cl_split_locus_vertex_bits": 59.77,
+        "cl_split_locus_t2edge_bits": 61.77,
+        "cl_wesolowski_asymp_p23_bits": 42.06,
+        "q_grover_split_bits": 29.88,
+        "q_tani_wesolowski_asymp_p49_bits": 28.04,
+        "full_mixing_steps_min": 60
+      },
+      "public_challenge": {
+        "walk_steps_after_glue": 80,
+        "total_22_isogeny_steps": 81,
+        "a_pk": [
+          "6396729076963000801",
+          "8228062063972314818"
+        ],
+        "b_pk": [
+          "5215023625902650150",
+          "6245921456052310156"
+        ],
+        "tau_mod_pk": [
+          [
+            "7598756326377109668",
+            "3109426435793045905"
+          ],
+          [
+            "8446947844657380137",
+            "4383674046765597598"
+          ]
+        ],
+        "canon_unoriented_ab": [
+          [
+            "6396729076963000801",
+            "8228062063972314818"
+          ],
+          [
+            "5215023625902650150",
+            "6245921456052310156"
+          ]
+        ],
+        "delta_E_nonzero": true,
+        "secret_path_sha256": "c6f4de0aade2fd7dc0e9a1bb5f7002fc1faa0f9b70849af0c543310c0453c002",
+        "commitment_format": "SHA256('H5-FERRARI-PATH-V1|p=<dec>|glue=E0xE0->(-7744/9261,234256/194481)|steps=<s0,s1,...>')"
+      }
+    },
+    {
+      "challenge_id": "H5-96b",
+      "variety": "H_5",
+      "genus": 2,
+      "rm_ring": "O_5 = Z[(1+sqrt(5))/2]",
+      "tier": "challenge_hard",
+      "challenge_statement": "Find an O_5-linear isogeny E_0^2 -> A_pk or a non-scalar O_5-linear endomorphism of A_pk",
+      "prime": {
+        "p_dec": "42089961335702929346570223971",
+        "p_hex": "0x880000000000000000000163",
+        "bit_length": 96,
+        "form_c_2f_m1": "10522490333925732336642555993 * 2^2 - 1",
+        "cofactor_c": "10522490333925732336642555993",
+        "v2_p_plus_1": 2,
+        "p_mod_4": 3,
+        "p_mod_5": 1,
+        "p_mod_7": 4,
+        "p_mod_8": 3,
+        "p_mod_9": 2,
+        "certified_prime_mr64": true
+      },
+      "starting_variety": {
+        "base": "E_0^2 where E_0: y^2 = x^3 + x over F_{p^2} = F_p[i], Phi = [[0,1],[1,-1]]",
+        "gluing_step0_a1": [
+          "35840776924020440646480162642",
+          "0"
+        ],
+        "gluing_step0_b1": [
+          "11507156196334473564806530246",
+          "0"
+        ],
+        "gluing_step0_t_split": [
+          "19470186196107477520862416532",
+          "0"
+        ]
+      },
+      "security_estimates": {
+        "log2_p": 95.0875,
+        "log2_mass_oriented": 184.268,
+        "log2_mass_unoriented": 183.268,
+        "cl_mitm_unoriented_bits": 91.63,
+        "cl_split_locus_vertex_bits": 91.77,
+        "cl_split_locus_t2edge_bits": 93.77,
+        "cl_wesolowski_asymp_p23_bits": 63.39,
+        "q_grover_split_bits": 45.88,
+        "q_tani_wesolowski_asymp_p49_bits": 42.26,
+        "full_mixing_steps_min": 92
+      },
+      "public_challenge": {
+        "walk_steps_after_glue": 112,
+        "total_22_isogeny_steps": 113,
+        "a_pk": [
+          "26200140652777242405189404776",
+          "41423565235366456348815174297"
+        ],
+        "b_pk": [
+          "41329616178524746718406404273",
+          "10229136040760113779274422366"
+        ],
+        "tau_mod_pk": [
+          [
+            "31621433392312905252011983331",
+            "8816879622952309590304010190"
+          ],
+          [
+            "6402372093663719451558498993",
+            "7280644780768742599766225653"
+          ]
+        ],
+        "canon_unoriented_ab": [
+          [
+            "26200140652777242405189404776",
+            "41423565235366456348815174297"
+          ],
+          [
+            "41329616178524746718406404273",
+            "10229136040760113779274422366"
+          ]
+        ],
+        "delta_E_nonzero": true,
+        "secret_path_sha256": "ca1eeffcc520a648ca81774ef330627942da14edd2f341b3e31eb947013924b9",
+        "commitment_format": "SHA256('H5-FERRARI-PATH-V1|p=<dec>|glue=E0xE0->(-7744/9261,234256/194481)|steps=<s0,s1,...>')"
+      }
+    },
+    {
+      "challenge_id": "H5-136b",
+      "variety": "H_5",
+      "genus": 2,
+      "rm_ring": "O_5 = Z[(1+sqrt(5))/2]",
+      "tier": "retired_cs_bench",
+      "challenge_statement": "Find an O_5-linear isogeny E_0^2 -> A_pk or a non-scalar O_5-linear endomorphism of A_pk",
+      "prime": {
+        "p_dec": "78264944391815846596576159709306688634879",
+        "p_hex": "0xe5ffffffffffffffffffffffffffffffff",
+        "bit_length": 136,
+        "form_c_2f_m1": "115 * 2^129 - 1",
+        "cofactor_c": "115",
+        "v2_p_plus_1": 129,
+        "p_mod_4": 3,
+        "p_mod_5": 4,
+        "p_mod_7": 2,
+        "p_mod_8": 7,
+        "p_mod_9": 1,
+        "certified_prime_mr64": true
+      },
+      "starting_variety": {
+        "base": "E_0^2 where E_0: y^2 = x^3 + x over F_{p^2} = F_p[i], Phi = [[0,1],[1,-1]]",
+        "gluing_step0_a1": [
+          "70464648130759154402575533922492081831078",
+          "0"
+        ],
+        "gluing_step0_b1": [
+          "8440964457290621615289848108055325682801",
+          "0"
+        ],
+        "gluing_step0_t_split": [
+          "16504852218682253363903815993119097603275",
+          "0"
+        ]
+      },
+      "security_estimates": {
+        "log2_p": 135.8455,
+        "log2_mass_oriented": 265.784,
+        "log2_mass_unoriented": 264.784,
+        "cl_mitm_unoriented_bits": 132.39,
+        "cl_split_locus_vertex_bits": 132.52,
+        "cl_split_locus_t2edge_bits": 134.52,
+        "cl_wesolowski_asymp_p23_bits": 90.56,
+        "q_grover_split_bits": 66.26,
+        "q_tani_wesolowski_asymp_p49_bits": 60.38,
+        "full_mixing_steps_min": 133
+      },
+      "public_challenge": {
+        "walk_steps_after_glue": 152,
+        "total_22_isogeny_steps": 153,
+        "a_pk": [
+          "8221974127049917505448919991001362350095",
+          "58559791044751842319145652519200444836474"
+        ],
+        "b_pk": [
+          "41858036857631555933830200988173881493147",
+          "54824331257792812810592507227791585576747"
+        ],
+        "tau_mod_pk": [
+          [
+            "48827301247879639330015491268329807920303",
+            "43063895249244081728098171393530038978999"
+          ],
+          [
+            "9369754853456098376758244447333327187485",
+            "1915280716215310697821720968574229216197"
+          ]
+        ],
+        "canon_unoriented_ab": [
+          [
+            "8221974127049917505448919991001362350095",
+            "58559791044751842319145652519200444836474"
+          ],
+          [
+            "41858036857631555933830200988173881493147",
+            "54824331257792812810592507227791585576747"
+          ]
+        ],
+        "delta_E_nonzero": true,
+        "secret_path_sha256": "4a1c1d23f1bc72d76a7c111abae3ddd9c33106969e2dca53b06dcd381e6f2222",
+        "commitment_format": "SHA256('H5-FERRARI-PATH-V1|p=<dec>|glue=E0xE0->(-7744/9261,234256/194481)|steps=<s0,s1,...>')"
+      }
+    },
+    {
+      "challenge_id": "H5-208b",
+      "variety": "H_5",
+      "genus": 2,
+      "rm_ring": "O_5 = Z[(1+sqrt(5))/2]",
+      "tier": "nist_l1_compact",
+      "challenge_statement": "Find an O_5-linear isogeny E_0^2 -> A_pk or a non-scalar O_5-linear endomorphism of A_pk",
+      "prime": {
+        "p_dec": "308532104497726132904056721729503219684262974806296224377864191",
+        "p_hex": "0xbfffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "bit_length": 208,
+        "form_c_2f_m1": "3 * 2^206 - 1",
+        "cofactor_c": "3",
+        "v2_p_plus_1": 206,
+        "p_mod_4": 3,
+        "p_mod_5": 1,
+        "p_mod_7": 4,
+        "p_mod_8": 7,
+        "p_mod_9": 2,
+        "certified_prime_mr64": true
+      },
+      "starting_variety": {
+        "base": "E_0^2 where E_0: y^2 = x^3 + x over F_{p^2} = F_p[i], Phi = [[0,1],[1,-1]]",
+        "gluing_step0_a1": [
+          "224944257592986378292645609018205997117821359020852187344707808",
+          "0"
+        ],
+        "gluing_step0_b1": [
+          "28581272178932821254515792795587898076581680236682415137682352",
+          "0"
+        ],
+        "gluing_step0_t_split": [
+          "98646319125123321404698407627800349150750747046911037726255899",
+          "0"
+        ]
+      },
+      "security_estimates": {
+        "log2_p": 207.585,
+        "log2_mass_oriented": 409.263,
+        "log2_mass_unoriented": 408.263,
+        "cl_mitm_unoriented_bits": 204.13,
+        "cl_split_locus_vertex_bits": 204.26,
+        "cl_split_locus_t2edge_bits": 206.26,
+        "cl_wesolowski_asymp_p23_bits": 138.39,
+        "q_grover_split_bits": 102.13,
+        "q_tani_wesolowski_asymp_p49_bits": 92.26,
+        "full_mixing_steps_min": 205
+      },
+      "public_challenge": {
+        "walk_steps_after_glue": 224,
+        "total_22_isogeny_steps": 225,
+        "a_pk": [
+          "8454185622696413301877943854169052757734407853584820869836247",
+          "233735557237010578752421358402640663621008857949867654856939056"
+        ],
+        "b_pk": [
+          "63846167276596984575245497981874977021192845712328125323383186",
+          "93666085979723389453766302390885194750404765065298157948961065"
+        ],
+        "tau_mod_pk": [
+          [
+            "13315711819513138921266239613936372899041152904839528527474426",
+            "39333593484073803229411899295315778267341287167144565141989528"
+          ],
+          [
+            "194186143856986431332613183253198041119048619707024980237604233",
+            "152725763909410611304878197284546193895745670817642789827582908"
+          ]
+        ],
+        "canon_unoriented_ab": [
+          [
+            "8454185622696413301877943854169052757734407853584820869836247",
+            "233735557237010578752421358402640663621008857949867654856939056"
+          ],
+          [
+            "63846167276596984575245497981874977021192845712328125323383186",
+            "93666085979723389453766302390885194750404765065298157948961065"
+          ]
+        ],
+        "delta_E_nonzero": true,
+        "secret_path_sha256": "b7be683c8c91bd8ae033b7400f6f7205ec4e4d352eb1dc11e0c40f19c76792ab",
+        "commitment_format": "SHA256('H5-FERRARI-PATH-V1|p=<dec>|glue=E0xE0->(-7744/9261,234256/194481)|steps=<s0,s1,...>')"
+      }
+    },
+    {
+      "challenge_id": "H5-251b",
+      "variety": "H_5",
+      "genus": 2,
+      "rm_ring": "O_5 = Z[(1+sqrt(5))/2]",
+      "tier": "nist_l1_sqi_par",
+      "challenge_statement": "Find an O_5-linear isogeny E_0^2 -> A_pk or a non-scalar O_5-linear endomorphism of A_pk",
+      "prime": {
+        "p_dec": "2261564242916331941866620800950935700259179388000792266395655937654553313279",
+        "p_hex": "0x4ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "bit_length": 251,
+        "form_c_2f_m1": "5 * 2^248 - 1",
+        "cofactor_c": "5",
+        "v2_p_plus_1": 248,
+        "p_mod_4": 3,
+        "p_mod_5": 4,
+        "p_mod_7": 5,
+        "p_mod_8": 7,
+        "p_mod_9": 1,
+        "certified_prime_mr64": true
+      },
+      "starting_variety": {
+        "base": "E_0^2 where E_0: y^2 = x^3 + x over F_{p^2} = F_p[i], Phi = [[0,1],[1,-1]]",
+        "gluing_step0_a1": [
+          "2095506183831664441545996446707696711362057912583392553497583803154488930055",
+          "0"
+        ],
+        "gluing_step0_b1": [
+          "1854605711002674810128485653815334043715505497685153586242929577783107013891",
+          "0"
+        ],
+        "gluing_step0_t_split": [
+          "1676942193727076065737834471453414906994901723075417394810384334723444293521",
+          "0"
+        ]
+      },
+      "security_estimates": {
+        "log2_p": 250.3219,
+        "log2_mass_oriented": 494.737,
+        "log2_mass_unoriented": 493.737,
+        "cl_mitm_unoriented_bits": 246.87,
+        "cl_split_locus_vertex_bits": 247.0,
+        "cl_split_locus_t2edge_bits": 249.0,
+        "cl_wesolowski_asymp_p23_bits": 166.88,
+        "q_grover_split_bits": 123.5,
+        "q_tani_wesolowski_asymp_p49_bits": 111.25,
+        "full_mixing_steps_min": 247
+      },
+      "public_challenge": {
+        "walk_steps_after_glue": 267,
+        "total_22_isogeny_steps": 268,
+        "a_pk": [
+          "807335332600967091048924338659529425096722886158352998682038093313376422",
+          "1471905242345836086344631282447410278932740980933588628925329351723076194756"
+        ],
+        "b_pk": [
+          "386768035393228344676317524007768920615326590102768144777956777828595030247",
+          "2177466292787830393080602400384969042422965361290766552683294445222729502523"
+        ],
+        "tau_mod_pk": [
+          [
+            "1518873854298591042770783633347649977569703963430979853078603093776620470438",
+            "761620455336981516614370096837346647493374569449366419070498953166351169781"
+          ],
+          [
+            "78250338440445295066863683399825624230443502221627684718453287075334568863",
+            "1158047278578307929248338939555543331006904853700207029282227855871050484660"
+          ]
+        ],
+        "canon_unoriented_ab": [
+          [
+            "807335332600967091048924338659529425096722886158352998682038093313376422",
+            "1471905242345836086344631282447410278932740980933588628925329351723076194756"
+          ],
+          [
+            "386768035393228344676317524007768920615326590102768144777956777828595030247",
+            "2177466292787830393080602400384969042422965361290766552683294445222729502523"
+          ]
+        ],
+        "delta_E_nonzero": true,
+        "secret_path_sha256": "76285f5ed721319ea8d86ce9ec62b2842281208cefafeb209335c70e3730fc61",
+        "commitment_format": "SHA256('H5-FERRARI-PATH-V1|p=<dec>|glue=E0xE0->(-7744/9261,234256/194481)|steps=<s0,s1,...>')"
+      }
+    }
+  ],
+  "h7_challenges": [
+    {
+      "challenge_id": "H7-16b",
+      "variety": "H_7",
+      "genus": 3,
+      "rm_ring": "O_7^+ = Z[2*cos(2*pi/7)], alpha^3 + alpha^2 - 2*alpha - 1 = 0",
+      "tier": "toy_small_crypto",
+      "challenge_statement": "Find an O_7^+-linear isogeny E_0^3 -> A_pk or a non-scalar O_7^+-linear endomorphism of A_pk",
+      "prime": {
+        "p_dec": "34871",
+        "p_hex": "0x8837",
+        "bit_length": 16,
+        "form_c_2f_m1": "4359 * 2^3 - 1",
+        "cofactor_c": "4359",
+        "v2_p_plus_1": 3,
+        "p_mod_4": 3,
+        "p_mod_5": 1,
+        "p_mod_7": 4,
+        "p_mod_8": 7,
+        "p_mod_9": 5,
+        "certified_prime_mr64": true
+      },
+      "starting_variety": {
+        "base": "E_0^3 where E_0: y^2 = x^3 + x over F_{p^2} = F_p[i], Phi_7^orth = [[-1,1,0],[1,0,1],[0,1,0]]",
+        "u0_e03": [
+          [
+            "1",
+            "0"
+          ],
+          [
+            "14917",
+            "0"
+          ],
+          [
+            "5038",
+            "0"
+          ],
+          [
+            "14917",
+            "0"
+          ],
+          [
+            "5038",
+            "0"
+          ],
+          [
+            "4841",
+            "0"
+          ],
+          [
+            "5038",
+            "0"
+          ],
+          [
+            "14917",
+            "0"
+          ]
+        ]
+      },
+      "security_estimates": {
+        "log2_p": 15.0897,
+        "p_splitting_in_O7": "inert",
+        "log2_mass_oriented": 38.877,
+        "log2_mass_unoriented": 37.292,
+        "cl_mitm_unoriented_bits": 18.65,
+        "cl_split_E3_vertex_bits": 25.79,
+        "cl_hyp_2d_divisor_bits": 15.09,
+        "cl_wesolowski_asymp_p1_bits": 15.09,
+        "q_grover_E3_bits": 12.89,
+        "q_tani_wesolowski_asymp_p23_bits": 10.06,
+        "full_mixing_steps_min": 13
+      },
+      "public_challenge": {
+        "walk_steps_after_step0": 14,
+        "total_222_isogeny_steps": 15,
+        "u_pk": [
+          [
+            "1",
+            "0"
+          ],
+          [
+            "1519",
+            "8363"
+          ],
+          [
+            "15177",
+            "11559"
+          ],
+          [
+            "10225",
+            "27883"
+          ],
+          [
+            "8993",
+            "5201"
+          ],
+          [
+            "4291",
+            "27762"
+          ],
+          [
+            "23367",
+            "8770"
+          ],
+          [
+            "2058",
+            "19483"
+          ]
+        ],
+        "check_4eq": true,
+        "check_full10": true,
+        "vanishing_even_thetas": 0,
+        "sp6_vertex_digest_sha256": "7e64c2b177d2da73e6ef7871cbf1910983ca02a40bdb1fd0449d4cc1be8d43bc",
+        "secret_path_sha256": "5b55cf89df077de27512288a153bc4e4ec9395d2ef734a4252d6edcd05744f7c",
+        "commitment_format": "SHA256('H7-WHT16-WALK-V1|p=<dec>|start=E0^3|step0=<2..7>|steps=<b0,b1,...>')"
+      },
+      "bounded_toy_subchallenge": {
+        "walk_steps_after_step0": 8,
+        "total_222_isogeny_steps": 9,
+        "u_pk": [
+          [
+            "1",
+            "0"
+          ],
+          [
+            "9343",
+            "33417"
+          ],
+          [
+            "734",
+            "17943"
+          ],
+          [
+            "3927",
+            "29302"
+          ],
+          [
+            "3322",
+            "6909"
+          ],
+          [
+            "11015",
+            "5233"
+          ],
+          [
+            "25162",
+            "712"
+          ],
+          [
+            "22643",
+            "16604"
+          ]
+        ],
+        "check_4eq": true,
+        "check_full10": true,
+        "vanishing_even_thetas": 0,
+        "sp6_vertex_digest_sha256": "e3dad8871e17831f1eb6b04fd97d6a6934b611e34cce4c9d44b065b1d56df329",
+        "secret_path_sha256": "def2816d6bfaea6ef305ec88a3d59416a97a76cf5747e893aa44cf4a5142d3de",
+        "commitment_format": "SHA256('H7-WHT16-WALK-V1|p=<dec>|start=E0^3|step0=<2..7>|steps=<b0,b1,...>')",
+        "scope_warning": "Bounded-depth toy regression instance (L_toy=8 < full_mixing=14) solvable in seconds via MITM; the official public_challenge above uses full Ramanujan mixing L=14."
+      }
+    },
+    {
+      "challenge_id": "H7-24b",
+      "variety": "H_7",
+      "genus": 3,
+      "rm_ring": "O_7^+ = Z[2*cos(2*pi/7)], alpha^3 + alpha^2 - 2*alpha - 1 = 0",
+      "tier": "toy_small_crypto",
+      "challenge_statement": "Find an O_7^+-linear isogeny E_0^3 -> A_pk or a non-scalar O_7^+-linear endomorphism of A_pk",
+      "prime": {
+        "p_dec": "8912927",
+        "p_hex": "0x88001f",
+        "bit_length": 24,
+        "form_c_2f_m1": "278529 * 2^5 - 1",
+        "cofactor_c": "278529",
+        "v2_p_plus_1": 5,
+        "p_mod_4": 3,
+        "p_mod_5": 2,
+        "p_mod_7": 2,
+        "p_mod_8": 7,
+        "p_mod_9": 2,
+        "certified_prime_mr64": true
+      },
+      "starting_variety": {
+        "base": "E_0^3 where E_0: y^2 = x^3 + x over F_{p^2} = F_p[i], Phi_7^orth = [[-1,1,0],[1,0,1],[0,1,0]]",
+        "u0_e03": [
+          [
+            "1",
+            "0"
+          ],
+          [
+            "1387467",
+            "0"
+          ],
+          [
+            "6137994",
+            "0"
+          ],
+          [
+            "1387467",
+            "0"
+          ],
+          [
+            "6137994",
+            "0"
+          ],
+          [
+            "6937333",
+            "0"
+          ],
+          [
+            "6137994",
+            "0"
+          ],
+          [
+            "1387467",
+            "0"
+          ]
+        ]
+      },
+      "security_estimates": {
+        "log2_p": 23.0875,
+        "p_splitting_in_O7": "inert",
+        "log2_mass_oriented": 62.87,
+        "log2_mass_unoriented": 61.285,
+        "cl_mitm_unoriented_bits": 30.64,
+        "cl_split_E3_vertex_bits": 41.78,
+        "cl_hyp_2d_divisor_bits": 23.09,
+        "cl_wesolowski_asymp_p1_bits": 23.09,
+        "q_grover_E3_bits": 20.89,
+        "q_tani_wesolowski_asymp_p23_bits": 15.39,
+        "full_mixing_steps_min": 21
+      },
+      "public_challenge": {
+        "walk_steps_after_step0": 22,
+        "total_222_isogeny_steps": 23,
+        "u_pk": [
+          [
+            "1",
+            "0"
+          ],
+          [
+            "1675770",
+            "6799080"
+          ],
+          [
+            "3630543",
+            "5987566"
+          ],
+          [
+            "3898620",
+            "3980020"
+          ],
+          [
+            "918185",
+            "5438660"
+          ],
+          [
+            "3132642",
+            "3706410"
+          ],
+          [
+            "2614247",
+            "7132364"
+          ],
+          [
+            "8424165",
+            "134194"
+          ]
+        ],
+        "check_4eq": true,
+        "check_full10": true,
+        "vanishing_even_thetas": 0,
+        "sp6_vertex_digest_sha256": "16f38403c6c5bc0ecacb1980ce902de6cdfb3cb7c82b244aca882676c8f625de",
+        "secret_path_sha256": "843ef9180d9ac691092fb2e1f7377e9a788e2a20b707b7e250a35f69d9712c38",
+        "commitment_format": "SHA256('H7-WHT16-WALK-V1|p=<dec>|start=E0^3|step0=<2..7>|steps=<b0,b1,...>')"
+      },
+      "bounded_toy_subchallenge": {
+        "walk_steps_after_step0": 8,
+        "total_222_isogeny_steps": 9,
+        "u_pk": [
+          [
+            "1",
+            "0"
+          ],
+          [
+            "422348",
+            "5305617"
+          ],
+          [
+            "509841",
+            "1265371"
+          ],
+          [
+            "8805939",
+            "7661538"
+          ],
+          [
+            "4225817",
+            "1839305"
+          ],
+          [
+            "6511439",
+            "770938"
+          ],
+          [
+            "737085",
+            "3708426"
+          ],
+          [
+            "3060681",
+            "2459418"
+          ]
+        ],
+        "check_4eq": true,
+        "check_full10": true,
+        "vanishing_even_thetas": 0,
+        "sp6_vertex_digest_sha256": "0132f32340c5b281dbc138d021699eb0c4a70de75f73d89f57ef8d8b8eeba75b",
+        "secret_path_sha256": "b55d2fe11b2c7bc5ab935bdd919676d08cda0847592fedb89d4c547656845bc6",
+        "commitment_format": "SHA256('H7-WHT16-WALK-V1|p=<dec>|start=E0^3|step0=<2..7>|steps=<b0,b1,...>')",
+        "scope_warning": "Bounded-depth toy regression instance (L_toy=8 < full_mixing=22) solvable in seconds via MITM; the official public_challenge above uses full Ramanujan mixing L=22."
+      }
+    },
+    {
+      "challenge_id": "H7-32b",
+      "variety": "H_7",
+      "genus": 3,
+      "rm_ring": "O_7^+ = Z[2*cos(2*pi/7)], alpha^3 + alpha^2 - 2*alpha - 1 = 0",
+      "tier": "challenge_small",
+      "challenge_statement": "Find an O_7^+-linear isogeny E_0^3 -> A_pk or a non-scalar O_7^+-linear endomorphism of A_pk",
+      "prime": {
+        "p_dec": "2281701439",
+        "p_hex": "0x8800003f",
+        "bit_length": 32,
+        "form_c_2f_m1": "35651585 * 2^6 - 1",
+        "cofactor_c": "35651585",
+        "v2_p_plus_1": 6,
+        "p_mod_4": 3,
+        "p_mod_5": 4,
+        "p_mod_7": 3,
+        "p_mod_8": 7,
+        "p_mod_9": 1,
+        "certified_prime_mr64": true
+      },
+      "starting_variety": {
+        "base": "E_0^3 where E_0: y^2 = x^3 + x over F_{p^2} = F_p[i], Phi_7^orth = [[-1,1,0],[1,0,1],[0,1,0]]",
+        "u0_e03": [
+          [
+            "1",
+            "0"
+          ],
+          [
+            "1093936614",
+            "0"
+          ],
+          [
+            "93828212",
+            "0"
+          ],
+          [
+            "1093936614",
+            "0"
+          ],
+          [
+            "93828212",
+            "0"
+          ],
+          [
+            "906280190",
+            "0"
+          ],
+          [
+            "93828212",
+            "0"
+          ],
+          [
+            "1093936614",
+            "0"
+          ]
+        ]
+      },
+      "security_estimates": {
+        "log2_p": 31.0875,
+        "p_splitting_in_O7": "inert",
+        "log2_mass_oriented": 86.87,
+        "log2_mass_unoriented": 85.285,
+        "cl_mitm_unoriented_bits": 42.64,
+        "cl_split_E3_vertex_bits": 57.78,
+        "cl_hyp_2d_divisor_bits": 31.09,
+        "cl_wesolowski_asymp_p1_bits": 31.09,
+        "q_grover_E3_bits": 28.89,
+        "q_tani_wesolowski_asymp_p23_bits": 20.72,
+        "full_mixing_steps_min": 29
+      },
+      "public_challenge": {
+        "walk_steps_after_step0": 40,
+        "total_222_isogeny_steps": 41,
+        "u_pk": [
+          [
+            "1",
+            "0"
+          ],
+          [
+            "220850333",
+            "1523948814"
+          ],
+          [
+            "1117558983",
+            "2877839"
+          ],
+          [
+            "2248568101",
+            "1506096107"
+          ],
+          [
+            "606482095",
+            "54238513"
+          ],
+          [
+            "1549607782",
+            "1347993894"
+          ],
+          [
+            "79107712",
+            "56825907"
+          ],
+          [
+            "886675136",
+            "1493053857"
+          ]
+        ],
+        "check_4eq": true,
+        "check_full10": true,
+        "vanishing_even_thetas": 0,
+        "sp6_vertex_digest_sha256": "d277be761b8d829561153646ba0e1fb3edffb8d7dc35ba98f72a76b2ff485a71",
+        "secret_path_sha256": "238e1fa8a2d99d5dd39da2afe1b2904291bfa9983fdccbdd9f06a578eedcc3a7",
+        "commitment_format": "SHA256('H7-WHT16-WALK-V1|p=<dec>|start=E0^3|step0=<2..7>|steps=<b0,b1,...>')"
+      }
+    },
+    {
+      "challenge_id": "H7-48b",
+      "variety": "H_7",
+      "genus": 3,
+      "rm_ring": "O_7^+ = Z[2*cos(2*pi/7)], alpha^3 + alpha^2 - 2*alpha - 1 = 0",
+      "tier": "challenge_medium",
+      "challenge_statement": "Find an O_7^+-linear isogeny E_0^3 -> A_pk or a non-scalar O_7^+-linear endomorphism of A_pk",
+      "prime": {
+        "p_dec": "149533581377567",
+        "p_hex": "0x88000000001f",
+        "bit_length": 48,
+        "form_c_2f_m1": "4672924418049 * 2^5 - 1",
+        "cofactor_c": "4672924418049",
+        "v2_p_plus_1": 5,
+        "p_mod_4": 3,
+        "p_mod_5": 2,
+        "p_mod_7": 2,
+        "p_mod_8": 7,
+        "p_mod_9": 2,
+        "certified_prime_mr64": true
+      },
+      "starting_variety": {
+        "base": "E_0^3 where E_0: y^2 = x^3 + x over F_{p^2} = F_p[i], Phi_7^orth = [[-1,1,0],[1,0,1],[0,1,0]]",
+        "u0_e03": [
+          [
+            "1",
+            "0"
+          ],
+          [
+            "40031050301225",
+            "0"
+          ],
+          [
+            "69471480775118",
+            "0"
+          ],
+          [
+            "40031050301225",
+            "0"
+          ],
+          [
+            "69471480775118",
+            "0"
+          ],
+          [
+            "50621670128556",
+            "0"
+          ],
+          [
+            "69471480775118",
+            "0"
+          ],
+          [
+            "40031050301225",
+            "0"
+          ]
+        ]
+      },
+      "security_estimates": {
+        "log2_p": 47.0875,
+        "p_splitting_in_O7": "inert",
+        "log2_mass_oriented": 134.87,
+        "log2_mass_unoriented": 133.285,
+        "cl_mitm_unoriented_bits": 66.64,
+        "cl_split_E3_vertex_bits": 89.78,
+        "cl_hyp_2d_divisor_bits": 47.09,
+        "cl_wesolowski_asymp_p1_bits": 47.09,
+        "q_grover_E3_bits": 44.89,
+        "q_tani_wesolowski_asymp_p23_bits": 31.39,
+        "full_mixing_steps_min": 45
+      },
+      "public_challenge": {
+        "walk_steps_after_step0": 56,
+        "total_222_isogeny_steps": 57,
+        "u_pk": [
+          [
+            "1",
+            "0"
+          ],
+          [
+            "62069156829829",
+            "63298792632693"
+          ],
+          [
+            "57744075091360",
+            "56504038010815"
+          ],
+          [
+            "104779305049536",
+            "141997718790686"
+          ],
+          [
+            "4416240039043",
+            "90428285038757"
+          ],
+          [
+            "60224982339308",
+            "17313986012807"
+          ],
+          [
+            "10105726419930",
+            "105409376142990"
+          ],
+          [
+            "87813901971946",
+            "42077936054136"
+          ]
+        ],
+        "check_4eq": true,
+        "check_full10": true,
+        "vanishing_even_thetas": 0,
+        "sp6_vertex_digest_sha256": "cb151cc8f736f8accdada93ddc00a9e8e9f1453304c2336c99bc3b4b0e2520ae",
+        "secret_path_sha256": "cdfc6fee811074f8da087ba366ebb321dc72f5d94aa8c0a2c03ca36852f3028d",
+        "commitment_format": "SHA256('H7-WHT16-WALK-V1|p=<dec>|start=E0^3|step0=<2..7>|steps=<b0,b1,...>')"
+      }
+    },
+    {
+      "challenge_id": "H7-64b",
+      "variety": "H_7",
+      "genus": 3,
+      "rm_ring": "O_7^+ = Z[2*cos(2*pi/7)], alpha^3 + alpha^2 - 2*alpha - 1 = 0",
+      "tier": "challenge_medium",
+      "challenge_statement": "Find an O_7^+-linear isogeny E_0^3 -> A_pk or a non-scalar O_7^+-linear endomorphism of A_pk",
+      "prime": {
+        "p_dec": "9799832789158199407",
+        "p_hex": "0x880000000000006f",
+        "bit_length": 64,
+        "form_c_2f_m1": "612489549322387463 * 2^4 - 1",
+        "cofactor_c": "612489549322387463",
+        "v2_p_plus_1": 4,
+        "p_mod_4": 3,
+        "p_mod_5": 2,
+        "p_mod_7": 4,
+        "p_mod_8": 7,
+        "p_mod_9": 7,
+        "certified_prime_mr64": true
+      },
+      "starting_variety": {
+        "base": "E_0^3 where E_0: y^2 = x^3 + x over F_{p^2} = F_p[i], Phi_7^orth = [[-1,1,0],[1,0,1],[0,1,0]]",
+        "u0_e03": [
+          [
+            "1",
+            "0"
+          ],
+          [
+            "249445515097969078",
+            "0"
+          ],
+          [
+            "9300941758962261252",
+            "0"
+          ],
+          [
+            "249445515097969078",
+            "0"
+          ],
+          [
+            "9300941758962261252",
+            "0"
+          ],
+          [
+            "1247227575489845388",
+            "0"
+          ],
+          [
+            "9300941758962261252",
+            "0"
+          ],
+          [
+            "249445515097969078",
+            "0"
+          ]
+        ]
+      },
+      "security_estimates": {
+        "log2_p": 63.0875,
+        "p_splitting_in_O7": "inert",
+        "log2_mass_oriented": 182.87,
+        "log2_mass_unoriented": 181.285,
+        "cl_mitm_unoriented_bits": 90.64,
+        "cl_split_E3_vertex_bits": 121.78,
+        "cl_hyp_2d_divisor_bits": 63.09,
+        "cl_wesolowski_asymp_p1_bits": 63.09,
+        "q_grover_E3_bits": 60.89,
+        "q_tani_wesolowski_asymp_p23_bits": 42.06,
+        "full_mixing_steps_min": 61
+      },
+      "public_challenge": {
+        "walk_steps_after_step0": 72,
+        "total_222_isogeny_steps": 73,
+        "u_pk": [
+          [
+            "1",
+            "0"
+          ],
+          [
+            "1258905463112158115",
+            "3128067714937393287"
+          ],
+          [
+            "1986578398507957918",
+            "8481703894117968336"
+          ],
+          [
+            "6405947210665252165",
+            "1365207757295568265"
+          ],
+          [
+            "3569325745419412969",
+            "3920635797319106936"
+          ],
+          [
+            "5741025701046459460",
+            "5676916685394582325"
+          ],
+          [
+            "4721565113172271481",
+            "4011197444652287592"
+          ],
+          [
+            "6378665161973633165",
+            "8508152074888406380"
+          ]
+        ],
+        "check_4eq": true,
+        "check_full10": true,
+        "vanishing_even_thetas": 0,
+        "sp6_vertex_digest_sha256": "ac95c537b069d3278df7191592ddbd32699f300d22bcbbb5122715ae43e67e90",
+        "secret_path_sha256": "22534209253726684dd57c0c0e7f9c777d56386002f84beafcb7ce0ff7cd207f",
+        "commitment_format": "SHA256('H7-WHT16-WALK-V1|p=<dec>|start=E0^3|step0=<2..7>|steps=<b0,b1,...>')"
+      }
+    },
+    {
+      "challenge_id": "H7-88b",
+      "variety": "H_7",
+      "genus": 3,
+      "rm_ring": "O_7^+ = Z[2*cos(2*pi/7)], alpha^3 + alpha^2 - 2*alpha - 1 = 0",
+      "tier": "proto_small_p",
+      "challenge_statement": "Find an O_7^+-linear isogeny E_0^3 -> A_pk or a non-scalar O_7^+-linear endomorphism of A_pk",
+      "prime": {
+        "p_dec": "195845982777569926302400511",
+        "p_hex": "0xa1ffffffffffffffffffff",
+        "bit_length": 88,
+        "form_c_2f_m1": "81 * 2^81 - 1",
+        "cofactor_c": "81",
+        "v2_p_plus_1": 81,
+        "p_mod_4": 3,
+        "p_mod_5": 1,
+        "p_mod_7": 3,
+        "p_mod_8": 7,
+        "p_mod_9": 8,
+        "certified_prime_mr64": true
+      },
+      "starting_variety": {
+        "base": "E_0^3 where E_0: y^2 = x^3 + x over F_{p^2} = F_p[i], Phi_7^orth = [[-1,1,0],[1,0,1],[0,1,0]]",
+        "u0_e03": [
+          [
+            "1",
+            "0"
+          ],
+          [
+            "19791209299967",
+            "0"
+          ],
+          [
+            "195845982777530343883800578",
+            "0"
+          ],
+          [
+            "19791209299967",
+            "0"
+          ],
+          [
+            "195845982777530343883800578",
+            "0"
+          ],
+          [
+            "98956046499833",
+            "0"
+          ],
+          [
+            "195845982777530343883800578",
+            "0"
+          ],
+          [
+            "19791209299967",
+            "0"
+          ]
+        ]
+      },
+      "security_estimates": {
+        "log2_p": 87.3399,
+        "p_splitting_in_O7": "inert",
+        "log2_mass_oriented": 255.627,
+        "log2_mass_unoriented": 254.042,
+        "cl_mitm_unoriented_bits": 127.02,
+        "cl_split_E3_vertex_bits": 170.29,
+        "cl_hyp_2d_divisor_bits": 87.34,
+        "cl_wesolowski_asymp_p1_bits": 87.34,
+        "q_grover_E3_bits": 85.14,
+        "q_tani_wesolowski_asymp_p23_bits": 58.23,
+        "full_mixing_steps_min": 85
+      },
+      "public_challenge": {
+        "walk_steps_after_step0": 96,
+        "total_222_isogeny_steps": 97,
+        "u_pk": [
+          [
+            "1",
+            "0"
+          ],
+          [
+            "57794475421342724897222013",
+            "7656632327406299686188436"
+          ],
+          [
+            "25118136531310951232525033",
+            "108947295618754509914588153"
+          ],
+          [
+            "166028028057238038365971169",
+            "177836234504311922725551723"
+          ],
+          [
+            "52120438771331716382819514",
+            "97142608935617290297798911"
+          ],
+          [
+            "74147234778592115436645859",
+            "8133211408939251024500155"
+          ],
+          [
+            "29042824933482452139144620",
+            "187835378489958987828233332"
+          ],
+          [
+            "60070088429530245571161074",
+            "136464937331178142969361933"
+          ]
+        ],
+        "check_4eq": true,
+        "check_full10": true,
+        "vanishing_even_thetas": 0,
+        "sp6_vertex_digest_sha256": "6c051da711b1e3fec93459da82cbfb904b50e00a299cbf6808cfcf3f254917c9",
+        "secret_path_sha256": "151bd65ded7d8acc924c0da3fa1ff6f701fe2e1bb9226f01b32ad5fcf69c1f2b",
+        "commitment_format": "SHA256('H7-WHT16-WALK-V1|p=<dec>|start=E0^3|step0=<2..7>|steps=<b0,b1,...>')"
+      }
+    },
+    {
+      "challenge_id": "H7-130b",
+      "variety": "H_7",
+      "genus": 3,
+      "rm_ring": "O_7^+ = Z[2*cos(2*pi/7)], alpha^3 + alpha^2 - 2*alpha - 1 = 0",
+      "tier": "nist_l1_compact",
+      "challenge_statement": "Find an O_7^+-linear isogeny E_0^3 -> A_pk or a non-scalar O_7^+-linear endomorphism of A_pk",
+      "prime": {
+        "p_dec": "935776509032580774524280170437362581503",
+        "p_hex": "0x2bfffffffffffffffffffffffffffffff",
+        "bit_length": 130,
+        "form_c_2f_m1": "11 * 2^126 - 1",
+        "cofactor_c": "11",
+        "v2_p_plus_1": 126,
+        "p_mod_4": 3,
+        "p_mod_5": 3,
+        "p_mod_7": 3,
+        "p_mod_8": 7,
+        "p_mod_9": 1,
+        "certified_prime_mr64": true
+      },
+      "starting_variety": {
+        "base": "E_0^3 where E_0: y^2 = x^3 + x over F_{p^2} = F_p[i], Phi_7^orth = [[-1,1,0],[1,0,1],[0,1,0]]",
+        "u0_e03": [
+          [
+            "1",
+            "0"
+          ],
+          [
+            "254118744887385870943222720541172701285",
+            "0"
+          ],
+          [
+            "427539019257809032637834729355017178934",
+            "0"
+          ],
+          [
+            "254118744887385870943222720541172701285",
+            "0"
+          ],
+          [
+            "427539019257809032637834729355017178934",
+            "0"
+          ],
+          [
+            "334817215404348580191833432268500924920",
+            "0"
+          ],
+          [
+            "427539019257809032637834729355017178934",
+            "0"
+          ],
+          [
+            "254118744887385870943222720541172701285",
+            "0"
+          ]
+        ]
+      },
+      "security_estimates": {
+        "log2_p": 129.4594,
+        "p_splitting_in_O7": "inert",
+        "log2_mass_oriented": 381.986,
+        "log2_mass_unoriented": 380.401,
+        "cl_mitm_unoriented_bits": 190.2,
+        "cl_split_E3_vertex_bits": 254.53,
+        "cl_hyp_2d_divisor_bits": 129.46,
+        "cl_wesolowski_asymp_p1_bits": 129.46,
+        "q_grover_E3_bits": 127.26,
+        "q_tani_wesolowski_asymp_p23_bits": 86.31,
+        "full_mixing_steps_min": 127
+      },
+      "public_challenge": {
+        "walk_steps_after_step0": 138,
+        "total_222_isogeny_steps": 139,
+        "u_pk": [
+          [
+            "1",
+            "0"
+          ],
+          [
+            "144020049641697520092668722652949231180",
+            "464405755984850322356286401876284183994"
+          ],
+          [
+            "118029068477129199058918494701438065318",
+            "362732924372495997722663663723532645629"
+          ],
+          [
+            "236356653469942493959442675367549947934",
+            "322247018475969946491654102152163813734"
+          ],
+          [
+            "11585997272743390440759405320573408275",
+            "550639058412262160257207695360824656806"
+          ],
+          [
+            "842258014012598858404400130900765034080",
+            "255315055255701365012320149103971687618"
+          ],
+          [
+            "805545330492484519771682223837267134561",
+            "733754840588728957098517382775483738454"
+          ],
+          [
+            "711532476127698595241911717433379615767",
+            "368351795029295566691585127873586370572"
+          ]
+        ],
+        "check_4eq": true,
+        "check_full10": true,
+        "vanishing_even_thetas": 0,
+        "sp6_vertex_digest_sha256": "50d3b60045320e167a252d242767146f72b5c575ef5ff18088b006aadc34fa96",
+        "secret_path_sha256": "b6602240468422e7c76c796b6eaa58a79e256ebc357a85e63f44aeb14c542803",
+        "commitment_format": "SHA256('H7-WHT16-WALK-V1|p=<dec>|start=E0^3|step0=<2..7>|steps=<b0,b1,...>')"
+      }
+    },
+    {
+      "challenge_id": "H7-194b",
+      "variety": "H_7",
+      "genus": 3,
+      "rm_ring": "O_7^+ = Z[2*cos(2*pi/7)], alpha^3 + alpha^2 - 2*alpha - 1 = 0",
+      "tier": "nist_l1_conserv",
+      "challenge_statement": "Find an O_7^+-linear isogeny E_0^3 -> A_pk or a non-scalar O_7^+-linear endomorphism of A_pk",
+      "prime": {
+        "p_dec": "14908116621543366814109999880118207738243094180602081968127",
+        "p_hex": "0x25fffffffffffffffffffffffffffffffffffffffffffffff",
+        "bit_length": 194,
+        "form_c_2f_m1": "19 * 2^189 - 1",
+        "cofactor_c": "19",
+        "v2_p_plus_1": 189,
+        "p_mod_4": 3,
+        "p_mod_5": 2,
+        "p_mod_7": 4,
+        "p_mod_8": 7,
+        "p_mod_9": 7,
+        "certified_prime_mr64": true
+      },
+      "starting_variety": {
+        "base": "E_0^3 where E_0: y^2 = x^3 + x over F_{p^2} = F_p[i], Phi_7^orth = [[-1,1,0],[1,0,1],[0,1,0]]",
+        "u0_e03": [
+          [
+            "1",
+            "0"
+          ],
+          [
+            "791503004594389242575877379308208835725728070647150647487",
+            "0"
+          ],
+          [
+            "13325110612354588328958245121501790066791638039307780673154",
+            "0"
+          ],
+          [
+            "791503004594389242575877379308208835725728070647150647487",
+            "0"
+          ],
+          [
+            "13325110612354588328958245121501790066791638039307780673154",
+            "0"
+          ],
+          [
+            "3957515022971946212879386896541044178628640353235753237433",
+            "0"
+          ],
+          [
+            "13325110612354588328958245121501790066791638039307780673154",
+            "0"
+          ],
+          [
+            "791503004594389242575877379308208835725728070647150647487",
+            "0"
+          ]
+        ]
+      },
+      "security_estimates": {
+        "log2_p": 193.2479,
+        "p_splitting_in_O7": "inert",
+        "log2_mass_oriented": 573.351,
+        "log2_mass_unoriented": 571.767,
+        "cl_mitm_unoriented_bits": 285.88,
+        "cl_split_E3_vertex_bits": 382.1,
+        "cl_hyp_2d_divisor_bits": 193.25,
+        "cl_wesolowski_asymp_p1_bits": 193.25,
+        "q_grover_E3_bits": 191.05,
+        "q_tani_wesolowski_asymp_p23_bits": 128.83,
+        "full_mixing_steps_min": 191
+      },
+      "public_challenge": {
+        "walk_steps_after_step0": 202,
+        "total_222_isogeny_steps": 203,
+        "u_pk": [
+          [
+            "1",
+            "0"
+          ],
+          [
+            "6375507797960104990982826345512371003254479214078227111271",
+            "13425602500415372034363532419446081819156506353960676837157"
+          ],
+          [
+            "4984394129143480659210976696331601476014187187687073899854",
+            "6825491216401142447926180789833917658466545534656843644104"
+          ],
+          [
+            "9301300844376552334068817483820105677579170308945516314696",
+            "10736840381602654250611605142019548794419226566566624807979"
+          ],
+          [
+            "5052366002051242700418386408016947629163862330205261844114",
+            "6001819891733192365235741811286352955056613582957233507950"
+          ],
+          [
+            "6307028072843326748527995821552273970481867507342360538099",
+            "9278302348799266982181516227203339725777721731784119047164"
+          ],
+          [
+            "13651074794406110364835344419821098170399898907064451035632",
+            "1255863972464146084671549954636005484664781406246799847490"
+          ],
+          [
+            "8920491990717227058028573172733973555210965020954619818997",
+            "11471598931564345850306201488543287150213068659345038571426"
+          ]
+        ],
+        "check_4eq": true,
+        "check_full10": true,
+        "vanishing_even_thetas": 0,
+        "sp6_vertex_digest_sha256": "c9e103259bb45cf19c12d968a2807d05f4c6e6bc8ae49cee9e3c3eff180084dd",
+        "secret_path_sha256": "9c20c821ca0720aabe85fb8039beb841d5606edc1c346e43b2167486da4f7601",
+        "commitment_format": "SHA256('H7-WHT16-WALK-V1|p=<dec>|start=E0^3|step0=<2..7>|steps=<b0,b1,...>')"
+      }
+    }
+  ],
+  "calibration_small_primes": {
+    "h5": [
+      {
+        "challenge_id": "H5-CAL-p19",
+        "prime": {
+          "p_dec": "19",
+          "p_hex": "0x13",
+          "bit_length": 5,
+          "form_c_2f_m1": "5 * 2^2 - 1",
+          "cofactor_c": "5",
+          "v2_p_plus_1": 2,
+          "p_mod_4": 3,
+          "p_mod_5": 4,
+          "p_mod_7": 5,
+          "p_mod_8": 3,
+          "p_mod_9": 1,
+          "certified_prime_mr64": true
+        },
+        "eichler_mass_oriented": 5.4,
+        "eichler_mass_unoriented": 2.7,
+        "public_challenge": {
+          "walk_steps_after_glue": 4,
+          "total_22_isogeny_steps": 5,
+          "a_pk": [
+            "16",
+            "0"
+          ],
+          "b_pk": [
+            "11",
+            "0"
+          ],
+          "tau_mod_pk": [
+            [
+              "16",
+              "0"
+            ],
+            [
+              "11",
+              "0"
+            ]
+          ],
+          "canon_unoriented_ab": [
+            [
+              "16",
+              "0"
+            ],
+            [
+              "11",
+              "0"
+            ]
+          ],
+          "delta_E_nonzero": true,
+          "secret_path_sha256": "2dee60bdc47259c4cf48a50e7e6d6ddb315740b7b64cb69e3e837bc87989b0a5",
+          "commitment_format": "SHA256('H5-FERRARI-PATH-V1|p=<dec>|glue=E0xE0->(-7744/9261,234256/194481)|steps=<s0,s1,...>')"
+        }
+      },
+      {
+        "challenge_id": "H5-CAL-p31",
+        "prime": {
+          "p_dec": "31",
+          "p_hex": "0x1f",
+          "bit_length": 5,
+          "form_c_2f_m1": "1 * 2^5 - 1",
+          "cofactor_c": "1",
+          "v2_p_plus_1": 5,
+          "p_mod_4": 3,
+          "p_mod_5": 1,
+          "p_mod_7": 3,
+          "p_mod_8": 7,
+          "p_mod_9": 4,
+          "certified_prime_mr64": true
+        },
+        "eichler_mass_oriented": 15.0,
+        "eichler_mass_unoriented": 7.5,
+        "public_challenge": {
+          "walk_steps_after_glue": 4,
+          "total_22_isogeny_steps": 5,
+          "a_pk": [
+            "10",
+            "0"
+          ],
+          "b_pk": [
+            "23",
+            "0"
+          ],
+          "tau_mod_pk": [
+            [
+              "27",
+              "0"
+            ],
+            [
+              "26",
+              "0"
+            ]
+          ],
+          "canon_unoriented_ab": [
+            [
+              "10",
+              "0"
+            ],
+            [
+              "23",
+              "0"
+            ]
+          ],
+          "delta_E_nonzero": true,
+          "secret_path_sha256": "3be75ab83a1332178e8b9bdc239b590b3dd5d88c9087361976cb844bbd6cc38b",
+          "commitment_format": "SHA256('H5-FERRARI-PATH-V1|p=<dec>|glue=E0xE0->(-7744/9261,234256/194481)|steps=<s0,s1,...>')"
+        }
+      },
+      {
+        "challenge_id": "H5-CAL-p59",
+        "prime": {
+          "p_dec": "59",
+          "p_hex": "0x3b",
+          "bit_length": 6,
+          "form_c_2f_m1": "15 * 2^2 - 1",
+          "cofactor_c": "15",
+          "v2_p_plus_1": 2,
+          "p_mod_4": 3,
+          "p_mod_5": 4,
+          "p_mod_7": 3,
+          "p_mod_8": 3,
+          "p_mod_9": 5,
+          "certified_prime_mr64": true
+        },
+        "eichler_mass_oriented": 56.0667,
+        "eichler_mass_unoriented": 28.0333,
+        "public_challenge": {
+          "walk_steps_after_glue": 5,
+          "total_22_isogeny_steps": 6,
+          "a_pk": [
+            "47",
+            "45"
+          ],
+          "b_pk": [
+            "3",
+            "17"
+          ],
+          "tau_mod_pk": [
+            [
+              "11",
+              "45"
+            ],
+            [
+              "23",
+              "40"
+            ]
+          ],
+          "canon_unoriented_ab": [
+            [
+              "11",
+              "45"
+            ],
+            [
+              "23",
+              "40"
+            ]
+          ],
+          "delta_E_nonzero": true,
+          "secret_path_sha256": "cd351e180b1d08ed51654a160d6f71a43e570203dc64553191e5f89d2607b6f6",
+          "commitment_format": "SHA256('H5-FERRARI-PATH-V1|p=<dec>|glue=E0xE0->(-7744/9261,234256/194481)|steps=<s0,s1,...>')"
+        }
+      },
+      {
+        "challenge_id": "H5-CAL-p71",
+        "prime": {
+          "p_dec": "71",
+          "p_hex": "0x47",
+          "bit_length": 7,
+          "form_c_2f_m1": "9 * 2^3 - 1",
+          "cofactor_c": "9",
+          "v2_p_plus_1": 3,
+          "p_mod_4": 3,
+          "p_mod_5": 1,
+          "p_mod_7": 1,
+          "p_mod_8": 7,
+          "p_mod_9": 8,
+          "certified_prime_mr64": true
+        },
+        "eichler_mass_oriented": 81.6667,
+        "eichler_mass_unoriented": 40.8333,
+        "public_challenge": {
+          "walk_steps_after_glue": 5,
+          "total_22_isogeny_steps": 6,
+          "a_pk": [
+            "9",
+            "0"
+          ],
+          "b_pk": [
+            "20",
+            "0"
+          ],
+          "tau_mod_pk": [
+            [
+              "9",
+              "0"
+            ],
+            [
+              "20",
+              "0"
+            ]
+          ],
+          "canon_unoriented_ab": [
+            [
+              "9",
+              "0"
+            ],
+            [
+              "20",
+              "0"
+            ]
+          ],
+          "delta_E_nonzero": true,
+          "secret_path_sha256": "ff5ad7f9061f66b31d343295f8698170a35621311e7b8103facd660ab4a55961",
+          "commitment_format": "SHA256('H5-FERRARI-PATH-V1|p=<dec>|glue=E0xE0->(-7744/9261,234256/194481)|steps=<s0,s1,...>')"
+        }
+      },
+      {
+        "challenge_id": "H5-CAL-p79",
+        "prime": {
+          "p_dec": "79",
+          "p_hex": "0x4f",
+          "bit_length": 7,
+          "form_c_2f_m1": "5 * 2^4 - 1",
+          "cofactor_c": "5",
+          "v2_p_plus_1": 4,
+          "p_mod_4": 3,
+          "p_mod_5": 4,
+          "p_mod_7": 2,
+          "p_mod_8": 7,
+          "p_mod_9": 7,
+          "certified_prime_mr64": true
+        },
+        "eichler_mass_oriented": 101.4,
+        "eichler_mass_unoriented": 50.7,
+        "public_challenge": {
+          "walk_steps_after_glue": 5,
+          "total_22_isogeny_steps": 6,
+          "a_pk": [
+            "49",
+            "45"
+          ],
+          "b_pk": [
+            "54",
+            "65"
+          ],
+          "tau_mod_pk": [
+            [
+              "50",
+              "48"
+            ],
+            [
+              "11",
+              "24"
+            ]
+          ],
+          "canon_unoriented_ab": [
+            [
+              "49",
+              "45"
+            ],
+            [
+              "54",
+              "65"
+            ]
+          ],
+          "delta_E_nonzero": true,
+          "secret_path_sha256": "cafc28df434b855beb057cdd3e819f14447dd96881a11f1b7433e11445efd739",
+          "commitment_format": "SHA256('H5-FERRARI-PATH-V1|p=<dec>|glue=E0xE0->(-7744/9261,234256/194481)|steps=<s0,s1,...>')"
+        }
+      },
+      {
+        "challenge_id": "H5-CAL-p131",
+        "prime": {
+          "p_dec": "131",
+          "p_hex": "0x83",
+          "bit_length": 8,
+          "form_c_2f_m1": "33 * 2^2 - 1",
+          "cofactor_c": "33",
+          "v2_p_plus_1": 2,
+          "p_mod_4": 3,
+          "p_mod_5": 1,
+          "p_mod_7": 5,
+          "p_mod_8": 3,
+          "p_mod_9": 5,
+          "certified_prime_mr64": true
+        },
+        "eichler_mass_oriented": 281.6667,
+        "eichler_mass_unoriented": 140.8333,
+        "public_challenge": {
+          "walk_steps_after_glue": 6,
+          "total_22_isogeny_steps": 7,
+          "a_pk": [
+            "95",
+            "45"
+          ],
+          "b_pk": [
+            "95",
+            "94"
+          ],
+          "tau_mod_pk": [
+            [
+              "95",
+              "45"
+            ],
+            [
+              "95",
+              "94"
+            ]
+          ],
+          "canon_unoriented_ab": [
+            [
+              "95",
+              "45"
+            ],
+            [
+              "95",
+              "94"
+            ]
+          ],
+          "delta_E_nonzero": true,
+          "secret_path_sha256": "a7a2e56cc504475f729070bbbaaa3edf44db1144e5ad0b025f15d1540a025e75",
+          "commitment_format": "SHA256('H5-FERRARI-PATH-V1|p=<dec>|glue=E0xE0->(-7744/9261,234256/194481)|steps=<s0,s1,...>')"
+        }
+      },
+      {
+        "challenge_id": "H5-CAL-p139",
+        "prime": {
+          "p_dec": "139",
+          "p_hex": "0x8b",
+          "bit_length": 8,
+          "form_c_2f_m1": "35 * 2^2 - 1",
+          "cofactor_c": "35",
+          "v2_p_plus_1": 2,
+          "p_mod_4": 3,
+          "p_mod_5": 4,
+          "p_mod_7": 6,
+          "p_mod_8": 3,
+          "p_mod_9": 4,
+          "certified_prime_mr64": true
+        },
+        "eichler_mass_oriented": 317.4,
+        "eichler_mass_unoriented": 158.7,
+        "public_challenge": {
+          "walk_steps_after_glue": 6,
+          "total_22_isogeny_steps": 7,
+          "a_pk": [
+            "71",
+            "131"
+          ],
+          "b_pk": [
+            "33",
+            "122"
+          ],
+          "tau_mod_pk": [
+            [
+              "71",
+              "8"
+            ],
+            [
+              "33",
+              "17"
+            ]
+          ],
+          "canon_unoriented_ab": [
+            [
+              "71",
+              "8"
+            ],
+            [
+              "33",
+              "17"
+            ]
+          ],
+          "delta_E_nonzero": true,
+          "secret_path_sha256": "d15ca10b818f67f86d03f9aff8532b2879dbe15caeb1d104dd51b80d7f9e2f26",
+          "commitment_format": "SHA256('H5-FERRARI-PATH-V1|p=<dec>|glue=E0xE0->(-7744/9261,234256/194481)|steps=<s0,s1,...>')"
+        }
+      }
+    ],
+    "h7": [
+      {
+        "challenge_id": "H7-CAL-p23",
+        "prime": {
+          "p_dec": "23",
+          "p_hex": "0x17",
+          "bit_length": 5,
+          "form_c_2f_m1": "3 * 2^3 - 1",
+          "cofactor_c": "3",
+          "v2_p_plus_1": 3,
+          "p_mod_4": 3,
+          "p_mod_5": 3,
+          "p_mod_7": 2,
+          "p_mod_8": 7,
+          "p_mod_9": 5,
+          "certified_prime_mr64": true
+        },
+        "p_splitting_in_O7": "inert",
+        "eichler_mass_oriented": 144.8333,
+        "eichler_mass_unoriented": 48.2778,
+        "public_challenge": {
+          "walk_steps_after_step0": 4,
+          "total_222_isogeny_steps": 5,
+          "u_pk": [
+            [
+              "1",
+              "0"
+            ],
+            [
+              "5",
+              "16"
+            ],
+            [
+              "6",
+              "1"
+            ],
+            [
+              "8",
+              "6"
+            ],
+            [
+              "4",
+              "16"
+            ],
+            [
+              "4",
+              "10"
+            ],
+            [
+              "11",
+              "14"
+            ],
+            [
+              "14",
+              "1"
+            ]
+          ],
+          "check_4eq": true,
+          "check_full10": true,
+          "vanishing_even_thetas": 0,
+          "sp6_vertex_digest_sha256": "5765d872957d53f7831560b19a5c22a72db81944054629a66a1940d1b6124302",
+          "secret_path_sha256": "d362d1d4d2451773e018480453c0048143cdd3482270f91fe031c4f8e20f2968",
+          "commitment_format": "SHA256('H7-WHT16-WALK-V1|p=<dec>|start=E0^3|step0=<2..7>|steps=<b0,b1,...>')"
+        }
+      },
+      {
+        "challenge_id": "H7-CAL-p31",
+        "prime": {
+          "p_dec": "31",
+          "p_hex": "0x1f",
+          "bit_length": 5,
+          "form_c_2f_m1": "1 * 2^5 - 1",
+          "cofactor_c": "1",
+          "v2_p_plus_1": 5,
+          "p_mod_4": 3,
+          "p_mod_5": 1,
+          "p_mod_7": 3,
+          "p_mod_8": 7,
+          "p_mod_9": 4,
+          "certified_prime_mr64": true
+        },
+        "p_splitting_in_O7": "inert",
+        "eichler_mass_oriented": 354.6429,
+        "eichler_mass_unoriented": 118.2143,
+        "public_challenge": {
+          "walk_steps_after_step0": 4,
+          "total_222_isogeny_steps": 5,
+          "u_pk": [
+            [
+              "1",
+              "0"
+            ],
+            [
+              "14",
+              "27"
+            ],
+            [
+              "13",
+              "3"
+            ],
+            [
+              "24",
+              "1"
+            ],
+            [
+              "14",
+              "10"
+            ],
+            [
+              "12",
+              "1"
+            ],
+            [
+              "14",
+              "21"
+            ],
+            [
+              "21",
+              "3"
+            ]
+          ],
+          "check_4eq": true,
+          "check_full10": true,
+          "vanishing_even_thetas": 0,
+          "sp6_vertex_digest_sha256": "584edcc4e0e6d88cd1680af59ba35de26df74a4d77fde669df83e159230a4073",
+          "secret_path_sha256": "b4f55edfdf9cdf97cc6217d46d9a87e45f0ce77c9ab19ef118c09542194fc18a",
+          "commitment_format": "SHA256('H7-WHT16-WALK-V1|p=<dec>|start=E0^3|step0=<2..7>|steps=<b0,b1,...>')"
+        }
+      },
+      {
+        "challenge_id": "H7-CAL-p47",
+        "prime": {
+          "p_dec": "47",
+          "p_hex": "0x2f",
+          "bit_length": 6,
+          "form_c_2f_m1": "3 * 2^4 - 1",
+          "cofactor_c": "3",
+          "v2_p_plus_1": 4,
+          "p_mod_4": 3,
+          "p_mod_5": 2,
+          "p_mod_7": 5,
+          "p_mod_8": 7,
+          "p_mod_9": 2,
+          "certified_prime_mr64": true
+        },
+        "p_splitting_in_O7": "inert",
+        "eichler_mass_oriented": 1235.9762,
+        "eichler_mass_unoriented": 411.9921,
+        "public_challenge": {
+          "walk_steps_after_step0": 4,
+          "total_222_isogeny_steps": 5,
+          "u_pk": [
+            [
+              "1",
+              "0"
+            ],
+            [
+              "21",
+              "0"
+            ],
+            [
+              "15",
+              "11"
+            ],
+            [
+              "1",
+              "0"
+            ],
+            [
+              "17",
+              "17"
+            ],
+            [
+              "36",
+              "15"
+            ],
+            [
+              "17",
+              "18"
+            ],
+            [
+              "17",
+              "17"
+            ]
+          ],
+          "check_4eq": true,
+          "check_full10": true,
+          "vanishing_even_thetas": 0,
+          "sp6_vertex_digest_sha256": "758463902e703d212e2680d00df49021824a9de3ea3b877475b9e32538506834",
+          "secret_path_sha256": "59e82a91ea22be2f2000231f6ae82e6283956fa64a07c04a4cd6bc9dc8f450e7",
+          "commitment_format": "SHA256('H7-WHT16-WALK-V1|p=<dec>|start=E0^3|step0=<2..7>|steps=<b0,b1,...>')"
+        }
+      },
+      {
+        "challenge_id": "H7-CAL-p71",
+        "prime": {
+          "p_dec": "71",
+          "p_hex": "0x47",
+          "bit_length": 7,
+          "form_c_2f_m1": "9 * 2^3 - 1",
+          "cofactor_c": "9",
+          "v2_p_plus_1": 3,
+          "p_mod_4": 3,
+          "p_mod_5": 1,
+          "p_mod_7": 1,
+          "p_mod_8": 7,
+          "p_mod_9": 8,
+          "certified_prime_mr64": true
+        },
+        "p_splitting_in_O7": "split",
+        "eichler_mass_oriented": 4083.3333,
+        "eichler_mass_unoriented": 1361.1111,
+        "public_challenge": {
+          "walk_steps_after_step0": 5,
+          "total_222_isogeny_steps": 6,
+          "u_pk": [
+            [
+              "1",
+              "0"
+            ],
+            [
+              "21",
+              "52"
+            ],
+            [
+              "22",
+              "43"
+            ],
+            [
+              "10",
+              "6"
+            ],
+            [
+              "1",
+              "19"
+            ],
+            [
+              "24",
+              "39"
+            ],
+            [
+              "9",
+              "18"
+            ],
+            [
+              "24",
+              "51"
+            ]
+          ],
+          "check_4eq": true,
+          "check_full10": true,
+          "vanishing_even_thetas": 0,
+          "sp6_vertex_digest_sha256": "0640d60658f9271684577ead2e9915898c0fb65e8520b0a92640a177ee812273",
+          "secret_path_sha256": "348c0f3e722d0a8cabde2d96611dcd0e45fc27df14578ef596587481501a1780",
+          "commitment_format": "SHA256('H7-WHT16-WALK-V1|p=<dec>|start=E0^3|step0=<2..7>|steps=<b0,b1,...>')"
+        }
+      }
+    ]
+  }
+}

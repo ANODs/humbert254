@@ -1,0 +1,659 @@
+--- a/pqc_v6/track_z10_humbert7sign_rust_e2e/Cargo.toml
++++ b/pqc_v6/track_z10_humbert7sign_rust_e2e/Cargo.toml
+@@ -11,3 +11,9 @@
+ opt-level = 3
+ lto = "thin"
+ codegen-units = 1
++
++[features]
++prune-ladders = []
++ladder-check = ["prune-ladders"]
++fast-basis = ["prune-ladders"]
++basis-check = ["ladder-check", "fast-basis"]
+--- a/pqc_v6/track_z10_humbert7sign_rust_e2e/src/lib.rs
++++ b/pqc_v6/track_z10_humbert7sign_rust_e2e/src/lib.rs
+@@ -29,3 +29,4 @@
+ pub mod sha256;
+ pub mod theta_h7;
+ pub mod wire;
++mod ladder_plan;
+--- /dev/null
++++ b/pqc_v6/track_z10_humbert7sign_rust_e2e/src/ladder_plan.rs
+@@ -0,0 +1,98 @@
++//! Experimental scheduling for public verification only.
++use std::cell::Cell;
++use std::marker::PhantomData;
++
++thread_local! { static ACTIVE: Cell<bool> = const { Cell::new(false) }; }
++pub(crate) struct VerifyScope(bool, PhantomData<*mut ()>);
++impl VerifyScope {
++    pub(crate) fn enter() -> Self {
++        Self(ACTIVE.replace(cfg!(feature = "prune-ladders")), PhantomData)
++    }
++}
++impl Drop for VerifyScope {
++    fn drop(&mut self) { ACTIVE.set(self.0); }
++}
++
++#[inline]
++pub(crate) fn enabled() -> bool { cfg!(feature = "prune-ladders") && ACTIVE.get() }
++
++// A chain of masks ordered by inclusion maps to two chains, one below
++// epsilon (intersections), one above it (unions). Hence <= d + 1 live masks.
++#[inline]
++pub(crate) fn plan(eps: &[usize], d: usize) -> [u64; 129] {
++    let mut live = [0u64; 129];
++    live[0] = 1; // Only output index zero is requested after the last bit.
++    for (i, &e) in eps.iter().enumerate() {
++        let mut todo = live[i];
++        let mut prev = 0u64;
++        while todo != 0 {
++            let m = todo.trailing_zeros() as usize;
++            todo &= todo - 1;
++            prev |= (1u64 << (m | e)) | (1u64 << (m & e));
++        }
++        debug_assert!(prev.count_ones() as usize <= d + 1);
++        live[i + 1] = prev;
++    }
++    live
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    #[test]
++    fn all_reachable_chains_and_edges() {
++        for d in 1..=6 {
++            let n = 1usize << d;
++            let mut queue = vec![1u64];
++            let mut seen = std::collections::HashSet::from([1u64]);
++            let mut pos = 0;
++            let mut max_len = 0;
++            while pos < queue.len() {
++                let set = queue[pos];
++                pos += 1;
++                for e in 0..n {
++                    let mut prev = 0u64;
++                    for m in 0..n {
++                        if set >> m & 1 == 1 { prev |= (1u64 << (m & e)) | (1u64 << (m | e)); }
++                    }
++                    let mut last = 0;
++                    for m in 0..n {
++                        if prev >> m & 1 == 1 {
++                            assert_eq!(last & m, last);
++                            last = m;
++                        }
++                    }
++                    max_len = max_len.max(prev.count_ones() as usize);
++                    assert!(max_len <= d + 1);
++                    if seen.insert(prev) { queue.push(prev); }
++                }
++            }
++            assert_eq!(max_len, d + 1);
++            println!("d={d} reachable={} edges={} max={max_len}", queue.len(), queue.len() * n);
++        }
++    }
++    #[test]
++    fn plan_matches_forward_dependency_oracle() {
++        for d in 1..=6 {
++            let n = 1usize << d;
++            let mut x = 1u64;
++            for k in 0..64 {
++                let mut eps = [0usize; 128];
++                for e in &mut eps {
++                    x ^= x << 13;
++                    x ^= x >> 7;
++                    x ^= x << 17;
++                    *e = match k { 0 => 0, 1 => n - 1, _ => x as usize % n };
++                }
++                let levels = plan(&eps, d);
++                let mut ancestry = [0u64; 64];
++                for i in 0..n { ancestry[i] = 1u64 << i; }
++                for &e in eps.iter().rev() {
++                    let old = ancestry;
++                    for m in 0..n { ancestry[m] = old[m & e] | old[m | e]; }
++                }
++                assert_eq!(levels[128], ancestry[0]);
++            }
++        }
++    }
++}
+--- a/pqc_v6/track_z10_humbert7sign_rust_e2e/src/protocol.rs
++++ b/pqc_v6/track_z10_humbert7sign_rust_e2e/src/protocol.rs
+@@ -194,6 +194,7 @@
+     pk_bytes: &[u8],
+     e_ver: usize,
+ ) -> Result<(PreparedPk<F>, f64, f64, f64), VerifyError> {
++    let _verification = crate::ladder_plan::VerifyScope::enter();
+     let (u_pk, unpack_ms, decomp_ms) = decode_point_wire::<F>(format, pk_bytes, "pk")?;
+     if !check_4eq(&u_pk) || !check_full10(&u_pk) {
+         return Err(VerifyError::NotOnH7("pk"));
+@@ -228,6 +229,7 @@
+     msg: &[u8],
+     prepared_pk: Option<&PreparedPk<F>>,
+ ) -> Result<VerifyOutcome<F>, VerifyError> {
++    let _verification = crate::ladder_plan::VerifyScope::enter();
+     let t_total = Instant::now();
+     let mut timings = VerifyTimings::default();
+ 
+@@ -411,6 +413,7 @@
+     vid_ch_expected: &[u8; 32],
+     prepared_pk: Option<&PreparedPk<F>>,
+ ) -> Result<VerifyOutcome<F>, VerifyError> {
++    let _verification = crate::ladder_plan::VerifyScope::enter();
+     let t_total = Instant::now();
+     let mut timings = VerifyTimings::default();
+ 
+--- a/pqc_v6/track_z10_humbert7sign_rust_e2e/src/o7_basis.rs
++++ b/pqc_v6/track_z10_humbert7sign_rust_e2e/src/o7_basis.rs
+@@ -529,12 +529,9 @@
+     for i in 0..8 {
+         ah[i] = a_null[i].mul(hu[i]);
+     }
+-    let lead_r = (0..8).find(|&i| !ah[i].is_zero())?;
+-    let inv_r0 = ah[lead_r].inv();
+-    let mut roots = [F::ZERO; 8];
++    let roots = sqrt_tuple(&ah)?;
+     let mut nz_r = Vec::with_capacity(8);
+     for i in 0..8 {
+-        roots[i] = ah[i].mul(inv_r0).sqrt()?;
+         if !roots[i].is_zero() {
+             nz_r.push(i);
+         }
+@@ -576,19 +573,7 @@
+         if norm_hy.iter().any(|&v| !v.norm_fp_is_qr()) {
+             continue;
+         }
+-        let mut r_cands = [F::ZERO; 8];
+-        let mut ok = true;
+-        for x in 0..8 {
+-            if let Some(rt) = norm_hy[x].sqrt() {
+-                r_cands[x] = rt;
+-            } else {
+-                ok = false;
+-                break;
+-            }
+-        }
+-        if !ok {
+-            continue;
+-        }
++        let Some(r_cands) = sqrt_tuple(&norm_hy) else { continue };
+         let mut basis_rows: Vec<(usize, u8)> = Vec::new();
+         let mut free_sign_x: Vec<usize> = Vec::new();
+         for x in 0..8 {
+@@ -661,6 +646,77 @@
+     None
+ }
+ 
++
++#[inline]
++fn public_basis_fast() -> bool {
++    cfg!(feature = "fast-basis") && crate::ladder_plan::enabled()
++}
++
++// Linear twists and WHT, followed by squaring and a linear map.
++// Scale factors propagate by lambda -> lambda^2. Normalize once at the end.
++fn push_segment<F: FieldExt2>(
++    pt: [F; 8], steps: &[usize], inv_us: &[[F; 8]],
++) -> Option<[F; 8]> {
++    let ordinary = || -> Option<[F; 8]> {
++        let mut cur = pt;
++        for (i, &b) in steps.iter().enumerate() {
++            cur = step_h7_push_fast(&cur, b, &inv_us[i + 1])?;
++        }
++        Some(cur)
++    };
++    if !public_basis_fast() || steps.is_empty() { return ordinary(); }
++    let fast = || -> Option<[F; 8]> {
++        let mut cur = pt;
++        for (i, &b) in steps.iter().enumerate() {
++            cur = crate::theta_h7::step_h7_push_raw_checked(&cur, b, &inv_us[i + 1])?;
++        }
++        norm_p8_checked(cur)
++    };
++    let ans = fast();
++    #[cfg(feature = "basis-check")]
++    assert_eq!(ans, ordinary(), "push mismatch");
++    ans
++}
++
++// Batch the first nonzero projective denominators, with exact normalization.
++fn double_rows<F: FieldExt2, const N: usize>(
++    input: &[[F; 8]; N], output: &mut [[F; 8]; N], ids: &[usize],
++    inv_u: &[F; 8], inv_a: &[F; 8],
++) -> Option<()> {
++    if !public_basis_fast() {
++        for &idx in ids { output[idx] = theta3_dbl(inv_u, inv_a, input[idx]); }
++        return Some(());
++    }
++    let mut leading = Vec::with_capacity(ids.len());
++    for &idx in ids {
++        let v = theta3_dbl_raw(inv_u, inv_a, input[idx]);
++        leading.push(*v.iter().find(|x| !x.is_zero())?);
++        output[idx] = v;
++    }
++    let invs = F::batch_inv(&leading);
++    for (&idx, scale) in ids.iter().zip(invs) {
++        for x in &mut output[idx] { *x = x.mul(scale); }
++        #[cfg(feature = "basis-check")]
++        assert_eq!(output[idx], theta3_dbl(inv_u, inv_a, input[idx]), "doubling mismatch");
++    }
++    Some(())
++}
++
++fn sqrt_tuple<F: FieldExt2>(v: &[F; 8]) -> Option<[F; 8]> {
++    let ordinary = || -> Option<[F; 8]> {
++        let lead = v.iter().find(|x| !x.is_zero())?;
++        let scale = if *lead == F::ONE { F::ONE } else { lead.inv() };
++        let mut roots = [F::ZERO; 8];
++        for i in 0..8 { roots[i] = v[i].mul(scale).sqrt()?; }
++        Some(roots)
++    };
++    if !public_basis_fast() { return ordinary(); }
++    let ans = F::batch_sqrt_p7(v);
++    #[cfg(feature = "basis-check")]
++    assert_eq!(ans, ordinary(), "square root mismatch");
++    ans
++}
++
+ fn precompute_inv_lvl_3<F: FieldExt2>(lvl_q: &[[[F; 8]; 8]]) -> Vec<[Option<[F; 8]>; 8]> {
+     let mut out = Vec::with_capacity(lvl_q.len());
+     for sb in lvl_q {
+@@ -687,6 +743,24 @@
+ }
+ 
+ fn eval_3d_ladder_cached<F: FieldExt2>(
++    inv_u: &[F; 8],
++    inv_a: &[F; 8],
++    inv_ae: &[[Option<F>; 8]; 8],
++    lvl_q: &[[[F; 8]; 8]],
++    inv_lvl_q: &[[Option<[F; 8]>; 8]],
++    b_bits: usize,
++    w3: &[u128; 3],
++) -> [F; 8] {
++    if !crate::ladder_plan::enabled() {
++        return eval_3d_ladder_cached_original(inv_u, inv_a, inv_ae, lvl_q, inv_lvl_q, b_bits, w3);
++    }
++    let result = eval_3d_ladder_cached_pruned(inv_u, inv_a, inv_ae, lvl_q, inv_lvl_q, b_bits, w3);
++    #[cfg(feature = "ladder-check")]
++    assert_eq!(result, eval_3d_ladder_cached_original(inv_u, inv_a, inv_ae, lvl_q, inv_lvl_q, b_bits, w3), "ladder differential check");
++    result
++}
++
++fn eval_3d_ladder_cached_original<F: FieldExt2>(
+     inv_u: &[F; 8],
+     inv_a: &[F; 8],
+     inv_ae: &[[Option<F>; 8]; 8],
+@@ -739,6 +813,84 @@
+         }
+         let mut nxt = [[F::ZERO; 8]; 8];
+         for m in 0..8 {
++            let r_i = eps | m;
++            let s_i = eps & m;
++            let df = r_i ^ s_i;
++            if df == 0 {
++                nxt[m] = theta3_dbl_raw(inv_u, inv_a, st[r_i]);
++            } else if let Some(ref inv_d) = invs[df] {
++                nxt[m] = theta3_dadd_inv_raw(inv_a, st[r_i], st[s_i], inv_d);
++            } else {
++                nxt[m] = theta3_add_pm(inv_ae, st[r_i], st[s_i]).0;
++            }
++        }
++        st = nxt;
++    }
++    norm_p8(st[0])
++}
++
++fn eval_3d_ladder_cached_pruned<F: FieldExt2>(
++    inv_u: &[F; 8],
++    inv_a: &[F; 8],
++    inv_ae: &[[Option<F>; 8]; 8],
++    lvl_q: &[[[F; 8]; 8]],
++    inv_lvl_q: &[[Option<[F; 8]>; 8]],
++    mut b_bits: usize,
++    w3: &[u128; 3],
++) -> [F; 8] {
++    let u = lvl_q[0][0];
++    let mask = mask_2k(b_bits);
++    let mut w = [w3[0] & mask, w3[1] & mask, w3[2] & mask];
++    if w[0] == 0 && w[1] == 0 && w[2] == 0 {
++        return u;
++    }
++    let mut tz = b_bits as u32;
++    for &x in &w {
++        if x != 0 {
++            tz = tz.min(x.trailing_zeros());
++        }
++    }
++    let mut tz = tz as usize;
++    if b_bits - tz == 1 {
++        let msk = (((w[0] >> tz) & 1) | (((w[1] >> tz) & 1) << 1) | (((w[2] >> tz) & 1) << 2))
++            as usize;
++        return lvl_q[0][msk];
++    }
++    while tz > 0 && lvl_q[b_bits - tz - 1].iter().any(|pt| pt.iter().any(|x| x.is_zero())) {
++        tz -= 1;
++    }
++    if tz > 0 {
++        b_bits -= tz;
++        for x in w.iter_mut() {
++            *x >>= tz;
++        }
++    }
++    let sb = &lvl_q[b_bits - 1];
++    let invs = &inv_lvl_q[b_bits - 1];
++    let mut st = *sb;
++    let mut masks = [0usize; 128];
++    for bi in 0..b_bits {
++        let eps = (((w[0] >> bi) & 1) | (((w[1] >> bi) & 1) << 1) | (((w[2] >> bi) & 1) << 2))
++            as usize;
++        masks[bi] = eps;
++    }
++    let live = crate::ladder_plan::plan(&masks[..b_bits], 3);
++    for bi in (0..b_bits).rev() {
++        let eps = masks[bi];
++        if bi == 0 {
++            if eps == 0 {
++                return norm_p8(theta3_dbl_raw(inv_u, inv_a, st[0]));
++            }
++            if let Some(ref inv_d) = invs[eps] {
++                return norm_p8(theta3_dadd_inv_raw(inv_a, st[eps], st[0], inv_d));
++            }
++            return theta3_add_pm(inv_ae, st[eps], st[0]).0;
++        }
++        let mut nxt = [[F::ZERO; 8]; 8];
++        let mut todo = live[bi];
++        while todo != 0 {
++            let m = todo.trailing_zeros() as usize;
++            todo &= todo - 1;
+             let r_i = eps | m;
+             let s_i = eps & m;
+             let df = r_i ^ s_i;
+@@ -1197,10 +1349,7 @@
+ 
+             let lift_in_ker = |pt_prev: [F; 8], j: usize| -> Option<[F; 8]> {
+                 let q = theta3_halve_fast(&u, &a_null, &a_eps, pt_prev)?;
+-                let mut r_pt = q;
+-                for s in 0..j {
+-                    r_pt = step_h7_push_fast(&r_pt, b9s[s], &inv_us[s + 1])?;
+-                }
++                let r_pt = push_segment(q, &b9s[..j], inv_us)?;
+                 let rv = g3_2tor_bits(&us[j], &r_pt)?;
+                 let minv = inv_frames[j].unwrap();
+                 let mut d_mask = 0usize;
+@@ -1283,12 +1432,7 @@
+     let t_p0 = Instant::now();
+     let recover_t = |walk: &(Vec<[F; 8]>, Vec<[F; 8]>, Vec<usize>)| -> Option<[[u128; 3]; 3]> {
+         let (us, inv_us, b9s) = walk;
+-        let push_w = |mut cur: [F; 8]| -> Option<[F; 8]> {
+-            for s in 0..k_exp {
+-                cur = step_h7_push_fast(&cur, b9s[s], &inv_us[s + 1])?;
+-            }
+-            Some(cur)
+-        };
++        let push_w = |cur: [F; 8]| push_segment(cur, &b9s[..k_exp], inv_us);
+         let (u_e, _, inv_ue, inv_ae, _, inv_aee) = prep_u_p7(*us.last().unwrap())?;
+         let mut q_bar = [[F::ZERO; 8]; 8];
+         q_bar[0] = u_e;
+@@ -1309,9 +1453,7 @@
+             if lvl > 0 {
+                 let mut nxt = [[F::ZERO; 8]; 8];
+                 nxt[0] = u_e;
+-                for m in 1..8 {
+-                    nxt[m] = theta3_dbl(&inv_ue, &inv_ae, cur[m]);
+-                }
++                double_rows(&cur, &mut nxt, &[1,2,3,4,5,6,7], &inv_ue, &inv_ae)?;
+                 cur = nxt;
+             }
+         }
+@@ -1583,6 +1725,7 @@
+ 
+     let mut lvl_sums = vec![[[F::ZERO; 8]; 64]; k_exp];
+     lvl_sums[k_exp - 1] = s_top;
++    let mixed: [usize; 49] = std::array::from_fn(|i| (1 + i % 7) | ((1 + i / 7) << 3));
+     for lvl in (0..(k_exp - 1)).rev() {
+         let mut cur_lvl = [[F::ZERO; 8]; 64];
+         for m0 in 0..8 {
+@@ -1591,12 +1734,7 @@
+         for m1 in 1..8 {
+             cur_lvl[m1 << 3] = kinf_sums[lvl][m1];
+         }
+-        for m0 in 1..8 {
+-            for m1 in 1..8 {
+-                let idx = m0 | (m1 << 3);
+-                cur_lvl[idx] = theta3_dbl(&inv_u, &inv_a, lvl_sums[lvl + 1][idx]);
+-            }
+-        }
++        double_rows(&lvl_sums[lvl + 1], &mut cur_lvl, &mixed, &inv_u, &inv_a)?;
+         lvl_sums[lvl] = cur_lvl;
+     }
+ 
+--- a/pqc_v6/track_z10_humbert7sign_rust_e2e/src/theta_h7.rs
++++ b/pqc_v6/track_z10_humbert7sign_rust_e2e/src/theta_h7.rs
+@@ -556,6 +556,32 @@
+     norm_p8_checked(out)
+ }
+ 
++// Homogeneous degree two. Keep zero rejection at each step.
++#[inline]
++pub(crate) fn step_h7_push_raw_checked<F: FieldExt2>(
++    v_p: &[F; 8],
++    b9: usize,
++    inv_unext: &[F; 8],
++) -> Option<[F; 8]> {
++    let (base, b) = if b9 == 8 {
++        (apply_s0(v_p), 0usize)
++    } else {
++        (*v_p, b9)
++    };
++    let twisted = apply_phase_twist(&base, b);
++    let h1 = wht8(twisted);
++    let mut sq = [F::ZERO; 8];
++    for a in 0..8 {
++        sq[a] = h1[a].sqr();
++    }
++    let yp = wht8(sq);
++    let mut out = [F::ZERO; 8];
++    for a in 0..8 {
++        out[a] = yp[a].mul(inv_unext[a]);
++    }
++    out.iter().any(|x| !x.is_zero()).then_some(out)
++}
++
+ #[cfg(test)]
+ mod tests {
+     use super::*;
+--- a/pqc_v6/track_z10_humbert7sign_rust_e2e/src/kani6d.rs
++++ b/pqc_v6/track_z10_humbert7sign_rust_e2e/src/kani6d.rs
+@@ -888,6 +888,20 @@
+ /// Evaluate any linear combination `sum_{c=0}^5 w_vec[c] * P_c` on `A[2^{b_bits}]` via 6D differential ladder.
+ pub fn eval_6d_ladder_ctx<F: FieldExt2>(
+     ctx: &BasisCtxP7<F>,
++    b_bits: usize,
++    w_vec: &[u128; 6],
++) -> [F; 8] {
++    if !crate::ladder_plan::enabled() {
++        return eval_6d_ladder_ctx_original(ctx, b_bits, w_vec);
++    }
++    let result = eval_6d_ladder_ctx_pruned(ctx, b_bits, w_vec);
++    #[cfg(feature = "ladder-check")]
++    assert_eq!(result, eval_6d_ladder_ctx_original(ctx, b_bits, w_vec), "ladder differential check");
++    result
++}
++
++fn eval_6d_ladder_ctx_original<F: FieldExt2>(
++    ctx: &BasisCtxP7<F>,
+     mut b_bits: usize,
+     w_vec: &[u128; 6],
+ ) -> [F; 8] {
+@@ -1034,6 +1048,170 @@
+             }
+         }
+         state[..n_sub].copy_from_slice(&nxt[..n_sub]);
++    }
++    norm_p8(state[0])
++}
++
++fn eval_6d_ladder_ctx_pruned<F: FieldExt2>(
++    ctx: &BasisCtxP7<F>,
++    mut b_bits: usize,
++    w_vec: &[u128; 6],
++) -> [F; 8] {
++    let mut w = [0u128; 6];
++    let mask = if b_bits == 128 { u128::MAX } else { (1u128 << b_bits) - 1 };
++    let mut tz = b_bits as u32;
++    let mut any_nz = false;
++    for c in 0..6 {
++        w[c] = w_vec[c] & mask;
++        if w[c] != 0 {
++            any_nz = true;
++            tz = tz.min(w[c].trailing_zeros());
++        }
++    }
++    if !any_nz {
++        return ctx.u;
++    }
++    let nz_count = w.iter().filter(|&&x| x != 0).count();
++    if nz_count == 1 {
++        if let Some(j) = (0..6).find(|&c| w[c] == 1) {
++            return ctx.lvl_sums[b_bits - 1][1usize << j];
++        }
++    }
++    let mut tz = tz as usize;
++    if b_bits - tz == 1 {
++        let mut msk = 0usize;
++        for c in 0..6 {
++            if ((w[c] >> tz) & 1) != 0 {
++                msk |= 1usize << c;
++            }
++        }
++        return ctx.lvl_sums[0][msk];
++    }
++    if b_bits - tz == 2 {
++        let mut mlo = 0usize;
++        let mut mhi = 0usize;
++        for c in 0..6 {
++            let ws = w[c] >> tz;
++            if (ws & 1) != 0 {
++                mlo |= 1usize << c;
++            }
++            if (ws & 2) != 0 {
++                mhi |= 1usize << c;
++            }
++        }
++        return translate_by_2tor_ctx(ctx, ctx.lvl_sums[1][mlo], mhi);
++    }
++    while tz > 0 && ctx.lvl_has_zero[b_bits - tz - 1] {
++        tz -= 1;
++    }
++    if tz > 0 {
++        b_bits -= tz;
++        for c in 0..6 {
++            w[c] >>= tz;
++        }
++    }
++    let lvl_idx = b_bits - 1;
++    let sums_b = &ctx.lvl_sums[lvl_idx];
++    let inv_sums_b = get_inv_sums_lvl(ctx, lvl_idx);
++
++    // Active-coordinate subset reduction (`2^d` states instead of `64` when `d < 6`)
++    // plus per-bit `h_sq[i] = wht8(sqr(state[i]))` precomputation (2x fewer squarings & WHT-8s).
++    let mut act_cols = [0usize; 6];
++    let mut d = 0usize;
++    for c in 0..6 {
++        if w[c] != 0 {
++            act_cols[d] = c;
++            d += 1;
++        }
++    }
++    let n_sub = 1usize << d;
++    let mut full_mask = [0usize; 64];
++    let mut state = &mut [[F::ZERO; 8]; 64];
++    for sub in 0..n_sub {
++        let mut fm = 0usize;
++        for k in 0..d {
++            if ((sub >> k) & 1) != 0 {
++                fm |= 1usize << act_cols[k];
++            }
++        }
++        full_mask[sub] = fm;
++        state[sub] = sums_b[fm];
++    }
++
++    let mut h_sq = [[F::ZERO; 8]; 64];
++    let mut nxt = &mut [[F::ZERO; 8]; 64];
++    let mut masks = [0usize; 128];
++    for bit_idx in 0..b_bits {
++        let mut eps_sub = 0usize;
++        for k in 0..d {
++            if ((w[act_cols[k]] >> bit_idx) & 1) != 0 {
++                eps_sub |= 1usize << k;
++            }
++        }
++        masks[bit_idx] = eps_sub;
++    }
++    let live = crate::ladder_plan::plan(&masks[..b_bits], d);
++    for bit_idx in (0..b_bits).rev() {
++        let eps_sub = masks[bit_idx];
++        if bit_idx == 0 {
++            if eps_sub == 0 {
++                return norm_p8(theta3_dbl_raw(&ctx.inv_u, &ctx.inv_a, state[0]));
++            }
++            let diff_full = full_mask[eps_sub];
++            let out = if let Some(ref inv_d) = inv_sums_b[diff_full] {
++                theta3_dadd_inv_raw(&ctx.inv_a, state[eps_sub], state[0], inv_d)
++            } else {
++                theta3_add_pm(&ctx.inv_a_eps, state[eps_sub], state[0]).0
++            };
++            return norm_p8(out);
++        }
++        let mut todo = live[bit_idx + 1];
++        while todo != 0 {
++            let sub = todo.trailing_zeros() as usize;
++            todo &= todo - 1;
++            let mut sq = [F::ZERO; 8];
++            for i in 0..8 {
++                sq[i] = state[sub][i].sqr();
++            }
++            h_sq[sub] = wht8(sq);
++        }
++        let mut todo = live[bit_idx];
++        while todo != 0 {
++            let sub = todo.trailing_zeros() as usize;
++            todo &= todo - 1;
++            let r_sub = eps_sub | sub;
++            let s_sub = eps_sub & sub;
++            let diff_sub = r_sub ^ s_sub;
++            if diff_sub == 0 {
++                let hr = &h_sq[r_sub];
++                let mut t = [F::ZERO; 8];
++                for i in 0..8 {
++                    t[i] = hr[i].sqr().mul(ctx.inv_a[i]);
++                }
++                let h = wht8(t);
++                let mut out = [F::ZERO; 8];
++                for i in 0..8 {
++                    out[i] = h[i].mul(ctx.inv_u[i]);
++                }
++                nxt[sub] = out;
++            } else if let Some(ref inv_d) = inv_sums_b[full_mask[diff_sub]] {
++                let hr = &h_sq[r_sub];
++                let hs = &h_sq[s_sub];
++                let mut p = [F::ZERO; 8];
++                for i in 0..8 {
++                    p[i] = hr[i].mul(hs[i]).mul(ctx.inv_a[i]);
++                }
++                let pp = wht8(p);
++                let mut out = [F::ZERO; 8];
++                for i in 0..8 {
++                    out[i] = pp[i].mul(inv_d[i]);
++                }
++                nxt[sub] = out;
++            } else {
++                nxt[sub] = theta3_add_pm(&ctx.inv_a_eps, state[r_sub], state[s_sub]).0;
++            }
++        }
++        std::mem::swap(&mut state, &mut nxt);
+     }
+     norm_p8(state[0])
+ }

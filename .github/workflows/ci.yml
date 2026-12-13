@@ -91,7 +91,7 @@ jobs:
           (cd pqc_v4/track_o_genus3_e2e_and_pq_web3/rust_o7_bridge && cargo run --release)
 
   rust-pqc-v5-v6:
-    name: Rust PQC v5 & v6 (Track T+X v3, Track U 6D-Kani, Track V WASM, Track Z2 CT, Z4, Z6 & Z7 libh7)
+    name: Rust PQC v5 & v6 (Track T+X v3, U 6D-Kani, V WASM, Z2 CT, Z4, Z6, Z7-Z13 Hybrid SDK & Z16)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -115,6 +115,20 @@ jobs:
           (cd pqc_v6/track_z7_libh7_and_compression/libh7 && cargo test --release)
           (cd pqc_v6/track_z8_mixed_radix_wire && python3 check.py)
           (cd pqc_v6/track_z9_fast_h7_decompression/rust_z9_decompressor && cargo run --release)
-          (cd pqc_v6/track_z10_humbert7sign_rust_e2e && cargo test --release)
+          (cd pqc_v6/track_z10_humbert7sign_rust_e2e && RUST_MIN_STACK=16777216 cargo test --release --features "fast-basis")
+      - name: Run Track Z13 HybridSign-v2 SDK (Rust 18/18 + CLI + C ABI -Werror)
+        run: |
+          cd pqc_v6/track_z13_hybrid_mldsa_humbertsign_sdk
+          cargo test --release -p humbert_hybrid_sdk
+          cargo build --release -p humbert_hybrid_sdk --bin humbert-hybrid
+          cargo build --release -p humbert_hybrid_ffi
+          cc -O2 -Wall -Wextra -Werror -Ihumbert_hybrid_ffi/include examples/c_demo.c target/release/libhumbert_hybrid_ffi.a -lm -lpthread -ldl -o /tmp/c_demo
+          /tmp/c_demo | tail -n 15
+          if openssl list -public-key-algorithms 2>/dev/null | grep -qi "ML-DSA-44"; then
+            python3 scripts/verify_mldsa44_openssl.py target/release/humbert-hybrid
+          fi
+      - name: Check Track Z16 Darmstadt challenge dataset integrity
+        run: |
+          python3 -c 'import json; d=json.load(open("pqc_v6/track_z16_external_audit_prep/output/challenges_h5_h7.json")); assert len(d["h5_challenges"])==10 and len(d["h7_challenges"])==8; print("Track Z16 OK: 10 H5 + 8 H7 challenges")'
       - name: Run Track Z2 Constant-Time Signer correctness & dudect audit
         run: (cd pqc_v6/track_z2_constant_time_signer/rust_ct_signer_audit && cargo test --release -- --test-threads=1)

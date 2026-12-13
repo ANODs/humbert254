@@ -1,0 +1,13 @@
+[package]
+name = "humbert_hybrid_ffi"
+version = "0.4.0"
+edition = "2021"
+description = "Isolated C ABI static library wrapper for humbert_hybrid_sdk"
+
+[lib]
+name = "humbert_hybrid_ffi"
+crate-type = ["staticlib"]
+path = "src/lib.rs"
+
+[dependencies]
+humbert_hybrid_sdk = { path = "../humbert_hybrid_sdk" }

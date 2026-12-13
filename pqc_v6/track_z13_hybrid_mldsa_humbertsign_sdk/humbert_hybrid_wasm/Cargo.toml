@@ -1,0 +1,13 @@
+[package]
+name = "humbert_hybrid_wasm"
+version = "0.4.0"
+edition = "2021"
+description = "Zero-external-crate WebAssembly (wasm32-unknown-unknown) build of HybridSign-v2 (ML-DSA-44 + HumbertSign-2D v4)"
+
+[lib]
+name = "humbert_hybrid_wasm"
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+[dependencies]
+humbert_hybrid_sdk = { path = "../humbert_hybrid_sdk" }

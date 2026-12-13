@@ -529,12 +529,9 @@ pub fn theta3_halve_fast<F: FieldExt2>(
     for i in 0..8 {
         ah[i] = a_null[i].mul(hu[i]);
     }
-    let lead_r = (0..8).find(|&i| !ah[i].is_zero())?;
-    let inv_r0 = ah[lead_r].inv();
-    let mut roots = [F::ZERO; 8];
+    let roots = sqrt_tuple(&ah)?;
     let mut nz_r = Vec::with_capacity(8);
     for i in 0..8 {
-        roots[i] = ah[i].mul(inv_r0).sqrt()?;
         if !roots[i].is_zero() {
             nz_r.push(i);
         }
@@ -576,19 +573,7 @@ pub fn theta3_halve_fast<F: FieldExt2>(
         if norm_hy.iter().any(|&v| !v.norm_fp_is_qr()) {
             continue;
         }
-        let mut r_cands = [F::ZERO; 8];
-        let mut ok = true;
-        for x in 0..8 {
-            if let Some(rt) = norm_hy[x].sqrt() {
-                r_cands[x] = rt;
-            } else {
-                ok = false;
-                break;
-            }
-        }
-        if !ok {
-            continue;
-        }
+        let Some(r_cands) = sqrt_tuple(&norm_hy) else { continue };
         let mut basis_rows: Vec<(usize, u8)> = Vec::new();
         let mut free_sign_x: Vec<usize> = Vec::new();
         for x in 0..8 {
@@ -661,6 +646,77 @@ pub fn theta3_halve_fast<F: FieldExt2>(
     None
 }
 
+
+#[inline]
+fn public_basis_fast() -> bool {
+    cfg!(feature = "fast-basis") && crate::ladder_plan::enabled()
+}
+
+// Linear twists and WHT, followed by squaring and a linear map.
+// Scale factors propagate by lambda -> lambda^2. Normalize once at the end.
+fn push_segment<F: FieldExt2>(
+    pt: [F; 8], steps: &[usize], inv_us: &[[F; 8]],
+) -> Option<[F; 8]> {
+    let ordinary = || -> Option<[F; 8]> {
+        let mut cur = pt;
+        for (i, &b) in steps.iter().enumerate() {
+            cur = step_h7_push_fast(&cur, b, &inv_us[i + 1])?;
+        }
+        Some(cur)
+    };
+    if !public_basis_fast() || steps.is_empty() { return ordinary(); }
+    let fast = || -> Option<[F; 8]> {
+        let mut cur = pt;
+        for (i, &b) in steps.iter().enumerate() {
+            cur = crate::theta_h7::step_h7_push_raw_checked(&cur, b, &inv_us[i + 1])?;
+        }
+        norm_p8_checked(cur)
+    };
+    let ans = fast();
+    #[cfg(feature = "basis-check")]
+    assert_eq!(ans, ordinary(), "push mismatch");
+    ans
+}
+
+// Batch the first nonzero projective denominators, with exact normalization.
+fn double_rows<F: FieldExt2, const N: usize>(
+    input: &[[F; 8]; N], output: &mut [[F; 8]; N], ids: &[usize],
+    inv_u: &[F; 8], inv_a: &[F; 8],
+) -> Option<()> {
+    if !public_basis_fast() {
+        for &idx in ids { output[idx] = theta3_dbl(inv_u, inv_a, input[idx]); }
+        return Some(());
+    }
+    let mut leading = Vec::with_capacity(ids.len());
+    for &idx in ids {
+        let v = theta3_dbl_raw(inv_u, inv_a, input[idx]);
+        leading.push(*v.iter().find(|x| !x.is_zero())?);
+        output[idx] = v;
+    }
+    let invs = F::batch_inv(&leading);
+    for (&idx, scale) in ids.iter().zip(invs) {
+        for x in &mut output[idx] { *x = x.mul(scale); }
+        #[cfg(feature = "basis-check")]
+        assert_eq!(output[idx], theta3_dbl(inv_u, inv_a, input[idx]), "doubling mismatch");
+    }
+    Some(())
+}
+
+fn sqrt_tuple<F: FieldExt2>(v: &[F; 8]) -> Option<[F; 8]> {
+    let ordinary = || -> Option<[F; 8]> {
+        let lead = v.iter().find(|x| !x.is_zero())?;
+        let scale = if *lead == F::ONE { F::ONE } else { lead.inv() };
+        let mut roots = [F::ZERO; 8];
+        for i in 0..8 { roots[i] = v[i].mul(scale).sqrt()?; }
+        Some(roots)
+    };
+    if !public_basis_fast() { return ordinary(); }
+    let ans = F::batch_sqrt_p7(v);
+    #[cfg(feature = "basis-check")]
+    assert_eq!(ans, ordinary(), "square root mismatch");
+    ans
+}
+
 fn precompute_inv_lvl_3<F: FieldExt2>(lvl_q: &[[[F; 8]; 8]]) -> Vec<[Option<[F; 8]>; 8]> {
     let mut out = Vec::with_capacity(lvl_q.len());
     for sb in lvl_q {
@@ -687,6 +743,24 @@ fn precompute_inv_lvl_3<F: FieldExt2>(lvl_q: &[[[F; 8]; 8]]) -> Vec<[Option<[F; 
 }
 
 fn eval_3d_ladder_cached<F: FieldExt2>(
+    inv_u: &[F; 8],
+    inv_a: &[F; 8],
+    inv_ae: &[[Option<F>; 8]; 8],
+    lvl_q: &[[[F; 8]; 8]],
+    inv_lvl_q: &[[Option<[F; 8]>; 8]],
+    b_bits: usize,
+    w3: &[u128; 3],
+) -> [F; 8] {
+    if !crate::ladder_plan::enabled() {
+        return eval_3d_ladder_cached_original(inv_u, inv_a, inv_ae, lvl_q, inv_lvl_q, b_bits, w3);
+    }
+    let result = eval_3d_ladder_cached_pruned(inv_u, inv_a, inv_ae, lvl_q, inv_lvl_q, b_bits, w3);
+    #[cfg(feature = "ladder-check")]
+    assert_eq!(result, eval_3d_ladder_cached_original(inv_u, inv_a, inv_ae, lvl_q, inv_lvl_q, b_bits, w3), "ladder differential check");
+    result
+}
+
+fn eval_3d_ladder_cached_original<F: FieldExt2>(
     inv_u: &[F; 8],
     inv_a: &[F; 8],
     inv_ae: &[[Option<F>; 8]; 8],
@@ -739,6 +813,84 @@ fn eval_3d_ladder_cached<F: FieldExt2>(
         }
         let mut nxt = [[F::ZERO; 8]; 8];
         for m in 0..8 {
+            let r_i = eps | m;
+            let s_i = eps & m;
+            let df = r_i ^ s_i;
+            if df == 0 {
+                nxt[m] = theta3_dbl_raw(inv_u, inv_a, st[r_i]);
+            } else if let Some(ref inv_d) = invs[df] {
+                nxt[m] = theta3_dadd_inv_raw(inv_a, st[r_i], st[s_i], inv_d);
+            } else {
+                nxt[m] = theta3_add_pm(inv_ae, st[r_i], st[s_i]).0;
+            }
+        }
+        st = nxt;
+    }
+    norm_p8(st[0])
+}
+
+fn eval_3d_ladder_cached_pruned<F: FieldExt2>(
+    inv_u: &[F; 8],
+    inv_a: &[F; 8],
+    inv_ae: &[[Option<F>; 8]; 8],
+    lvl_q: &[[[F; 8]; 8]],
+    inv_lvl_q: &[[Option<[F; 8]>; 8]],
+    mut b_bits: usize,
+    w3: &[u128; 3],
+) -> [F; 8] {
+    let u = lvl_q[0][0];
+    let mask = mask_2k(b_bits);
+    let mut w = [w3[0] & mask, w3[1] & mask, w3[2] & mask];
+    if w[0] == 0 && w[1] == 0 && w[2] == 0 {
+        return u;
+    }
+    let mut tz = b_bits as u32;
+    for &x in &w {
+        if x != 0 {
+            tz = tz.min(x.trailing_zeros());
+        }
+    }
+    let mut tz = tz as usize;
+    if b_bits - tz == 1 {
+        let msk = (((w[0] >> tz) & 1) | (((w[1] >> tz) & 1) << 1) | (((w[2] >> tz) & 1) << 2))
+            as usize;
+        return lvl_q[0][msk];
+    }
+    while tz > 0 && lvl_q[b_bits - tz - 1].iter().any(|pt| pt.iter().any(|x| x.is_zero())) {
+        tz -= 1;
+    }
+    if tz > 0 {
+        b_bits -= tz;
+        for x in w.iter_mut() {
+            *x >>= tz;
+        }
+    }
+    let sb = &lvl_q[b_bits - 1];
+    let invs = &inv_lvl_q[b_bits - 1];
+    let mut st = *sb;
+    let mut masks = [0usize; 128];
+    for bi in 0..b_bits {
+        let eps = (((w[0] >> bi) & 1) | (((w[1] >> bi) & 1) << 1) | (((w[2] >> bi) & 1) << 2))
+            as usize;
+        masks[bi] = eps;
+    }
+    let live = crate::ladder_plan::plan(&masks[..b_bits], 3);
+    for bi in (0..b_bits).rev() {
+        let eps = masks[bi];
+        if bi == 0 {
+            if eps == 0 {
+                return norm_p8(theta3_dbl_raw(inv_u, inv_a, st[0]));
+            }
+            if let Some(ref inv_d) = invs[eps] {
+                return norm_p8(theta3_dadd_inv_raw(inv_a, st[eps], st[0], inv_d));
+            }
+            return theta3_add_pm(inv_ae, st[eps], st[0]).0;
+        }
+        let mut nxt = [[F::ZERO; 8]; 8];
+        let mut todo = live[bi];
+        while todo != 0 {
+            let m = todo.trailing_zeros() as usize;
+            todo &= todo - 1;
             let r_i = eps | m;
             let s_i = eps & m;
             let df = r_i ^ s_i;
@@ -1197,10 +1349,7 @@ pub fn build_canonical_o7_symplectic_basis_p7<F: FieldExt2>(
 
             let lift_in_ker = |pt_prev: [F; 8], j: usize| -> Option<[F; 8]> {
                 let q = theta3_halve_fast(&u, &a_null, &a_eps, pt_prev)?;
-                let mut r_pt = q;
-                for s in 0..j {
-                    r_pt = step_h7_push_fast(&r_pt, b9s[s], &inv_us[s + 1])?;
-                }
+                let r_pt = push_segment(q, &b9s[..j], inv_us)?;
                 let rv = g3_2tor_bits(&us[j], &r_pt)?;
                 let minv = inv_frames[j].unwrap();
                 let mut d_mask = 0usize;
@@ -1283,12 +1432,7 @@ pub fn build_canonical_o7_symplectic_basis_p7<F: FieldExt2>(
     let t_p0 = Instant::now();
     let recover_t = |walk: &(Vec<[F; 8]>, Vec<[F; 8]>, Vec<usize>)| -> Option<[[u128; 3]; 3]> {
         let (us, inv_us, b9s) = walk;
-        let push_w = |mut cur: [F; 8]| -> Option<[F; 8]> {
-            for s in 0..k_exp {
-                cur = step_h7_push_fast(&cur, b9s[s], &inv_us[s + 1])?;
-            }
-            Some(cur)
-        };
+        let push_w = |cur: [F; 8]| push_segment(cur, &b9s[..k_exp], inv_us);
         let (u_e, _, inv_ue, inv_ae, _, inv_aee) = prep_u_p7(*us.last().unwrap())?;
         let mut q_bar = [[F::ZERO; 8]; 8];
         q_bar[0] = u_e;
@@ -1309,9 +1453,7 @@ pub fn build_canonical_o7_symplectic_basis_p7<F: FieldExt2>(
             if lvl > 0 {
                 let mut nxt = [[F::ZERO; 8]; 8];
                 nxt[0] = u_e;
-                for m in 1..8 {
-                    nxt[m] = theta3_dbl(&inv_ue, &inv_ae, cur[m]);
-                }
+                double_rows(&cur, &mut nxt, &[1,2,3,4,5,6,7], &inv_ue, &inv_ae)?;
                 cur = nxt;
             }
         }
@@ -1583,6 +1725,7 @@ pub fn build_canonical_o7_symplectic_basis_p7<F: FieldExt2>(
 
     let mut lvl_sums = vec![[[F::ZERO; 8]; 64]; k_exp];
     lvl_sums[k_exp - 1] = s_top;
+    let mixed: [usize; 49] = std::array::from_fn(|i| (1 + i % 7) | ((1 + i / 7) << 3));
     for lvl in (0..(k_exp - 1)).rev() {
         let mut cur_lvl = [[F::ZERO; 8]; 64];
         for m0 in 0..8 {
@@ -1591,12 +1734,7 @@ pub fn build_canonical_o7_symplectic_basis_p7<F: FieldExt2>(
         for m1 in 1..8 {
             cur_lvl[m1 << 3] = kinf_sums[lvl][m1];
         }
-        for m0 in 1..8 {
-            for m1 in 1..8 {
-                let idx = m0 | (m1 << 3);
-                cur_lvl[idx] = theta3_dbl(&inv_u, &inv_a, lvl_sums[lvl + 1][idx]);
-            }
-        }
+        double_rows(&lvl_sums[lvl + 1], &mut cur_lvl, &mixed, &inv_u, &inv_a)?;
         lvl_sums[lvl] = cur_lvl;
     }
 

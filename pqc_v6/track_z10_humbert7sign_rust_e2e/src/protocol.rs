@@ -194,6 +194,7 @@ pub fn prepare_pk_from_wire<F: FieldExt2>(
     pk_bytes: &[u8],
     e_ver: usize,
 ) -> Result<(PreparedPk<F>, f64, f64, f64), VerifyError> {
+    let _verification = crate::ladder_plan::VerifyScope::enter();
     let (u_pk, unpack_ms, decomp_ms) = decode_point_wire::<F>(format, pk_bytes, "pk")?;
     if !check_4eq(&u_pk) || !check_full10(&u_pk) {
         return Err(VerifyError::NotOnH7("pk"));
@@ -228,6 +229,7 @@ pub fn verify_full<F: FieldExt2>(
     msg: &[u8],
     prepared_pk: Option<&PreparedPk<F>>,
 ) -> Result<VerifyOutcome<F>, VerifyError> {
+    let _verification = crate::ladder_plan::VerifyScope::enter();
     let t_total = Instant::now();
     let mut timings = VerifyTimings::default();
 
@@ -411,6 +413,7 @@ pub fn verify_diamond_wire<F: FieldExt2>(
     vid_ch_expected: &[u8; 32],
     prepared_pk: Option<&PreparedPk<F>>,
 ) -> Result<VerifyOutcome<F>, VerifyError> {
+    let _verification = crate::ladder_plan::VerifyScope::enter();
     let t_total = Instant::now();
     let mut timings = VerifyTimings::default();
 

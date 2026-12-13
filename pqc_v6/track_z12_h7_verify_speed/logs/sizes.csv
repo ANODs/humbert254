@@ -1,0 +1,13 @@
+profile,e,tag_space,challenge,e_offset_states,pk_max,sig_max,total_max,complete_aux_tag_blocks_fitting_one_byte_less
+P130_C11,67,128,dual,2,98,190,288,8
+P130_C11,67,1,dual,2,98,189,287,0
+P130_C11,67,1,forward,1,98,189,287,0
+P130_C11,66,128,dual,2,98,189,287,17
+P130_C11,66,1,dual,2,98,188,286,0
+P130_C11,66,1,forward,1,98,188,286,0
+P194_C19,99,128,dual,2,146,274,420,20
+P194_C19,99,1,dual,2,145,273,418,0
+P194_C19,99,1,forward,1,145,273,418,0
+P194_C19,98,128,dual,2,146,273,419,41
+P194_C19,98,1,dual,2,145,272,417,0
+P194_C19,98,1,forward,1,145,272,417,0

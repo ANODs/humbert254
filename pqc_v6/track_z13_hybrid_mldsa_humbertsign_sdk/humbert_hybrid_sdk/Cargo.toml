@@ -1,0 +1,15 @@
+[package]
+name = "humbert_hybrid_sdk"
+version = "0.4.0"
+edition = "2021"
+description = "Zero-dependency, #![forbid(unsafe_code)] Hybrid Post-Quantum Signature SDK: NIST FIPS 204 ML-DSA-44 + HumbertSign-2D v4 (ZK-NIST-64)"
+
+[dependencies]
+
+[lib]
+name = "humbert_hybrid_sdk"
+path = "src/lib.rs"
+
+[[bin]]
+name = "humbert-hybrid"
+path = "src/bin/humbert_hybrid.rs"

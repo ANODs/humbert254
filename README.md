@@ -5,9 +5,10 @@
 **Author:** Timofei Timoshkin (`timoshkin.timofey@gmail.com`)  
 **Flagship Paper 1 (Genus-3 $\mathcal{H}_7$, 27 pp v2, ANTS / *Math. Comp.*, ePrint `xxxx/114187`):** [`paper/Genus3_H7_ANTS_Standalone.pdf`](./paper/Genus3_H7_ANTS_Standalone.pdf)  
 **Flagship Paper 2 (Post-Wesolowski Scaling & `HumbertSign-2D v3`, 35 pp v2, ePrint `xxxx/114045`):** [`paper/Post_Wesolowski_HigherDim_RM_Paper.pdf`](./paper/Post_Wesolowski_HigherDim_RM_Paper.pdf)  
+**Live Browser `HybridSign-v2` WASM Workbench (`hybrid/`):** https://anods.github.io/humbert254/hybrid/  
 **Live Browser Post-Quantum WASM Wallet (`wallet/`):** https://anods.github.io/humbert254/wallet/  
 **Post-Quantum Comparison & QR Demo (`pqc2027/`):** https://anods.github.io/humbert254/pqc2027/  
-**Interactive Laboratory (`site/`):** https://anods.github.io/humbert254/
+**Interactive Historical Lab (`site/`):** https://anods.github.io/humbert254/site/
 
 ---
 
@@ -95,7 +96,7 @@ All attack exponents below are **best-known attacks** (not proven hardness lower
 - `genus3_highlight/` — `< 0.4 s` standalone verifier of Genus-3 $\phi_7$, $\mathcal{H}_7$ degree-10 $P_0(u)$, and $\mathcal{O}_7^+$-bridge.
 - `pqc_v5/` — Tracks R (Wesolowski scaling), S (ANTS Genus-3 paper + `verify_qet_exhaustive.py` + `H7SchemeIdeal.lean`), T (`HumbertSign-2D v3` safe Rust), U (6D-Kani Rust + $g\ge 4$), V (WASM v3 source & Node benchmark), Y ($P_g \ge p^{-o(1)}$ proof + `FrobeniusDistributionBounds.lean`).
 - `pqc_v6/` — Tracks Z1 (`v4` ZK + `HumbertSignZKv4.lean`), Z2 (CT signer `dudect` Rust crate), Z3 ($\mathcal{H}_7$ compression), Z4 (concrete NIST quantum cost), Z5 (87-field RM census), Z6 (exact $I_{\le 12}(\mathcal{H}_7)$ Borisov–Gunnells proof), Z7 (`libh7` + Tier-3 `300/432 B`), Z8 (mixed-radix `290/422 B`), Z9 (`37.7/66.1 ms` `133×197` Rust decompressor), Z10+Z12 (full E2E safe-Rust `Humbert7Sign-2D` + `64→7` differential ladder `1.93–1.98×` Verify speedup, `24/24` tests), Z11 (Zero-Variety Impossibility + `-15.02b` $\mathrm{PSL}_2$ `288/420 B`), Z13 (real zero-stub `HybridSign-v2` Rust+CLI+C+WASM SDK, OpenSSL 4.1.0 FIPS 204 interop), Z16 (Darmstadt-style challenge ladder & `EXTERNAL_AUDIT_PACKAGE.md`).
-- `wallet/` · `pqc2027/` · `site/` — Static GitHub Pages web demos (live WASM wallet, PQC comparison/QR test, interactive lab).
+- `hybrid/` · `wallet/` · `pqc2027/` · `site/` — Static GitHub Pages web demos (live `HybridSign-v2` `ML-DSA-44 + HumbertSign-2D v4` `220 KiB` gzip WASM workbench, PQ wallet `v3`, PQC comparison/QR test, interactive lab).
 - `lean/` · `higher_genus_rm/` · `pqc_isogenies/` · `pqc_v2/` · `pqc_v3/` · `pqc_v4/` · `rust/` — Historical milestones and core Lean/Rust crates.
 
 ---

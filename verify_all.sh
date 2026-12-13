@@ -11,7 +11,7 @@ echo "========================================================================="
 echo "  Humbert254 + PQC v2..v6 Reproducible Verification (FAST_MODE=${FAST_MODE})"
 echo "========================================================================="
 
-echo "[1/11] Checking 0 sorry / native_decide & 1-to-1 #print axioms across all 22 Lean 4.36 files..."
+echo "[1/12] Checking 0 sorry / native_decide & 1-to-1 #print axioms across all 22 Lean 4.36 files..."
 LEAN_FILES=(
   "$ROOT/lean/DLPBarriers.lean"
   "$ROOT/higher_genus_rm/Phi7QuarticRM.lean"
@@ -59,18 +59,18 @@ for path in sys.argv[1:]:
 print(f"  PASS: 0 sorry, 0 native_decide across all {len(sys.argv)-1} Lean 4.36 files ({total_lines:,} lines, {total_thms} public theorems == {total_ax} #print axioms).")
 PY
 
-echo "[2/11] Running Rust Humbert254 classical constant-time tests & benchmarks..."
+echo "[2/12] Running Rust Humbert254 classical constant-time tests & benchmarks..."
 (cd "$ROOT/rust" && RUSTFLAGS="-C target-cpu=native" cargo test --release --quiet && RUSTFLAGS="-C target-cpu=native" cargo run --release --quiet | tail -n 14)
 
-echo "[3/11] Running Rust PQC v1 Ferrari (2,2) & (5,5) benchmarks..."
+echo "[3/12] Running Rust PQC v1 Ferrari (2,2) & (5,5) benchmarks..."
 (cd "$ROOT/pqc_isogenies/rust_pqc_h5" && RUSTFLAGS="-C target-cpu=native" cargo run --release --quiet | tail -n 10)
 (cd "$ROOT/pqc_isogenies/rust_ferrari_h5" && RUSTFLAGS="-C target-cpu=native" cargo run --release --quiet | tail -n 10)
 
-echo "[4/11] Running Rust PQC v2 Kummer Pushforward (Phi_t) & HumbertSign (P136/P256)..."
+echo "[4/12] Running Rust PQC v2 Kummer Pushforward (Phi_t) & HumbertSign (P136/P256)..."
 (cd "$ROOT/pqc_v2/track_a_kummer_push/rust_h5_push" && RUSTFLAGS="-C target-cpu=native" cargo run --release --quiet | tail -n 12)
 (cd "$ROOT/pqc_v2/track_d_humbertsign_signer/rust_humbertsign" && RUSTFLAGS="-C target-cpu=native" cargo run --release --quiet | tail -n 14)
 
-echo "[5/11] Running Rust PQC v3 suites (Tracks E, F, I, J, K) + byte-identical verifier diff..."
+echo "[5/12] Running Rust PQC v3 suites (Tracks E, F, I, J, K) + byte-identical verifier diff..."
 diff -q \
   "$ROOT/pqc_v3/track_e_humbertsign_e2e/rust_humbertsign_e2e/src/t2_ferrari.rs" \
   "$ROOT/pqc_v3/track_i_h5_multiblock_sign/rust_humbertsign_151_e2e/src/t2_ferrari.rs"
@@ -84,23 +84,46 @@ echo "  PASS: Track E == Track I Rust verifier source files are byte-identical."
 (cd "$ROOT/pqc_v3/track_j_humbert7sign_prototype/rust_humbert7sign" && RUSTFLAGS="-C target-cpu=native" cargo run --release --quiet | tail -n 10)
 (cd "$ROOT/pqc_v3/track_k_humbertsign_2d_and_rust_signer/rust_humbertsign_2d_p151" && RUSTFLAGS="-C target-cpu=native" cargo run --release --quiet | tail -n 12)
 
-echo "[6/11] Running Rust PQC v4 & v5 suites (Track N v2, Track O O7+ bridge, Track T+X v3, Track U 6D-Kani & Track V WASM crate)..."
+echo "[6/12] Running Rust PQC v4 & v5 suites (Track N v2, Track O O7+ bridge, Track T+X v3, Track U 6D-Kani & Track V WASM crate)..."
 (cd "$ROOT/pqc_v4/track_n_humbertsign2d_v2/rust_humbertsign_2d_v2" && RUSTFLAGS="-C target-cpu=native" cargo test --release --quiet -- --test-threads=1 && RUSTFLAGS="-C target-cpu=native" cargo run --release --quiet | tail -n 16)
 (cd "$ROOT/pqc_v4/track_o_genus3_e2e_and_pq_web3/rust_o7_bridge" && RUSTFLAGS="-C target-cpu=native" cargo run --release --quiet | tail -n 14)
 (cd "$ROOT/pqc_v5/track_t_humbertsign2d_v3_p200_p251/rust_humbertsign_2d_v3" && RUSTFLAGS="-C target-cpu=native" cargo test --release --quiet -- --test-threads=1 && RUSTFLAGS="-C target-cpu=native" cargo run --release --quiet | tail -n 20)
 (cd "$ROOT/pqc_v5/track_u_genus3_6dkani_and_higher_g/rust_kani6d" && RUSTFLAGS="-C target-cpu=native" cargo test --release --quiet && RUSTFLAGS="-C target-cpu=native" cargo run --release --quiet | tail -n 14)
 (cd "$ROOT/pqc_v5/track_v_wasm_wallet_v3/rust_wallet_wasm_v3" && RUSTFLAGS="-C target-cpu=native" cargo test --release --quiet)
 
-echo "[7/11] Running Rust PQC v6 Constant-Time Signer & dudect suite (Track Z2)..."
+echo "[7/12] Running Rust PQC v6 Constant-Time Signer & dudect suite (Track Z2)..."
 (cd "$ROOT/pqc_v6/track_z2_constant_time_signer/rust_ct_signer_audit" && RUSTFLAGS="-C target-cpu=native" cargo test --release --quiet -- --test-threads=1)
 
-echo "[8/11] Running Genus-3 highlight verifier, Wesolowski parameter audit, Track Z4 quantum cost & HybridSign-v1..."
+echo "[8/12] Running PQC v6 Genus-3 (Z6..Z12), HybridSign-v2 SDK (Z13) & External Audit Kit (Z16)..."
+(cd "$ROOT/pqc_v6/track_z7_libh7_and_compression/libh7" && RUSTFLAGS="-C target-cpu=native" cargo test --release --quiet)
+(cd "$ROOT/pqc_v6/track_z8_mixed_radix_wire" && python3 check.py | tail -n 6)
+(cd "$ROOT/pqc_v6/track_z9_fast_h7_decompression/rust_z9_decompressor" && RUSTFLAGS="-C target-cpu=native" cargo run --release --quiet | tail -n 10)
+(cd "$ROOT/pqc_v6/track_z10_humbert7sign_rust_e2e" && RUST_MIN_STACK=16777216 RUSTFLAGS="-C target-cpu=native" cargo test --release --features "fast-basis" --quiet)
+(cd "$ROOT/pqc_v6/track_z13_hybrid_mldsa_humbertsign_sdk" && \
+  cargo test --release -p humbert_hybrid_sdk --quiet && \
+  cargo build --release -p humbert_hybrid_sdk --bin humbert-hybrid --quiet && \
+  cargo build --release -p humbert_hybrid_ffi --quiet && \
+  cc -O2 -Wall -Wextra -Werror -Ihumbert_hybrid_ffi/include examples/c_demo.c target/release/libhumbert_hybrid_ffi.a -lm -lpthread -ldl -o /tmp/humbert_c_demo && \
+  /tmp/humbert_c_demo | tail -n 10 && rm -f /tmp/humbert_c_demo && \
+  if openssl list -public-key-algorithms 2>/dev/null | grep -qi "ML-DSA-44"; then \
+    python3 scripts/verify_mldsa44_openssl.py target/release/humbert-hybrid | tail -n 8; \
+  fi)
+if command -v node >/dev/null 2>&1 && [[ -f "$ROOT/hybrid/humbert_hybrid_v2.wasm" ]]; then
+  node "$ROOT/pqc_v6/track_z13_hybrid_mldsa_humbertsign_sdk/humbert_hybrid_wasm/test_node_wasm.mjs" "$ROOT/hybrid/humbert_hybrid_v2.wasm" | tail -n 14
+fi
+python3 -c 'import json; d=json.load(open("'"$ROOT"'/pqc_v6/track_z16_external_audit_prep/output/challenges_h5_h7.json")); assert len(d["h5_challenges"])==10 and len(d["h7_challenges"])==8; print("  PASS: Track Z16 Darmstadt challenge suite (10 H5 + 8 H7 challenges).")'
+if [[ "$FAST_MODE" -eq 0 ]]; then
+  (cd "$ROOT/pqc_v6/track_z6_h7_ideal_deg11_12" && python3 verify_h7_ideal_d9_d12.py | tail -n 10)
+fi
+
+echo "[9/12] Running Genus-3 highlight verifier, Wesolowski parameter audit, Prop 2.4 inert & Track Z4 quantum cost..."
 python3 "$ROOT/genus3_highlight/verify_genus3_math.py"
 python3 "$ROOT/pqc_v4/security_params_check.py" | tail -n 16
+python3 "$ROOT/pqc_v5/track_w_wesolowski_paper/verify_prop24_inert.py" | tail -n 10
 python3 "$ROOT/pqc_v6/track_z4_quantum_concrete_cost/quantum_cost_model.py" | tail -n 12
 python3 "$ROOT/pqc_v3/track_g_cubic_klpt_and_hybrid/hybrid_mldsa_humbertsign.py" | tail -n 14
 
-echo "[9/11] Running independent Python curve certification (Humbert254)..."
+echo "[10/12] Running independent Python curve certification (Humbert254)..."
 PY_SYMPY=""
 for py in /Library/Frameworks/Python.framework/Versions/3.13/bin/python3 /usr/local/bin/python3 /opt/homebrew/bin/python3 python3; do
   if command -v "$py" >/dev/null 2>&1 && "$py" -c "import sympy" >/dev/null 2>&1; then
@@ -114,7 +137,7 @@ else
   echo "  SKIP: sympy not found in PATH."
 fi
 
-echo "[10/11] Compiling Lean 4.36 standalone formal proofs & auditing kernel axioms..."
+echo "[11/12] Compiling Lean 4.36 standalone formal proofs & auditing kernel axioms..."
 LEAN_BIN="$(command -v lean || echo /opt/homebrew/bin/lean)"
 check_lean() {
   local f="$1"
@@ -139,7 +162,7 @@ else
   echo "  PASS: ALL 22/22 Lean 4.36 files (270 public theorems) compiled with exit 0, 0 sorryAx, 0 warnings!"
 fi
 
-echo "[11/11] Checking all precompiled manuscripts in paper/..."
+echo "[12/12] Checking all precompiled manuscripts in paper/..."
 ls -lh "$ROOT"/paper/*.pdf
 
 echo "========================================================================="

@@ -904,7 +904,8 @@
         <span class="scope-pill">100% POST-QUANTUM · 2027</span>
       </div>
       <nav class="nav-links" aria-label="Page sections">
-        <a href="../wallet/" style="color: var(--ok); font-weight: 600;">Live WASM Wallet v3</a>
+        <a href="../hybrid/" style="color: var(--ok); font-weight: 600;">HybridSign-v2 WASM</a>
+        <a href="../wallet/" style="color: var(--accent); font-weight: 600;">Wallet v3</a>
         <a href="#qr-test">QR Test</a>
         <a href="#hybrid-mtu">Hybrid MTU</a>
         <a href="#tamper">1-Bit Tamper</a>
@@ -930,21 +931,21 @@
               (<code>2,953 B</code>), and hash-based <strong>SLH-DSA-128s</strong> (<code>7,888 B</code>) needs three.
               <strong>HumbertSign-2D v3/v4</strong> are open-source, post-Wesolowski genus-2 isogeny signatures on the Humbert surface
               &#x210B;<sub>5</sub> (<code>306 B</code> at <code>P208_C3</code>, <code>371 B</code> at <code>P251_C5</code>; <code>319 / 384 B</code> with provable <em>Q<sub>s</sub></em>=2<sup>64</sup> R&eacute;nyi HVZK)
-              accompanied by a <a href="../wallet/" style="color: var(--ok); font-weight: 600;">live zero-dep Rust-WASM PQ Wallet</a> and <strong>270 audited standalone Lean&nbsp;4.36 theorems</strong> (22 files, 16,306 lines, zero Mathlib; 178 Tier&nbsp;A).
+              accompanied by a <a href="../hybrid/" style="color: var(--ok); font-weight: 600;">live zero-stub HybridSign-v2 WASM workbench</a> (real FIPS&nbsp;204 ML-DSA-44 + HumbertSign-2D&nbsp;v4, OpenSSL&nbsp;4.1.0 5/5 interop), a <a href="../wallet/" style="color: var(--accent); font-weight: 600;">Rust-WASM PQ Wallet</a>, and <strong>270 audited standalone Lean&nbsp;4.36 theorems</strong> (22 files, 16,306 lines, zero Mathlib; 178 Tier&nbsp;A).
             </p>
 
             <div class="stat-grid">
               <div class="stat-card">
-                <div class="stat-val">306 / 371 B</div>
-                <div class="stat-lbl">Post-Wesolowski v3 pk+sig (319 / 384 B v4 ZK)</div>
+                <div class="stat-val">319 / 384 B</div>
+                <div class="stat-lbl">HumbertSign-2D v4 ZK pk+sig (306 / 371 B v3)</div>
               </div>
               <div class="stat-card">
-                <div class="stat-val">13.5 / 17.5 ms</div>
-                <div class="stat-lbl">v3 Rust Cold Verify (10.7 / 13.8 ms cached-pk Warm · 0 unsafe)</div>
+                <div class="stat-val">14.9 / 20.4 ms</div>
+                <div class="stat-lbl">Measured v4 &amp; HybridSign-v2 Cold Verify (12.0 / 16.3 ms Warm)</div>
               </div>
               <div class="stat-card">
-                <div class="stat-val">757 KB WASM</div>
-                <div class="stat-lbl"><a href="../wallet/" style="color: inherit; text-decoration: underline;">Live Browser PQ Wallet</a> (214 KB gzip · 0 deps)</div>
+                <div class="stat-val">220 KB WASM</div>
+                <div class="stat-lbl"><a href="../hybrid/" style="color: inherit; text-decoration: underline;">Live HybridSign-v2 Workbench</a> (ML-DSA-44 + v4 · 0 deps)</div>
               </div>
               <div class="stat-card">
                 <div class="stat-val">270 thms</div>
@@ -1075,10 +1076,11 @@
             <div class="mtu-rows" id="mtu-rows"></div>
 
             <div class="honesty-strip" style="border-left-color: var(--ok); margin-top: 16px;">
-              <strong>Why <code>HybridSign-v1</code> (Strong-Nesting <code>ML-DSA-44 + HumbertSign</code>) Is Safe Today:</strong>
-              Component&nbsp;2 signs <code>SHAKE256(oid || H_pk || M' || H(sig_1))</code> with only <code>4 B</code> framing (<code>17.5 &mu;s</code>).
-              EUF-CMA holds if <em>either</em> ML-DSA-44 <em>or</em> HumbertSign remains secure, and Strong-Nesting preserves SUF-CMA even under total Module-LWE collapse
-              (<strong>9/9</strong> forgery, stripping, PK-substitution, and swap attacks rejected in <code>hybrid_mldsa_humbertsign.py</code>).
+              <strong>Real Compiled <code>HybridSign-v2</code> SDK (Track&nbsp;Z13 — Zero Stubs, OpenSSL&nbsp;4.1.0 5/5 Interop):</strong>
+              Strong-Nesting pairs real <strong>FIPS&nbsp;204 ML-DSA-44</strong> (outer, <code>0.017 ms</code> DoS fast-reject) with real <strong>HumbertSign-2D&nbsp;v4</strong> (inner, <code>ZK-NIST-64</code>):
+              <code>2,640 B</code> framed sig at <code>P208_C3</code> (<strong>3.89&times; smaller</strong> than <code>ML-DSA-44 + SLH-DSA-128s</code>) and <code>2,681 B</code> at <code>P251_C5</code> (<strong>3.83&times; smaller</strong>),
+              verified in Rust (18/18 tests incl. simulated lattice-break), CLI, C&nbsp;ABI (<code>-Werror</code>), and <a href="../hybrid/">live 220&nbsp;KiB gzip browser WASM</a>.
+              Per the <a href="https://csrc.nist.gov/Projects/post-quantum-cryptography/faqs" target="_blank" rel="noopener">NIST PQC FAQ</a>, unforgeability reduces unconditionally to FIPS&nbsp;204 ML-DSA-44, but pairing does <strong>not</strong> imply NIST certification of HumbertSign.
             </div>
           </div>
         </div>
@@ -1205,10 +1207,21 @@
                 <td class="num">104 / 128</td>
                 <td class="num">215 / 256</td>
                 <td class="num"><strong>319 / 384</strong></td>
-                <td class="num">~12.9 / 16.0 ms</td>
-                <td class="num">+1 ms GPV</td>
+                <td class="num"><strong>14.9 / 20.4 ms</strong>*</td>
+                <td class="num">128 / 191 ms (1T)</td>
                 <td class="mono">+9 ZK thms</td>
-                <td><span class="badge badge-ok">Provable Q<sub>s</sub>=2<sup>64</sup> R&eacute;nyi HVZK</span></td>
+                <td><span class="badge badge-ok">Measured Safe Rust (Tracks Z1 + Z13)</span></td>
+              </tr>
+              <tr class="row-ours">
+                <th>HybridSign-v2 (ML-DSA-44 + H2Dv4)</th>
+                <td>Strong-Nesting FIPS&nbsp;204 + &#x210B;<sub>5</sub> v4 (+5 B hdr)</td>
+                <td class="num">1,416 / 1,440</td>
+                <td class="num">2,635 / 2,676</td>
+                <td class="num"><strong>4,051 / 4,116</strong></td>
+                <td class="num"><strong>15.0 / 20.4 ms</strong>*</td>
+                <td class="num">128 / 191 ms (1T)</td>
+                <td class="mono">OpenSSL 5/5</td>
+                <td><span class="badge badge-ok">3.9&times; &lt; SLH-DSA Hybrid (Not NIST-cert.)</span></td>
               </tr>
               <tr data-row="hs2dv2">
                 <th>HumbertSign-2D v2 (P136 Historical)</th>
@@ -1300,20 +1313,20 @@
               </tr>
               <tr>
                 <th>Humbert7Sign-2D (6D-Kani P130 / P194)</th>
-                <td>Genus-3 &#x210B;<sub>7</sub> &sub; &#x2119;<sup>7</sup> (Pure-&#x2119;<sup>7</sup> Z3 Compr.)</td>
-                <td class="num">100 / 148</td>
-                <td class="num">266 / 382</td>
-                <td class="num"><strong>366 / 530</strong></td>
-                <td class="num">2.39 / 6.71 s</td>
-                <td class="num">6D-Kani Rust</td>
+                <td>Genus-3 &#x210B;<sub>7</sub> &sub; &#x2119;<sup>7</sup> (Z8+Z9+Z12; Z11: 288/419 B)</td>
+                <td class="num">98 / 146</td>
+                <td class="num">192 / 275</td>
+                <td class="num"><strong>290 / 421</strong></td>
+                <td class="num"><strong>576 ms / 1.31 s</strong></td>
+                <td class="num">Z10+Z12 Rust (24/24)</td>
                 <td class="mono">78 thms</td>
-                <td><span class="badge badge-ok">Q-TW 2<sup>129.3</sup> at P194 (No Dickman)</span></td>
+                <td><span class="badge badge-ok">Warm 358 / 807 ms · Q-TW 2<sup>128.8</sup> @ P194</span></td>
               </tr>
             </tbody>
           </table>
         </div>
         <p style="font-size: 12.5px; color: var(--text-3); margin: 8px 0 0 0;">
-          <sup>*</sup> <strong>HumbertSign-2D v3</strong> (Track&nbsp;T+X, pure safe Rust <code>#![forbid(unsafe_code)]</code>, Apple M4&nbsp;Pro): <code>P208_C3</code> (<code>306 B</code>) = <code>13.49 ms</code> Cold Verify (<code>10.73 ms</code> public cached-<code>pk</code> Warm), <code>101.7 ms</code> 4T / <code>127.6 ms</code> 1T Online Sign, <code>1.49 ms</code> watch-only HD; <code>P251_C5</code> (<code>371 B</code>) = <code>17.46 ms</code> Cold Verify (<code>13.78 ms</code> Warm), <code>134.3 ms</code> 4T / <code>196.1 ms</code> 1T Online Sign, <code>1.73 ms</code> HD. Quantum best-known attacks: Zero-QRAM Grover <code>2<sup>102.1</sup> / 2<sup>123.5</sup></code>, asymptotic QRAM Q-Tani&ndash;Wesolowski <code>~2<sup>92.3</sup> / ~2<sup>111.3</sup></code>. Historical <code>P136_C115</code> v2 (<code>207 B</code>, <code>4.36 ms</code>) is retired (best-known Cl-Wes <code>2<sup>90.6</sup></code>).
+          <sup>*</sup> <strong>HumbertSign-2D v3/v4 &amp; HybridSign-v2</strong> (pure safe Rust <code>#![forbid(unsafe_code)]</code>, Apple M4&nbsp;Pro, Cold Verify first): <code>v3</code> <code>P208_C3</code> (<code>306 B</code>) = <code>13.49 ms</code> Cold (<code>10.73 ms</code> Warm), <code>P251_C5</code> (<code>371 B</code>) = <code>17.46 ms</code> Cold (<code>13.78 ms</code> Warm); compiled <code>v4 ZK-NIST-64</code> (Track&nbsp;Z13) = <code>14.91 / 20.35 ms</code> Cold (<code>12.01 / 16.28 ms</code> Warm); <code>HybridSign-v2</code> (<code>ML-DSA-44 + v4</code>, raw <code>4,051 / 4,116 B</code>, framed <code>+10 B</code>) = <code>14.96 / 20.40 ms</code> Cold (<code>12.03 / 16.30 ms</code> Warm, DoS fast-reject <code>0.017 ms</code>). Quantum best-known attacks: Zero-QRAM Grover <code>2<sup>102.1</sup> / 2<sup>123.5</sup></code>, asymptotic QRAM Q-Tani&ndash;Wesolowski <code>~2<sup>92.3</sup> / ~2<sup>111.3</sup></code>. Historical <code>P136_C115</code> v2 (<code>207 B</code>, <code>5.73 / 4.36 ms</code>) is retired.
         </p>
 
         <div class="three-col">
@@ -1328,19 +1341,20 @@
           </div>
           <div class="card">
             <div class="eyebrow">Differentiator 2</div>
-            <h3>Genus-3 &#x210B;<sub>7</sub> Cubic RM, 6D-Kani &amp; Compression</h3>
+            <h3>Genus-3 &#x210B;<sub>7</sub> Exact Ideal, <code>libh7</code> &amp; Z12 Speedup</h3>
             <p>
-              Explicit cubic RM &phi;<sub>7</sub> on smooth plane quartics, minimal degree <em>d</em>&nbsp;=&nbsp;10 ideal <em>I</em><sub>10</sub>(&#x210B;<sub>7</sub>) &cong; <em>S</em><sup>2</sup>(C<sup>8</sup>)&otimes;<em>V</em><sub>2</sub>,
-              working 6D-Kani (&#x2119;<sup>63</sup>) Rust verifier (<code>P130_C11</code> / <code>P194_C19</code>), pure-&#x2119;<sup>7</sup> compression to <code>366 B</code> / <code>530 B</code> (Track&nbsp;Z3),
-              and exhaustive 87-field RM optimality proof (Track&nbsp;Z5).
+              Unconditional graded ideal <em>I</em><sub>&le;12</sub>(&#x210B;<sub>7</sub>) via Borisov&ndash;Gunnells (Track&nbsp;Z6; eliminates all 252 coordinate &amp; 2,304 diagonal lines),
+              safe-Rust <code>libh7</code> + Z9 <code>133&times;197</code> decompression (<code>37.7 / 66.1 ms</code>), mixed-radix <code>290 / 421 B</code> (Z11 fixed <code>288 / 419 B</code>),
+              and Z12 <code>64&rarr;7</code> ladder pruning cutting E2E Verify nearly in half (<code>576 ms / 1.31 s</code> Cold, <code>358 / 807 ms</code> Warm, 24/24 tests).
             </p>
           </div>
           <div class="card">
             <div class="eyebrow">Differentiator 3</div>
-            <h3>Post-Wesolowski v3/v4, Formal ZK &amp; CT Audit</h3>
+            <h3>Zero-Stub HybridSign-v2 SDK &amp; Audit Kit</h3>
             <p>
-              Unconditional effective <em>P<sub>g</sub></em> &ge; <em>p</em><sup>&minus;o(1)</sup> proof (Track&nbsp;Y), provable <em>Q<sub>s</sub></em>=2<sup>64</sup> R&eacute;nyi HVZK via 8D Klein&ndash;GPV (<code>+13 B</code> &rarr; <code>319 / 384 B</code>, Track&nbsp;Z1),
-              <code>9/9</code> <code>dudect</code> PASS CT signer crate (<code>0</code> ARM64 <code>udiv</code>, Track&nbsp;Z2), and <a href="../wallet/">live 757 KB Rust-WASM PQ Wallet</a>.
+              Compiled <code>ML-DSA-44 + HumbertSign-2D v4</code> SDK across Rust, CLI, C&nbsp;ABI (<code>-Werror</code>), and <a href="../hybrid/">220&nbsp;KiB gzip WASM</a>
+              (OpenSSL&nbsp;4.1.0 5/5 bit-exact FIPS&nbsp;204 interop, Track&nbsp;Z13), paired with Track&nbsp;Z16's 18 Darmstadt-style public challenges and
+              <a href="https://github.com/ANODs/humbert254/blob/main/pqc_v6/track_z16_external_audit_prep/EXTERNAL_AUDIT_PACKAGE.md" target="_blank" rel="noopener"><code>EXTERNAL_AUDIT_PACKAGE.md</code></a>.
             </p>
           </div>
         </div>
@@ -1349,17 +1363,17 @@
           <div class="card ok-card">
             <h3>What Is Directly Verified Today</h3>
             <ul>
-              <li><strong>Post-Wesolowski Safe Rust &amp; Browser WASM:</strong> <code>HumbertSign-2D v3</code> (<code>P208_C3</code> <code>306 B</code> &amp; <code>P251_C5</code> <code>371 B</code>, <code>0 unsafe</code>, <code>13.5 / 17.5 ms</code> Cold Verify, <code>10.7 / 13.8 ms</code> cached-<code>pk</code> Warm, <code>1.49 / 1.73 ms</code> HD, <code>100%</code> forgery rejection) running natively and live in browser WASM (<code>wallet/</code>).</li>
-              <li><strong>Formal ZK &amp; Constant-Time Kernels:</strong> Track&nbsp;Z1 eliminates LLL's <code>&minus;11&sigma;</code> leak across 4,000 real ideals (<code>|t| &le; 0.52</code>, KS <code>p = 0.888</code>); Track&nbsp;Z2 passes <code>9/9</code> <code>dudect</code> checks (<code>|t<sub>crop95</sub>| &lt; 4.5</code>) with Gaussian <code>divstep</code> Cornacchia (<code>30.1 &mu;s</code>, <code>1.88&times;</code> faster than VT).</li>
-              <li><strong>Single-Command Reproduction:</strong> <code>./verify_all.sh --fast</code> verifies all Rust crates, 22 Lean&nbsp;4.36 files, Genus-3 math, concrete quantum cost model, and 7 PDFs cleanly.</li>
+              <li><strong>Zero-Stub <code>HybridSign-v2</code> SDK (Track&nbsp;Z13):</strong> Real FIPS&nbsp;204 ML-DSA-44 (5/5 OpenSSL&nbsp;4.1.0 bit-exact) + compiled <code>HumbertSign-2D v4</code> (<code>2,640 / 2,681 B</code> framed sig, <code>14.96 / 20.40 ms</code> Cold Verify, <code>0.017 ms</code> DoS fast-reject) across Rust (18/18 tests), CLI, C&nbsp;ABI, and <a href="../hybrid/">live 220&nbsp;KiB WASM</a>.</li>
+              <li><strong>Genus-3 &#x210B;<sub>7</sub> Ideal &amp; Z12 Rust Verify:</strong> Exact-&#x2124;/&#x211A; proof of <em>I</em><sub>&le;12</sub>(&#x210B;<sub>7</sub>) (Track&nbsp;Z6), Z9 <code>37.7 / 66.1 ms</code> decompression, and Z10+Z12 safe-Rust E2E verifier (24/24 tests, <code>576 / 358 ms</code> @ <code>P130</code>, <code>1.31 s / 807 ms</code> @ <code>P194</code>).</li>
+              <li><strong>Hostile External Audit Package (Track&nbsp;Z16):</strong> 18 zero-leak Darmstadt-style challenges (10 &#x210B;<sub>5</sub> 16b..251b + 8 &#x210B;<sub>7</sub> 16b..194b), 5/5 live MITM breaks, 128/128 exact Frobenius determinants, and <code>./verify_all.sh --fast</code>.</li>
             </ul>
           </div>
           <div class="card warn-card">
             <h3>What Still Needs Audit Before Standalone Production</h3>
             <ul>
-              <li><strong>Independent External Cryptanalysis:</strong> Public community review of higher-dimensional RM isogeny hardness, &#x210B;<sub>5</sub>/&#x210B;<sub>7</sub> parameters, and the open large-unramified-prime Page&ndash;Wesolowski lemma.</li>
-              <li><strong>Full-Pipeline v4 Integration:</strong> Wire Track&nbsp;Z1's 8D Klein&ndash;GPV sampler and Track&nbsp;Z2's CT 8D LLL / Cornacchia / HNF / Tonelli&ndash;Shanks into one unified <code>no_std</code> signer binary.</li>
-              <li><strong>Hardware Side-Channel &amp; Zeroization Audit:</strong> Valgrind <code>ctgrind</code>, LLVM-MIR verification, and secret-buffer zeroization before any non-hybrid deployment (today's Strong-Nesting hybrid reduces unforgeability to FIPS&nbsp;204 ML-DSA-44).</li>
+              <li><strong>Independent External Cryptanalysis:</strong> Public community review of higher-dimensional RM isogeny hardness, inert-prime <em>P<sub>g</sub></em> &ge; <em>p</em><sup>&minus;o(1)</sup>, and the open large-unramified-prime Page&ndash;Wesolowski lemma (<a href="https://github.com/ANODs/humbert254/blob/main/pqc_v6/track_z16_external_audit_prep/EXTERNAL_AUDIT_PACKAGE.md" target="_blank" rel="noopener">Track&nbsp;Z16</a>).</li>
+              <li><strong>End-to-End Signer Side-Channel Hardening:</strong> Wire Track&nbsp;Z2's CT primitives (<code>9/9 dudect</code>) + CT-HNF + CT-Tonelli + isolated <code>zeroize</code> leaf + Valgrind <code>ctgrind</code> CI into the compiled <code>v4</code> signer, plus 2-step <code>E_COM</code> mixing.</li>
+              <li><strong>NIST Certification Boundary:</strong> Neither <code>HumbertSign-2D</code> nor <code>Humbert7Sign-2D</code> is NIST-approved. Use Strong-Nesting <code>HybridSign-v2</code> for exploratory evaluation today; unforgeability reduces unconditionally to FIPS&nbsp;204 ML-DSA-44.</li>
             </ul>
           </div>
         </div>
@@ -1380,8 +1394,8 @@
           <div class="paper-item" style="border-color: color-mix(in srgb, var(--ok) 45%, var(--border));">
             <div class="paper-num">F2</div>
             <div>
-              <div style="font-weight: 600;">Higher-Dimensional Frobenius-Lattice Scaling, Effective Lower Bounds (<em>P<sub>g</sub></em> &ge; <em>p</em><sup>&minus;o(1)</sup>) &amp; Post-Wesolowski RM Signatures (Tracks R+T+U+X+Y)</div>
-              <div class="mono" style="font-size: 12px; color: var(--text-3);">Post_Wesolowski_HigherDim_RM_Paper.pdf · 33 pages · 0 LaTeX warnings · 31 Tier-A Lean thms · Stark mult-g, 56D Voronoi &amp; Bruhat&ndash;Tits sat.</div>
+              <div style="font-weight: 600;">Higher-Dimensional Frobenius-Lattice Scaling, Effective Lower Bounds (<em>P<sub>g</sub></em> &ge; <em>p</em><sup>&minus;o(1)</sup>) &amp; Post-Wesolowski RM Signatures (ePrint <code>xxxx/114045</code>)</div>
+              <div class="mono" style="font-size: 12px; color: var(--text-3);">Post_Wesolowski_HigherDim_RM_Paper.pdf · 35 pages v2 · 0 LaTeX warnings · 31 Tier-A Lean thms · Stark mult-g, 56D Voronoi &amp; Prop 2.4 inert cert.</div>
             </div>
             <a class="btn-sm" href="../paper/Post_Wesolowski_HigherDim_RM_Paper.pdf">Open PDF</a>
           </div>
@@ -1389,8 +1403,8 @@
           <div class="paper-item" style="border-color: color-mix(in srgb, var(--ok) 45%, var(--border));">
             <div class="paper-num">F1</div>
             <div>
-              <div style="font-weight: 600;">Explicit Cubic RM on Genus-3 Smooth Plane Quartics, Degree-10 &#x210B;<sub>7</sub> Equations &amp; &#x1D4AA;<sub>7</sub><sup>+</sup>-Isogeny Walks (Track S, ANTS style)</div>
-              <div class="mono" style="font-size: 12px; color: var(--text-3);">Genus3_H7_ANTS_Standalone.pdf · 22 pages · zero hype · deterministic S<sup>2</sup>(Q(i)<sup>8</sup>)&otimes;V<sub>2</sub> (10 &equiv; 2 mod 8) &amp; 64/64 Lean L<sub>diag</sub></div>
+              <div style="font-weight: 600;">Explicit Cubic RM on Genus-3 Smooth Plane Quartics, Exact Graded Ideal <em>I</em><sub>&le;12</sub>(&#x210B;<sub>7</sub>) &amp; &#x1D4AA;<sub>7</sub><sup>+</sup>-Isogeny Walks (ANTS style, ePrint <code>xxxx/114187</code>)</div>
+              <div class="mono" style="font-size: 12px; color: var(--text-3);">Genus3_H7_ANTS_Standalone.pdf · 27 pages v2 · 0 LaTeX warnings · Borisov&ndash;Gunnells proof of I<sub>&le;11</sub> + V<sub>12</sub><sup>Heis</sup> killing all 252 coord &amp; 2,304 diag lines</div>
             </div>
             <a class="btn-sm" href="../paper/Genus3_H7_ANTS_Standalone.pdf">Open PDF</a>
           </div>
@@ -1452,11 +1466,12 @@
 
         <div class="cmd-box">
           <div>
-            <div style="font-size: 12px; color: var(--text-3); margin-bottom: 3px;">Independent End-to-End Verification Command (18 Lean 4.36 files + 12 Rust crates + Hybrid + 6 PDFs):</div>
+            <div style="font-size: 12px; color: var(--text-3); margin-bottom: 3px;">Independent End-to-End Verification Command (22 Lean 4.36 files + all Rust/C/Hybrid SDK crates + Z6/Z12/Z13/Z16 + PDFs):</div>
             <code class="cmd-code" id="verify-cmd">./verify_all.sh --fast</code>
           </div>
           <div class="mini-controls">
             <button type="button" class="btn-sm" id="copy-verify-cmd">Copy Command</button>
+            <a class="btn-sm" href="../hybrid/">HybridSign-v2 WASM</a>
             <a class="btn-sm" href="../site/">Interactive Lab (v1/v2)</a>
             <a class="btn-sm" href="https://github.com/ANODs/humbert254" target="_blank" rel="noopener">GitHub Repository</a>
           </div>
@@ -2121,13 +2136,12 @@
     // 4. WIDGET 2: H1 2027 HYBRID BANDWIDTH & MTU CALCULATOR
     // =========================================================================
     const HYBRID_PROFILES = [
-      { name: "ML-DSA-44 (FIPS 204 Baseline)", sub: "Module-LWE / SIS only", base: 3732, delta: 0, pct: "baseline", cls: "accent", hi: false },
-      { name: "ML-DSA-44 + HumbertSign-2D v2 (P136)", sub: "Mod-LWE + H_5 (Measured 207 B Zero-Pad E2E)", base: 3732, delta: 211, pct: "+5.7%", cls: "ok", hi: true },
-      { name: "ML-DSA-44 + HumbertSign (P136 Kani)", sub: "Mod-LWE + H_5 (Kani / Raw KLPT)", base: 3732, delta: 157, altDelta: 202, pct: "+4.2%..+5.4%", cls: "ok", hi: false },
-      { name: "ML-DSA-44 + HumbertSign-2D (P151)", sub: "Mod-LWE + H_5 (0 KLPT, Dual / Fwd)", base: 3732, delta: 234, altDelta: 294, pct: "+6.3%..+7.9%", cls: "ok", hi: true },
-      { name: "ML-DSA-44 + HumbertSign (P151 6-Blk)", sub: "Mod-LWE + H_5 (Measured Zero-Pad E2E)", base: 3732, delta: 277, pct: "+7.4%", cls: "ok", hi: false },
-      { name: "ML-DSA-44 + SQIsign R2 (NIST L1)", sub: "Mod-LWE + g=1 Isogeny (NIST R2)", base: 3732, delta: 217, pct: "+5.8%", cls: "accent", hi: false },
-      { name: "ML-DSA-44 + SLH-DSA-128s (FIPS 205)", sub: "Mod-LWE + Hash-Based (+7,892 B/sig)", base: 3732, delta: 7892, pct: "+211.5%", cls: "err", hi: false },
+      { name: "ML-DSA-44 (FIPS 204 Baseline)", sub: "Module-LWE / SIS only (1,312 pk + 2,420 sig)", base: 3732, delta: 0, pct: "baseline", cls: "accent", hi: false },
+      { name: "HybridSign-v2 P208_C3 (ML-DSA-44 + H2Dv4)", sub: "Real Z13 Rust/C/WASM SDK (+10 B HYB2 framing · 2,640 B sig = 3.89× < SLH-DSA)", base: 3732, delta: 329, pct: "+8.8%", cls: "ok", hi: true },
+      { name: "HybridSign-v2 P251_C5 (ML-DSA-44 + H2Dv4)", sub: "Real Z13 Rust/C/WASM SDK (+10 B HYB2 framing · 2,681 B sig = 3.83× < SLH-DSA)", base: 3732, delta: 394, pct: "+10.6%", cls: "ok", hi: true },
+      { name: "ML-DSA-44 + Humbert7Sign-2D (P130 Z8/Z12)", sub: "Mod-LWE + Genus-3 H_7 (290 B raw · 576/358 ms Verify)", base: 3732, delta: 290, pct: "+7.8%", cls: "ok", hi: false },
+      { name: "ML-DSA-44 + SQIsign R2 (Real 251b)", sub: "Mod-LWE + g=1 Isogeny (NIST R2, +213 B raw)", base: 3732, delta: 213, pct: "+5.7%", cls: "accent", hi: false },
+      { name: "ML-DSA-44 + SLH-DSA-128s (FIPS 205)", sub: "Mod-LWE + Hash-Based (+7,888 B pk+sig · 10,276 B sig)", base: 3732, delta: 7888, pct: "+211.4%", cls: "err", hi: false },
       { name: "ML-DSA-44 + Unstructured LWE", sub: "Mod-LWE + Plain LWE (+17,476 B/sig)", base: 3732, delta: 17476, pct: "+468.3%", cls: "err", hi: false }
     ];
 

@@ -127,6 +127,7 @@ jobs:
           if openssl list -public-key-algorithms 2>/dev/null | grep -qi "ML-DSA-44"; then
             python3 scripts/verify_mldsa44_openssl.py target/release/humbert-hybrid
           fi
+          node humbert_hybrid_wasm/test_node_wasm.mjs ../../hybrid/humbert_hybrid_v2.wasm
       - name: Check Track Z16 Darmstadt challenge dataset integrity
         run: |
           python3 -c 'import json; d=json.load(open("pqc_v6/track_z16_external_audit_prep/output/challenges_h5_h7.json")); assert len(d["h5_challenges"])==10 and len(d["h7_challenges"])==8; print("Track Z16 OK: 10 H5 + 8 H7 challenges")'

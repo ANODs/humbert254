@@ -1,0 +1,17 @@
+=== humbert_hybrid_ffi C ABI Verification ===
+
+--- C ABI Demo: P208_C3 (pk=1421 B, sk=2599 B, sig=2640 B) ---
+  keygen     : OK (278.38 ms, header='HYB2', prof=0x01)
+  sign       : OK (873.78 ms, 2640 B)
+  verify_cold: VALID (14.508 ms)
+  verify_warm: VALID (11.452 ms)
+  tamper tests: ALL 4 REJECTED (wrong-msg=0, mldsa-flip=0, humbert-flip=0 [0.016 ms fast-reject], trunc=0)
+
+--- C ABI Demo: P251_C5 (pk=1445 B, sk=2599 B, sig=2681 B) ---
+  keygen     : OK (604.89 ms, header='HYB2', prof=0x02)
+  sign       : OK (1441.48 ms, 2681 B)
+  verify_cold: VALID (19.314 ms)
+  verify_warm: VALID (16.028 ms)
+  tamper tests: ALL 4 REJECTED (wrong-msg=0, mldsa-flip=0, humbert-flip=0 [0.016 ms fast-reject], trunc=0)
+
+ALL C ABI TESTS PASSED!

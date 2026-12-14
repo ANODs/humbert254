@@ -1,0 +1,8 @@
+=== Live Bidirectional FIPS 204 ML-DSA-44 Interop vs OpenSSL 4.1.0 23 Oct 2026 (Library: OpenSSL 4.1.0 23 Oct 2026) ===
+  [PASS 1/5] seed=000000000000.. msg=   0B ctx=''                                   | PK=EXACT SK=EXACT DetSig=EXACT Rust->OSSL=OK OSSL->Rust=OK BitFlip=REJECT
+  [PASS 2/5] seed=0123456789ab.. msg=  25B ctx='HYB2-TEST'                          | PK=EXACT SK=EXACT DetSig=EXACT Rust->OSSL=OK OSSL->Rust=OK BitFlip=REJECT
+  [PASS 3/5] seed=6711d2510e29.. msg= 160B ctx='HYB2-OUTER'                         | PK=EXACT SK=EXACT DetSig=EXACT Rust->OSSL=OK OSSL->Rust=OK BitFlip=REJECT
+  [PASS 4/5] seed=12210b99f150.. msg=1024B ctx=''                                   | PK=EXACT SK=EXACT DetSig=EXACT Rust->OSSL=OK OSSL->Rust=OK BitFlip=REJECT
+  [PASS 5/5] seed=476556f4de78.. msg= 257B ctx='arbitrary-domain-context-string-v4' | PK=EXACT SK=EXACT DetSig=EXACT Rust->OSSL=OK OSSL->Rust=OK BitFlip=REJECT
+
+100% BIT-EXACT BIDIRECTIONAL FIPS 204 ML-DSA-44 INTEROP VERIFIED AGAINST OPENSSL!

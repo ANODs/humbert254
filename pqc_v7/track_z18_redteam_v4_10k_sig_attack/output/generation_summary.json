@@ -1,0 +1,38 @@
+{
+  "profile": "P208_C3",
+  "threads": 12,
+  "record_bytes": 824,
+  "cusp_row_bytes": 224,
+  "parity_selftest_passed": true,
+  "dataset_a_v4_sk1": {
+    "count": 10000,
+    "verified_ok": 10000,
+    "sign_restarts": 0,
+    "wall_secs": 290.134,
+    "sigs_per_sec": 34.467
+  },
+  "dataset_b_v4_sk2": {
+    "count": 2000,
+    "verified_ok": 2000,
+    "sign_restarts": 0,
+    "wall_secs": 56.719,
+    "sigs_per_sec": 35.262
+  },
+  "dataset_c1_v3_sk1": {
+    "count": 1000,
+    "wall_secs": 26.415,
+    "sigs_per_sec": 37.857
+  },
+  "dataset_c2_v3_sk2": {
+    "count": 1000,
+    "wall_secs": 26.844,
+    "sigs_per_sec": 37.252
+  },
+  "dataset_d_cusp_o0": {
+    "count": 1000,
+    "v3_ok": 999,
+    "v4_ok": 1000,
+    "wall_secs": 1.235
+  },
+  "total_wall_secs": 401.348
+}

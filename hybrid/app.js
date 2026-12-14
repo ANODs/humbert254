@@ -206,7 +206,7 @@
     const fname = currentPayloadName();
     cliCmdEl.textContent =
       `# Verify the exact files downloaded from this browser in native Rust CLI:\n` +
-      `cd pqc_v6/track_z13_hybrid_mldsa_humbertsign_sdk\n` +
+      `cd pqc_v7/track_z20_ct_unbiased_v4_signer\n` +
       `cargo run --release --bin humbert-hybrid -- verify \\\n` +
       `  --pk hybrid_${profSlug}.pk --sig hybrid_${profSlug}.sig \\\n` +
       `  --in "${fname}" --ctx "${safeCtx}"`;
@@ -222,7 +222,7 @@
     setBusy(true);
     enginePill.textContent = "WASM: Initializing...";
     enginePill.className = "pill pill-warn";
-    setStatus("", `INITIALIZING ${PROFILES[profileId].name}...`, "Loading 755 KiB zero-dep Rust WebAssembly module and generating fresh keypair.");
+    setStatus("", `INITIALIZING ${PROFILES[profileId].name}...`, "Loading 264 KiB gzip hardened Z20 Rust WebAssembly module and generating fresh 2-step keypair.");
 
     try {
       const initRes = await rpc("init", {

@@ -1905,6 +1905,25 @@ fn wht_int_4096(v: &mut [i64; 4096]) {
     }
 }
 
+/// Count vanishing even theta nulls `n_van` of a 6D level-2 theta-null (`Sp_12(F_2)`-invariant).
+/// Track Z19 Lemma 1.1: a 6D abelian variety splits as a `(3+3)` product iff `n_van >= 784`.
+pub fn count_vanishing_even_theta_nulls_6d<F: FieldExt2>(null_pt: &[F; 64]) -> usize {
+    let mut n_van = 0usize;
+    for a in 0..64usize {
+        let mut prod = [F::ZERO; 64];
+        for u in 0..64usize {
+            prod[u] = null_pt[u].mul(null_pt[u ^ a]);
+        }
+        let vals = wht64(prod);
+        for b in 0..64usize {
+            if ((a & b).count_ones() & 1) == 0 && vals[b].is_zero() {
+                n_van += 1;
+            }
+        }
+    }
+    n_van
+}
+
 /// Detect `(3+3)` product splitting of a `P^63` theta-null via WHT-4096 autocorrelation
 /// (`n_van == 784` vanishing even theta-nulls out of `2080`), returning the exact
 /// splitting matrix `M in Sp_12(F_2)` and `n_van`.
@@ -2673,6 +2692,16 @@ pub fn run_generic_6d_kani_p7_checked<F: FieldExt2>(
         }
         let r_cur: [[F; 64]; 6] = r_cur_v.try_into().map_err(|_| KaniError::GenericStepFailed { step: s })?;
         let is_last = s == e_ver;
+        // Track Z19 Lemma 1.1 — Mandatory Penultimate Irreducibility Guard (0 extra wire bytes, ~0.46 ms):
+        // Right BEFORE executing final step `s == e_ver`, verify codomain `B_{e_ver - 1}` (`null_c`)
+        // does not already split as a `(3+3)` product (`n_van >= 784`), enforcing `2 \nmid deg_{O_7^+}(psi')`
+        // and ruling out zero-secret-key even-degree Kani forgeries.
+        if is_last {
+            let n_pen = count_vanishing_even_theta_nulls_6d(&null_c);
+            if n_pen >= 784 {
+                return Err(KaniError::SplittingFailed { n_van: n_pen });
+            }
+        }
         let step_out = kani6d_generic_step(&null_c, &r_cur, is_last)
             .ok_or(KaniError::GenericStepFailed { step: s })?;
         null_c = step_out.codomain_null;

@@ -1,0 +1,880 @@
+{
+  "track": "Track Z17 \u2014 Attack 2: Galois Gal(F/Q) & Explicit RM Descent to Genus 1",
+  "total_wall_sec": 48.22,
+  "part_2a_ideal_kernels_and_zero_idempotents": {
+    "h5_division_algebra_audit": [
+      {
+        "p": 31,
+        "orders_tested": 4,
+        "nonzero_elements_checked": 800,
+        "zero_divisors_found": 0,
+        "nontrivial_idempotents_found": 0
+      },
+      {
+        "p": 59,
+        "orders_tested": 4,
+        "nonzero_elements_checked": 800,
+        "zero_divisors_found": 0,
+        "nontrivial_idempotents_found": 0
+      },
+      {
+        "p": 79,
+        "orders_tested": 4,
+        "nonzero_elements_checked": 800,
+        "zero_divisors_found": 0,
+        "nontrivial_idempotents_found": 0
+      },
+      {
+        "p": 131,
+        "orders_tested": 4,
+        "nonzero_elements_checked": 800,
+        "zero_divisors_found": 0,
+        "nontrivial_idempotents_found": 0
+      }
+    ],
+    "h7_division_algebra_audit": [
+      {
+        "p": 23,
+        "orders_tested": 3,
+        "nonzero_elements_checked": 600,
+        "zero_divisors_found": 0,
+        "nontrivial_idempotents_found": 0
+      },
+      {
+        "p": 31,
+        "orders_tested": 3,
+        "nonzero_elements_checked": 600,
+        "zero_divisors_found": 0,
+        "nontrivial_idempotents_found": 0
+      },
+      {
+        "p": 47,
+        "orders_tested": 3,
+        "nonzero_elements_checked": 600,
+        "zero_divisors_found": 0,
+        "nontrivial_idempotents_found": 0
+      },
+      {
+        "p": 71,
+        "orders_tested": 3,
+        "nonzero_elements_checked": 600,
+        "zero_divisors_found": 0,
+        "nontrivial_idempotents_found": 0
+      }
+    ],
+    "ideal_kernel_theorem": "Since h(O_5) = h(O_7^+) = 1, every nonzero O_F-ideal a = (alpha) is principal, so A[a] = ker(iota(alpha)) is a finite group scheme of order N_{F/Q}(alpha)^2 and A/A[a] ~= A via iota(alpha). Moreover, in all four regimes (split/inert H_5 and split/inert H_7), End_{O_F}^0(A) = B_F is a totally definite quaternion division algebra over F (ramified at all g real places), which contains ZERO nontrivial idempotents (e^2 = e => e in {0, 1}). Therefore, NO O_F-linear endomorphism or O_F-ideal kernel can EVER project to an elliptic subvariety E subset A without first possessing a non-O_F-linear idempotent e in End^0(A) \\ B_F.",
+    "a2_escape_cost_analysis": "On H_5, the rank-5 traceless Neron-Severi lattice NS^0(A) has covolume ~p, so a random superspecial A in H_5 admits a non-O_5-linear elliptic subvariety E subset A of minimal degree d_min ~ p^{1/4} (since sum_{d<=D} d^3 / p ~ D^4 / p = 1 at D = p^{1/4}). However, locating that non-O_5-linear (d,d)-subgroup inside A_2 requires searching all maximal isotropic subgroups of A[d] of count psi_{Sp4}(d) ~ d^3, costing sum_{d<=p^{1/4}} d^3 = Theta(p) classically (strictly worse than p^{2/3} Wesolowski inside H_5), while lifting Wesolowski to A_2 increases the ambient graph from |V(H_5)| ~ p^2 to |V(A_2)| ~ p^3 (cost |V(A_2)|^{1/3} = p^1 >> p^{2/3})."
+  },
+  "part_2b_tau_mod_and_c3_fixed_loci": {
+    "h5_z16_ladder_audit": [
+      {
+        "challenge_id": "H5-16b",
+        "bits": 16,
+        "is_tau_mod_fixed": false,
+        "is_Fp_rational": false,
+        "is_Frob_eq_tau_mod": false
+      },
+      {
+        "challenge_id": "H5-20b",
+        "bits": 20,
+        "is_tau_mod_fixed": false,
+        "is_Fp_rational": false,
+        "is_Frob_eq_tau_mod": false
+      },
+      {
+        "challenge_id": "H5-24b",
+        "bits": 24,
+        "is_tau_mod_fixed": false,
+        "is_Fp_rational": false,
+        "is_Frob_eq_tau_mod": false
+      },
+      {
+        "challenge_id": "H5-24b-toy",
+        "bits": 24,
+        "is_tau_mod_fixed": false,
+        "is_Fp_rational": false,
+        "is_Frob_eq_tau_mod": false
+      },
+      {
+        "challenge_id": "H5-32b",
+        "bits": 32,
+        "is_tau_mod_fixed": false,
+        "is_Fp_rational": false,
+        "is_Frob_eq_tau_mod": false
+      },
+      {
+        "challenge_id": "H5-48b",
+        "bits": 48,
+        "is_tau_mod_fixed": false,
+        "is_Fp_rational": false,
+        "is_Frob_eq_tau_mod": false
+      },
+      {
+        "challenge_id": "H5-64b",
+        "bits": 64,
+        "is_tau_mod_fixed": false,
+        "is_Fp_rational": false,
+        "is_Frob_eq_tau_mod": false
+      },
+      {
+        "challenge_id": "H5-96b",
+        "bits": 96,
+        "is_tau_mod_fixed": false,
+        "is_Fp_rational": false,
+        "is_Frob_eq_tau_mod": false
+      },
+      {
+        "challenge_id": "H5-136b",
+        "bits": 136,
+        "is_tau_mod_fixed": false,
+        "is_Fp_rational": false,
+        "is_Frob_eq_tau_mod": false
+      },
+      {
+        "challenge_id": "H5-208b",
+        "bits": 208,
+        "is_tau_mod_fixed": false,
+        "is_Fp_rational": false,
+        "is_Frob_eq_tau_mod": false
+      },
+      {
+        "challenge_id": "H5-251b",
+        "bits": 251,
+        "is_tau_mod_fixed": false,
+        "is_Fp_rational": false,
+        "is_Frob_eq_tau_mod": false
+      }
+    ],
+    "h5_z16_calibration_live_breaks": [
+      {
+        "challenge_id": "H5-CAL-p19",
+        "p": 19,
+        "is_tau_mod_fixed": true,
+        "is_Fp_rational": true,
+        "is_Frob_eq_tau_mod": true,
+        "live_O1_bielliptic_split": {
+          "s": [
+            7,
+            0
+          ],
+          "j_plus": [
+            18,
+            0
+          ],
+          "j_minus": [
+            7,
+            0
+          ],
+          "Phi_5_equals_0": true,
+          "j_equal": false
+        }
+      },
+      {
+        "challenge_id": "H5-CAL-p31",
+        "p": 31,
+        "is_tau_mod_fixed": false,
+        "is_Fp_rational": true,
+        "is_Frob_eq_tau_mod": false,
+        "live_O1_bielliptic_split": null
+      },
+      {
+        "challenge_id": "H5-CAL-p59",
+        "p": 59,
+        "is_tau_mod_fixed": false,
+        "is_Fp_rational": false,
+        "is_Frob_eq_tau_mod": false,
+        "live_O1_bielliptic_split": null
+      },
+      {
+        "challenge_id": "H5-CAL-p71",
+        "p": 71,
+        "is_tau_mod_fixed": true,
+        "is_Fp_rational": true,
+        "is_Frob_eq_tau_mod": true,
+        "live_O1_bielliptic_split": {
+          "s": [
+            34,
+            0
+          ],
+          "j_plus": [
+            17,
+            0
+          ],
+          "j_minus": [
+            17,
+            0
+          ],
+          "Phi_5_equals_0": true,
+          "j_equal": true
+        }
+      },
+      {
+        "challenge_id": "H5-CAL-p79",
+        "p": 79,
+        "is_tau_mod_fixed": false,
+        "is_Fp_rational": false,
+        "is_Frob_eq_tau_mod": false,
+        "live_O1_bielliptic_split": null
+      },
+      {
+        "challenge_id": "H5-CAL-p131",
+        "p": 131,
+        "is_tau_mod_fixed": true,
+        "is_Fp_rational": false,
+        "is_Frob_eq_tau_mod": false,
+        "live_O1_bielliptic_split": {
+          "s": [
+            119,
+            7
+          ],
+          "j_plus": [
+            10,
+            0
+          ],
+          "j_minus": [
+            50,
+            0
+          ],
+          "Phi_5_equals_0": true,
+          "j_equal": false
+        }
+      },
+      {
+        "challenge_id": "H5-CAL-p139",
+        "p": 139,
+        "is_tau_mod_fixed": false,
+        "is_Fp_rational": false,
+        "is_Frob_eq_tau_mod": true,
+        "live_O1_bielliptic_split": null
+      }
+    ],
+    "h7_c3_fixed_locus_small_primes": [
+      {
+        "p": 11,
+        "V_total": 8,
+        "E3_count": 2,
+        "klein_X7_superspecial": 0,
+        "C3_smooth_count": 4,
+        "C3_total_1D_count": 6,
+        "X0_7_mass_2_3_pm1": 6.67,
+        "ratio_C3_total_to_X07_mass": 0.9,
+        "C3_density_in_H7": 0.75,
+        "density_times_p2": 90.75,
+        "mult1_closure_in_C3": "8/8",
+        "mult3_exits_to_bulk": "4/8"
+      },
+      {
+        "p": 13,
+        "V_total": 11,
+        "E3_count": 1,
+        "klein_X7_superspecial": 1,
+        "C3_smooth_count": 3,
+        "C3_total_1D_count": 5,
+        "X0_7_mass_2_3_pm1": 8.0,
+        "ratio_C3_total_to_X07_mass": 0.625,
+        "C3_density_in_H7": 0.45455,
+        "density_times_p2": 76.82,
+        "mult1_closure_in_C3": "5/7",
+        "mult3_exits_to_bulk": "6/6"
+      },
+      {
+        "p": 19,
+        "V_total": 33,
+        "E3_count": 2,
+        "klein_X7_superspecial": 1,
+        "C3_smooth_count": 9,
+        "C3_total_1D_count": 12,
+        "X0_7_mass_2_3_pm1": 12.0,
+        "ratio_C3_total_to_X07_mass": 1.0,
+        "C3_density_in_H7": 0.36364,
+        "density_times_p2": 131.27,
+        "mult1_closure_in_C3": "27/27",
+        "mult3_exits_to_bulk": "16/18"
+      },
+      {
+        "p": 23,
+        "V_total": 57,
+        "E3_count": 3,
+        "klein_X7_superspecial": 0,
+        "C3_smooth_count": 14,
+        "C3_total_1D_count": 17,
+        "X0_7_mass_2_3_pm1": 14.67,
+        "ratio_C3_total_to_X07_mass": 1.159,
+        "C3_density_in_H7": 0.29825,
+        "density_times_p2": 157.77,
+        "mult1_closure_in_C3": "42/42",
+        "mult3_exits_to_bulk": "26/28"
+      },
+      {
+        "p": 29,
+        "V_total": 97,
+        "E3_count": 3,
+        "klein_X7_superspecial": 0,
+        "C3_smooth_count": 18,
+        "C3_total_1D_count": 21,
+        "X0_7_mass_2_3_pm1": 18.67,
+        "ratio_C3_total_to_X07_mass": 1.125,
+        "C3_density_in_H7": 0.21649,
+        "density_times_p2": 182.07,
+        "mult1_closure_in_C3": "51/51",
+        "mult3_exits_to_bulk": "37/37"
+      },
+      {
+        "p": 31,
+        "V_total": 126,
+        "E3_count": 3,
+        "klein_X7_superspecial": 1,
+        "C3_smooth_count": 16,
+        "C3_total_1D_count": 20,
+        "X0_7_mass_2_3_pm1": 20.0,
+        "ratio_C3_total_to_X07_mass": 1.0,
+        "C3_density_in_H7": 0.15873,
+        "density_times_p2": 152.54,
+        "mult1_closure_in_C3": "44/44",
+        "mult3_exits_to_bulk": "32/32"
+      },
+      {
+        "p": 43,
+        "V_total": 311,
+        "E3_count": 4,
+        "klein_X7_superspecial": 0,
+        "C3_smooth_count": 28,
+        "C3_total_1D_count": 32,
+        "X0_7_mass_2_3_pm1": 28.0,
+        "ratio_C3_total_to_X07_mass": 1.143,
+        "C3_density_in_H7": 0.10289,
+        "density_times_p2": 190.25,
+        "mult1_closure_in_C3": "84/84",
+        "mult3_exits_to_bulk": "56/56"
+      },
+      {
+        "p": 47,
+        "V_total": 432,
+        "E3_count": 5,
+        "klein_X7_superspecial": 1,
+        "C3_smooth_count": 29,
+        "C3_total_1D_count": 35,
+        "X0_7_mass_2_3_pm1": 30.67,
+        "ratio_C3_total_to_X07_mass": 1.141,
+        "C3_density_in_H7": 0.08102,
+        "density_times_p2": 178.97,
+        "mult1_closure_in_C3": "87/87",
+        "mult3_exits_to_bulk": "58/58"
+      },
+      {
+        "p": 59,
+        "V_total": 838,
+        "E3_count": 6,
+        "klein_X7_superspecial": 1,
+        "C3_smooth_count": 34,
+        "C3_total_1D_count": 41,
+        "X0_7_mass_2_3_pm1": 38.67,
+        "ratio_C3_total_to_X07_mass": 1.06,
+        "C3_density_in_H7": 0.04893,
+        "density_times_p2": 170.31,
+        "mult1_closure_in_C3": "98/98",
+        "mult3_exits_to_bulk": "68/68"
+      },
+      {
+        "p": 71,
+        "V_total": 1391,
+        "E3_count": 7,
+        "klein_X7_superspecial": 0,
+        "C3_smooth_count": 44,
+        "C3_total_1D_count": 51,
+        "X0_7_mass_2_3_pm1": 46.67,
+        "ratio_C3_total_to_X07_mass": 1.093,
+        "C3_density_in_H7": 0.03666,
+        "density_times_p2": 184.82,
+        "mult1_closure_in_C3": "129/129",
+        "mult3_exits_to_bulk": "89/89"
+      }
+    ],
+    "h7_z16_ladder_audit": [
+      {
+        "challenge_id": "H7-16b",
+        "bits": 16,
+        "distinct_neighbors_out_of_9": 9,
+        "neighbor_mults": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "is_C3_or_extra_aut": false,
+        "is_Fp_rational_sp6": false
+      },
+      {
+        "challenge_id": "H7-16b-toy",
+        "bits": 16,
+        "distinct_neighbors_out_of_9": 9,
+        "neighbor_mults": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "is_C3_or_extra_aut": false,
+        "is_Fp_rational_sp6": false
+      },
+      {
+        "challenge_id": "H7-24b",
+        "bits": 24,
+        "distinct_neighbors_out_of_9": 9,
+        "neighbor_mults": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "is_C3_or_extra_aut": false,
+        "is_Fp_rational_sp6": false
+      },
+      {
+        "challenge_id": "H7-24b-toy",
+        "bits": 24,
+        "distinct_neighbors_out_of_9": 9,
+        "neighbor_mults": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "is_C3_or_extra_aut": false,
+        "is_Fp_rational_sp6": false
+      },
+      {
+        "challenge_id": "H7-32b",
+        "bits": 32,
+        "distinct_neighbors_out_of_9": 9,
+        "neighbor_mults": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "is_C3_or_extra_aut": false,
+        "is_Fp_rational_sp6": false
+      },
+      {
+        "challenge_id": "H7-48b",
+        "bits": 48,
+        "distinct_neighbors_out_of_9": 9,
+        "neighbor_mults": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "is_C3_or_extra_aut": false,
+        "is_Fp_rational_sp6": false
+      },
+      {
+        "challenge_id": "H7-64b",
+        "bits": 64,
+        "distinct_neighbors_out_of_9": 9,
+        "neighbor_mults": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "is_C3_or_extra_aut": false,
+        "is_Fp_rational_sp6": false
+      },
+      {
+        "challenge_id": "H7-88b",
+        "bits": 88,
+        "distinct_neighbors_out_of_9": 9,
+        "neighbor_mults": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "is_C3_or_extra_aut": false,
+        "is_Fp_rational_sp6": false
+      },
+      {
+        "challenge_id": "H7-130b",
+        "bits": 130,
+        "distinct_neighbors_out_of_9": 9,
+        "neighbor_mults": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "is_C3_or_extra_aut": false,
+        "is_Fp_rational_sp6": false
+      },
+      {
+        "challenge_id": "H7-194b",
+        "bits": 194,
+        "distinct_neighbors_out_of_9": 9,
+        "neighbor_mults": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "is_C3_or_extra_aut": false,
+        "is_Fp_rational_sp6": false
+      }
+    ]
+  },
+  "part_2c_frob_vs_wp_and_z16_probes": {
+    "h5_split_vs_inert_frob_distances": [
+      {
+        "p": 31,
+        "splitting": "split",
+        "V_or": 12,
+        "mean_d_Frob": 0.667,
+        "mean_d_wp_tau_Frob": 1.0,
+        "mean_d_tau_mod": 1.0,
+        "mean_d_random_pair": 2.417,
+        "log4_p23_ref": 1.651,
+        "log4_p13_ref": 0.826
+      },
+      {
+        "p": 43,
+        "splitting": "inert",
+        "V_or": 27,
+        "mean_d_Frob": 1.52,
+        "mean_d_wp_tau_Frob": 0.72,
+        "mean_d_tau_mod": 1.333,
+        "mean_d_random_pair": 2.16,
+        "log4_p23_ref": 1.809,
+        "log4_p13_ref": 0.904
+      },
+      {
+        "p": 59,
+        "splitting": "split",
+        "V_or": 50,
+        "mean_d_Frob": 1.08,
+        "mean_d_wp_tau_Frob": 1.6,
+        "mean_d_tau_mod": 1.64,
+        "mean_d_random_pair": 2.5,
+        "log4_p23_ref": 1.961,
+        "log4_p13_ref": 0.98
+      },
+      {
+        "p": 67,
+        "splitting": "inert",
+        "V_or": 69,
+        "mean_d_Frob": 2.203,
+        "mean_d_wp_tau_Frob": 1.294,
+        "mean_d_tau_mod": 1.853,
+        "mean_d_random_pair": 2.676,
+        "log4_p23_ref": 2.022,
+        "log4_p13_ref": 1.011
+      },
+      {
+        "p": 71,
+        "splitting": "split",
+        "V_or": 74,
+        "mean_d_Frob": 1.324,
+        "mean_d_wp_tau_Frob": 1.945,
+        "mean_d_tau_mod": 1.945,
+        "mean_d_random_pair": 2.932,
+        "log4_p23_ref": 2.05,
+        "log4_p13_ref": 1.025
+      },
+      {
+        "p": 79,
+        "splitting": "split",
+        "V_or": 93,
+        "mean_d_Frob": 1.054,
+        "mean_d_wp_tau_Frob": 2.043,
+        "mean_d_tau_mod": 2.109,
+        "mean_d_random_pair": 3.054,
+        "log4_p23_ref": 2.101,
+        "log4_p13_ref": 1.051
+      },
+      {
+        "p": 83,
+        "splitting": "inert",
+        "V_or": 108,
+        "mean_d_Frob": 2.327,
+        "mean_d_wp_tau_Frob": 1.267,
+        "mean_d_tau_mod": 2.175,
+        "mean_d_random_pair": 3.327,
+        "log4_p23_ref": 2.125,
+        "log4_p13_ref": 1.063
+      },
+      {
+        "p": 103,
+        "splitting": "inert",
+        "V_or": 168,
+        "mean_d_Frob": 2.929,
+        "mean_d_wp_tau_Frob": 1.832,
+        "mean_d_tau_mod": 2.24,
+        "mean_d_random_pair": 3.509,
+        "log4_p23_ref": 2.229,
+        "log4_p13_ref": 1.114
+      },
+      {
+        "p": 107,
+        "splitting": "inert",
+        "V_or": 182,
+        "mean_d_Frob": 2.667,
+        "mean_d_wp_tau_Frob": 1.794,
+        "mean_d_tau_mod": 2.702,
+        "mean_d_random_pair": 3.506,
+        "log4_p23_ref": 2.247,
+        "log4_p13_ref": 1.124
+      },
+      {
+        "p": 131,
+        "splitting": "split",
+        "V_or": 267,
+        "mean_d_Frob": 2.0,
+        "mean_d_wp_tau_Frob": 2.727,
+        "mean_d_tau_mod": 2.78,
+        "mean_d_random_pair": 3.891,
+        "log4_p23_ref": 2.344,
+        "log4_p13_ref": 1.172
+      },
+      {
+        "p": 139,
+        "splitting": "split",
+        "V_or": 305,
+        "mean_d_Frob": 1.803,
+        "mean_d_wp_tau_Frob": 2.868,
+        "mean_d_tau_mod": 2.954,
+        "mean_d_random_pair": 3.944,
+        "log4_p23_ref": 2.373,
+        "log4_p13_ref": 1.186
+      },
+      {
+        "p": 151,
+        "splitting": "split",
+        "V_or": 361,
+        "mean_d_Frob": 1.928,
+        "mean_d_wp_tau_Frob": 2.958,
+        "mean_d_tau_mod": 3.014,
+        "mean_d_random_pair": 4.084,
+        "log4_p23_ref": 2.413,
+        "log4_p13_ref": 1.206
+      },
+      {
+        "p": 199,
+        "splitting": "split",
+        "V_or": 635,
+        "mean_d_Frob": 2.387,
+        "mean_d_wp_tau_Frob": 3.344,
+        "mean_d_tau_mod": 3.42,
+        "mean_d_random_pair": 4.353,
+        "log4_p23_ref": 2.546,
+        "log4_p13_ref": 1.273
+      }
+    ],
+    "h7_split_vs_inert_frob_distances": [
+      {
+        "p": 11,
+        "splitting": "inert",
+        "V_unor": 8,
+        "sampled": 8,
+        "mean_d_Frob": 0.25,
+        "mean_d_random_pair": 1.375,
+        "perm_gal_preserves_sp6_digest": "8/8"
+      },
+      {
+        "p": 13,
+        "splitting": "split",
+        "V_unor": 11,
+        "sampled": 11,
+        "mean_d_Frob": 0.545,
+        "mean_d_random_pair": 1.273,
+        "perm_gal_preserves_sp6_digest": "11/11"
+      },
+      {
+        "p": 19,
+        "splitting": "inert",
+        "V_unor": 33,
+        "sampled": 33,
+        "mean_d_Frob": 1.091,
+        "mean_d_random_pair": 1.939,
+        "perm_gal_preserves_sp6_digest": "33/33"
+      },
+      {
+        "p": 23,
+        "splitting": "inert",
+        "V_unor": 57,
+        "sampled": 57,
+        "mean_d_Frob": 1.386,
+        "mean_d_random_pair": 2.14,
+        "perm_gal_preserves_sp6_digest": "57/57"
+      },
+      {
+        "p": 29,
+        "splitting": "split",
+        "V_unor": 97,
+        "sampled": 97,
+        "mean_d_Frob": 1.763,
+        "mean_d_random_pair": 2.536,
+        "perm_gal_preserves_sp6_digest": "97/97"
+      },
+      {
+        "p": 31,
+        "splitting": "inert",
+        "V_unor": 126,
+        "sampled": 126,
+        "mean_d_Frob": 1.254,
+        "mean_d_random_pair": 2.579,
+        "perm_gal_preserves_sp6_digest": "126/126"
+      },
+      {
+        "p": 43,
+        "splitting": "split",
+        "V_unor": 311,
+        "sampled": 250,
+        "mean_d_Frob": 2.328,
+        "mean_d_random_pair": 2.884,
+        "perm_gal_preserves_sp6_digest": "250/250"
+      },
+      {
+        "p": 47,
+        "splitting": "inert",
+        "V_unor": 432,
+        "sampled": 250,
+        "mean_d_Frob": 2.152,
+        "mean_d_random_pair": 3.08,
+        "perm_gal_preserves_sp6_digest": "250/250"
+      },
+      {
+        "p": 59,
+        "splitting": "inert",
+        "V_unor": 838,
+        "sampled": 250,
+        "mean_d_Frob": 2.188,
+        "mean_d_random_pair": 3.416,
+        "perm_gal_preserves_sp6_digest": "250/250"
+      },
+      {
+        "p": 71,
+        "splitting": "split",
+        "V_unor": 1391,
+        "sampled": 250,
+        "mean_d_Frob": 2.904,
+        "mean_d_random_pair": 3.608,
+        "perm_gal_preserves_sp6_digest": "250/250"
+      }
+    ],
+    "z16_16b_24b_live_mitm_probes": [
+      {
+        "challenge_id": "H5-16b",
+        "p": 35111,
+        "p_1_3": 32.7,
+        "p_2_3": 1072.2,
+        "mitm_max_depth": 8,
+        "mitm_paths_covered_4_to_8": 65536,
+        "dist_pk_to_Frob_le8": null,
+        "dist_pk_to_wp_le8": null,
+        "dist_pk_to_tau_le8": null,
+        "visited_nodes_sum": 2556,
+        "p13_shortcut_detected": false
+      },
+      {
+        "challenge_id": "H5-20b",
+        "p": 557759,
+        "p_1_3": 82.3,
+        "p_2_3": 6775.9,
+        "mitm_max_depth": 8,
+        "mitm_paths_covered_4_to_8": 65536,
+        "dist_pk_to_Frob_le8": null,
+        "dist_pk_to_wp_le8": null,
+        "dist_pk_to_tau_le8": null,
+        "visited_nodes_sum": 2556,
+        "p13_shortcut_detected": false
+      },
+      {
+        "challenge_id": "H5-24b",
+        "p": 8912999,
+        "p_1_3": 207.3,
+        "p_2_3": 42988.2,
+        "mitm_max_depth": 8,
+        "mitm_paths_covered_4_to_8": 65536,
+        "dist_pk_to_Frob_le8": null,
+        "dist_pk_to_wp_le8": null,
+        "dist_pk_to_tau_le8": null,
+        "visited_nodes_sum": 2556,
+        "p13_shortcut_detected": false
+      },
+      {
+        "challenge_id": "H7-16b",
+        "p": 34871,
+        "p_1_3": 32.7,
+        "p_1_0": 34871,
+        "mitm_max_depth": 6,
+        "mitm_paths_covered_8_to_6": 262144,
+        "dist_pk_to_Frob_le6": null,
+        "perm_gal_frob_same_sp6_vertex": true,
+        "visited_nodes": 1316,
+        "p13_shortcut_detected": false
+      },
+      {
+        "challenge_id": "H7-24b",
+        "p": 8912927,
+        "p_1_3": 207.3,
+        "p_1_0": 8912927,
+        "mitm_max_depth": 6,
+        "mitm_paths_covered_8_to_6": 262144,
+        "dist_pk_to_Frob_le6": null,
+        "perm_gal_frob_same_sp6_vertex": true,
+        "visited_nodes": 1316,
+        "p13_shortcut_detected": false
+      }
+    ]
+  }
+}

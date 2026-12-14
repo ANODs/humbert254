@@ -1,0 +1,26 @@
+=== Node.js v22.14.0 V8 WASM E2E Test & Benchmark ===
+WASM binary: /Users/tim/Documents/GitHub/BTC/research/humbert254_pqc_v7/track_z20_ct_unbiased_v4_signer/target/wasm32-unknown-unknown/wasm-release/humbert_hybrid_wasm.wasm
+  Raw  size: 979,610 bytes (956.7 KiB)
+  Gzip size: 270,008 bytes (263.7 KiB)
+
+--- WASM Profile P208_C3 (expected pk=1421 B, sig=2640 B) ---
+  init       : 333.09 ms | meta={"profile":"P208_C3","e_ver":125,"pk_bytes":1421,"sig_bytes":2640}
+  keygen     : 1626.81 ms | pk=1421 B | slot=0
+  sign (full): 3283.11 ms | sig=2640 B | e_ver=125 | gpv_tries=42
+  sign split : commit=1282.93 ms | online=1480.31 ms
+  verify cold: 87.30 ms | meta={"ok":true,"profile":"P208_C3","e_ver":125,"warm":false}
+  prepare_pk : 18.16 ms
+  verify warm: 66.52 ms (median of 3: [66.47, 66.52, 70.27])
+  tamper rej : REJECTED in 0.119 ms | meta={"ok":false,"error":"outer ML-DSA-44 verification failed (fast-reject)"}
+
+--- WASM Profile P251_C5 (expected pk=1445 B, sig=2681 B) ---
+  init       : 333.54 ms | meta={"profile":"P251_C5","e_ver":147,"pk_bytes":1445,"sig_bytes":2681}
+  keygen     : 900.70 ms | pk=1445 B | slot=0
+  sign (full): 2662.66 ms | sig=2681 B | e_ver=147 | gpv_tries=8
+  sign split : commit=1172.79 ms | online=1373.88 ms
+  verify cold: 106.58 ms | meta={"ok":true,"profile":"P251_C5","e_ver":147,"warm":false}
+  prepare_pk : 22.83 ms
+  verify warm: 84.17 ms (median of 3: [83.77, 84.17, 105.56])
+  tamper rej : REJECTED in 0.067 ms | meta={"ok":false,"error":"outer ML-DSA-44 verification failed (fast-reject)"}
+
+ALL WASM NODE.JS V8 TESTS PASSED!

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark light">
   <title>HumbertSign &amp; Higher-Dimensional RM Isogenies — Post-Quantum Cryptography 2027</title>
-  <meta name="description" content="100% post-quantum comparison for HumbertSign-2D v3/v4 (306 B P208_C3 / 371 B P251_C5; 319 B / 384 B with provable Q_s=2^64 ZK), live Rust-WASM PQ Wallet, Genus-3 Humbert7Sign-2D, and NIST 2026 signature schemes, with 270 audited Lean 4.36 theorems.">
+  <meta name="description" content="100% post-quantum comparison for HumbertSign-2D v3/v4 (306 B P208_C3 / 371 B P251_C5; 319 B / 384 B with provable Q_s=2^64 ZK), hardened CT HybridSign-v2 WASM workbench, Genus-3 Humbert7Sign-2D, and NIST 2026 signature schemes, with 286 audited Lean 4.36 theorems.">
   <style>
     :root {
       color-scheme: dark;
@@ -931,7 +931,7 @@
               (<code>2,953 B</code>), and hash-based <strong>SLH-DSA-128s</strong> (<code>7,888 B</code>) needs three.
               <strong>HumbertSign-2D v3/v4</strong> are open-source, post-Wesolowski genus-2 isogeny signatures on the Humbert surface
               &#x210B;<sub>5</sub> (<code>306 B</code> at <code>P208_C3</code>, <code>371 B</code> at <code>P251_C5</code>; <code>319 / 384 B</code> with provable <em>Q<sub>s</sub></em>=2<sup>64</sup> R&eacute;nyi HVZK)
-              accompanied by a <a href="../hybrid/" style="color: var(--ok); font-weight: 600;">live zero-stub HybridSign-v2 WASM workbench</a> (real FIPS&nbsp;204 ML-DSA-44 + HumbertSign-2D&nbsp;v4, OpenSSL&nbsp;4.1.0 5/5 interop), a <a href="../wallet/" style="color: var(--accent); font-weight: 600;">Rust-WASM PQ Wallet</a>, and <strong>270 audited standalone Lean&nbsp;4.36 theorems</strong> (22 files, 16,306 lines, zero Mathlib; 178 Tier&nbsp;A).
+              accompanied by a <a href="../hybrid/" style="color: var(--ok); font-weight: 600;">live hardened CT HybridSign-v2 WASM workbench</a> (real FIPS&nbsp;204 ML-DSA-44 + wired-CT HumbertSign-2D&nbsp;v4, OpenSSL&nbsp;4.1.0 5/5 interop), a <a href="../wallet/" style="color: var(--accent); font-weight: 600;">Rust-WASM PQ Wallet</a>, and <strong>286 audited standalone Lean&nbsp;4.36 theorems</strong> (23 files, 16,982 lines, zero Mathlib; 194 Tier&nbsp;A).
             </p>
 
             <div class="stat-grid">
@@ -940,23 +940,23 @@
                 <div class="stat-lbl">HumbertSign-2D v4 ZK pk+sig (306 / 371 B v3)</div>
               </div>
               <div class="stat-card">
-                <div class="stat-val">14.9 / 20.4 ms</div>
-                <div class="stat-lbl">Measured v4 &amp; HybridSign-v2 Cold Verify (12.0 / 16.3 ms Warm)</div>
+                <div class="stat-val">15.1 / 20.0 ms</div>
+                <div class="stat-lbl">Hardened Z20 HybridSign-v2 Cold Verify (11.8 / 15.8 ms Warm)</div>
               </div>
               <div class="stat-card">
-                <div class="stat-val">220 KB WASM</div>
-                <div class="stat-lbl"><a href="../hybrid/" style="color: inherit; text-decoration: underline;">Live HybridSign-v2 Workbench</a> (ML-DSA-44 + v4 · 0 deps)</div>
+                <div class="stat-val">264 KB WASM</div>
+                <div class="stat-lbl"><a href="../hybrid/" style="color: inherit; text-decoration: underline;">Live CT HybridSign-v2 Workbench</a> (14/14 dudect · 0 deps)</div>
               </div>
               <div class="stat-card">
-                <div class="stat-val">270 thms</div>
-                <div class="stat-lbl">Audited Lean 4.36 (22 files, 178 Tier A, 0 sorry)</div>
+                <div class="stat-val">286 thms</div>
+                <div class="stat-lbl">Audited Lean 4.36 (23 files, 194 Tier A, 0 sorry)</div>
               </div>
             </div>
 
             <div class="honesty-strip">
               <strong>Intellectual Honesty &amp; Post-Wesolowski (ePrint 2026/1486) Resolution:</strong> Today's real standardized/R2 isogeny baseline is <strong>NIST SQIsign R2</strong> (<code>213 B = 65 + 148 B</code> at 251b <em>p</em>; Wesolowski's abstract notes that concrete parameter impact of <em>p</em><sup>1/3+o(1)</sup> remains to be determined given the <em>p</em><sup>o(1)</sup> factor and large memory).
-              Our Track&nbsp;R+Y analysis generalizes Wesolowski to <em>p</em><sup><em>g</em>/3+o(1)</sup> classically (<em>p</em><sup>2<em>g</em>/9+o(1)</sup> quantumly under QRAM) as the <strong>best known attack</strong> on split &#x210B;<sub>5</sub>/&#x210B;<sub>7</sub> (not a proven hardness lower bound).
-              Accordingly, our historical <code>207 B</code> <code>P136_C115</code> prototype (best known Cl-Wes <code>2<sup>90.6</sup></code>) is <strong>retired</strong>; <strong>HumbertSign-2D v3</strong> targets <code>P208_C3</code> (<code>306 B</code> / <code>319 B</code> ZK, vs. extrapolated <code>SQIsign-384 ~320 B</code>; best known Cl-Wes <code>~2<sup>138.4</sup></code>, Zero-QRAM Grover <code>2<sup>102.1</sup></code>, asymptotic QRAM Q-TW <code>~2<sup>92.3</sup></code>) and <code>P251_C5</code> (<code>371 B</code> / <code>384 B</code> ZK; Cl-Wes <code>~2<sup>166.9</sup></code>, Grover <code>2<sup>123.5</sup></code>, QRAM Q-TW <code>~2<sup>111.3</sup></code>).
+              Our Track&nbsp;R+Y+Z19 analysis generalizes Wesolowski to <em>p</em><sup><em>g</em>/3+o(1)</sup> classically (<em>p</em><sup>2<em>g</em>/9+o(1)</sup> quantumly under QRAM) across both split and inert primes as the <strong>best known attack</strong> on &#x210B;<sub>5</sub>/&#x210B;<sub>7</sub> (not a proven hardness lower bound), while Track&nbsp;Z17's Red Team uncovered a <code>4&times;</code> cl. / <code>2&times;</code> Grover speedup via <em>F</em><sub>5</sub> &cong; <em>X</em><sub>0</sub>(5)/<em>w</em><sub>5</sub>.
+              Accordingly, our historical <code>207 B</code> <code>P136_C115</code> prototype (best known Cl-Wes <code>2<sup>90.6</sup></code>) is <strong>retired</strong>; <strong>HumbertSign-2D v3/v4</strong> targets <code>P208_C3</code> (<code>306 / 319 B</code>; best known Cl-Wes <code>~2<sup>138.4</sup></code>, Zero-QRAM Grover <code>2<sup>101.1</sup></code>, QRAM Q-TW <code>~2<sup>92.3</sup></code>) and <code>P251_C5</code> (<code>371 / 384 B</code>; Cl-Wes <code>~2<sup>166.9</sup></code>, Grover <code>2<sup>122.5</sup></code>, QRAM Q-TW <code>~2<sup>111.3</sup></code>).
               See <a href="../paper/Post_Wesolowski_HigherDim_RM_Paper.pdf">Paper&nbsp;2</a>, <a href="https://github.com/ANODs/humbert254/blob/main/SECURITY_ANALYSIS.md" target="_blank" rel="noopener"><code>SECURITY_ANALYSIS.md</code></a> &amp; <a href="https://github.com/ANODs/humbert254/blob/main/LEAN_VERIFICATION_GUIDE.md" target="_blank" rel="noopener"><code>LEAN_VERIFICATION_GUIDE.md</code></a>.
             </div>
           </div>
@@ -1332,11 +1332,11 @@
         <div class="three-col">
           <div class="card">
             <div class="eyebrow">Differentiator 1</div>
-            <h3>270 Audited Lean 4.36 Theorems</h3>
+            <h3>286 Audited Lean 4.36 Theorems</h3>
             <p>
-              22 standalone files (16,306 lines, <strong>zero Mathlib</strong>, <code>0 sorry</code>, <code>0 native_decide</code>, 1-to-1 <code>#print axioms</code>),
+              23 standalone files (16,982 lines, <strong>zero Mathlib</strong>, <code>0 sorry</code>, <code>0 native_decide</code>, 1-to-1 <code>#print axioms</code>),
               honestly stratified in <a href="https://github.com/ANODs/humbert254/blob/main/LEAN_VERIFICATION_GUIDE.md" target="_blank" rel="noopener"><code>LEAN_VERIFICATION_GUIDE.md</code></a>
-              into <strong>178 Tier&nbsp;A</strong> algebraic/geometric/distribution/ZK theorems, 79 Tier&nbsp;B protocol checks, and 13 Tier&nbsp;C sanity checks.
+              into <strong>194 Tier&nbsp;A</strong> algebraic/geometric/QROM/distribution/ZK theorems (incl. Track&nbsp;Z19 <code>QROMAndInertBounds.lean</code>), 79 Tier&nbsp;B protocol checks, and 13 Tier&nbsp;C sanity checks.
             </p>
           </div>
           <div class="card">
@@ -1363,16 +1363,16 @@
           <div class="card ok-card">
             <h3>What Is Directly Verified Today</h3>
             <ul>
-              <li><strong>Zero-Stub <code>HybridSign-v2</code> SDK (Track&nbsp;Z13):</strong> Real FIPS&nbsp;204 ML-DSA-44 (5/5 OpenSSL&nbsp;4.1.0 bit-exact) + compiled <code>HumbertSign-2D v4</code> (<code>2,640 / 2,681 B</code> framed sig, <code>14.96 / 20.40 ms</code> Cold Verify, <code>0.017 ms</code> DoS fast-reject) across Rust (18/18 tests), CLI, C&nbsp;ABI, and <a href="../hybrid/">live 220&nbsp;KiB WASM</a>.</li>
-              <li><strong>Genus-3 &#x210B;<sub>7</sub> Ideal &amp; Z12 Rust Verify:</strong> Exact-&#x2124;/&#x211A; proof of <em>I</em><sub>&le;12</sub>(&#x210B;<sub>7</sub>) (Track&nbsp;Z6), Z9 <code>37.7 / 66.1 ms</code> decompression, and Z10+Z12 safe-Rust E2E verifier (24/24 tests, <code>576 / 358 ms</code> @ <code>P130</code>, <code>1.31 s / 807 ms</code> @ <code>P194</code>).</li>
-              <li><strong>Hostile External Audit Package (Track&nbsp;Z16):</strong> 18 zero-leak Darmstadt-style challenges (10 &#x210B;<sub>5</sub> 16b..251b + 8 &#x210B;<sub>7</sub> 16b..194b), 5/5 live MITM breaks, 128/128 exact Frobenius determinants, and <code>./verify_all.sh --fast</code>.</li>
+              <li><strong>Hardened CT <code>HybridSign-v2</code> SDK (Track&nbsp;Z20):</strong> Real FIPS&nbsp;204 ML-DSA-44 (5/5 OpenSSL&nbsp;4.1.0) + wired-CT <code>HumbertSign-2D v4</code> (<code>14/14 dudect</code>, <code>0</code> ARM64 <code>udiv/sdiv</code> across <code>91,409</code> insns, <code>ct_zeroize</code>, unbiased 2-step <code>E_SK=E_COM=268/311</code>, Z19 Penultimate Guard, <code>15.1 / 20.0 ms</code> Cold Verify) across Rust (29/29 tests), CLI, C&nbsp;ABI, and <a href="../hybrid/">live 264&nbsp;KiB WASM</a>.</li>
+              <li><strong>Red Team &amp; Formal Proof Closures (Tracks&nbsp;Z17&ndash;Z19):</strong> <code>14,000</code>-sig live cryptanalysis (0 black-box leaks; Z18 F1/F2 fixed to <code>0/350</code> unreduced &amp; <code>t=+0.039</code>), unconditional QROM <code>EUF-CMA &rarr; ID-Soundness</code>, unconditional inert-prime <em>P<sub>g</sub></em> &ge; <em>p</em><sup>&minus;o(1)</sup> (<code>GAP 2</code>) &amp; level-&#x1D52E; <code>OneEnd &rarr; EndRing</code> (<code>GAP 1</code>), plus &Theta;(1/<em>p</em><sup>2</sup>) double barrier on &#x210B;<sub>7</sub> <em>D</em><sub>hyp</sub>.</li>
+              <li><strong>Genus-3 &#x210B;<sub>7</sub> Ideal &amp; Z12 Rust Verify:</strong> Exact-&#x2124;/&#x211A; proof of <em>I</em><sub>&le;12</sub>(&#x210B;<sub>7</sub>) (Track&nbsp;Z6), Z9 <code>37.7 / 66.1 ms</code> decompression, Z10+Z12+Z19 safe-Rust E2E verifier (24/24 tests, <code>576 / 358 ms</code> @ <code>P130</code>), and 18 Darmstadt-style challenges (Track&nbsp;Z16).</li>
             </ul>
           </div>
           <div class="card warn-card">
             <h3>What Still Needs Audit Before Standalone Production</h3>
             <ul>
-              <li><strong>Independent External Cryptanalysis:</strong> Public community review of higher-dimensional RM isogeny hardness, inert-prime <em>P<sub>g</sub></em> &ge; <em>p</em><sup>&minus;o(1)</sup>, and the open large-unramified-prime Page&ndash;Wesolowski lemma (<a href="https://github.com/ANODs/humbert254/blob/main/pqc_v6/track_z16_external_audit_prep/EXTERNAL_AUDIT_PACKAGE.md" target="_blank" rel="noopener">Track&nbsp;Z16</a>).</li>
-              <li><strong>End-to-End Signer Side-Channel Hardening:</strong> Wire Track&nbsp;Z2's CT primitives (<code>9/9 dudect</code>) + CT-HNF + CT-Tonelli + isolated <code>zeroize</code> leaf + Valgrind <code>ctgrind</code> CI into the compiled <code>v4</code> signer, plus 2-step <code>E_COM</code> mixing.</li>
+              <li><strong>Independent External Cryptanalysis:</strong> Multi-year community review of higher-dimensional RM isogeny hardness (<code>EndRing</code><sub>&#x1D4AA;<sub>F</sub></sub>) and Unruh response-collapsingness for QROM <code>ID-Soundness &rarr; OneEnd</code> (<a href="https://github.com/ANODs/humbert254/blob/main/pqc_v6/track_z16_external_audit_prep/EXTERNAL_AUDIT_PACKAGE.md" target="_blank" rel="noopener">Track&nbsp;Z16</a>).</li>
+              <li><strong>Remaining Side-Channel Boundaries (Track&nbsp;Z20 &sect;5):</strong> Linux <code>x86_64</code> Valgrind <code>ctgrind</code> CI, remaining non-CT boundary glue (<code>is_probable_prime</code>, <code>BabaiZ4Pre</code>, gluing depth), LLVM vs verified assembly, and Apple Silicon DMP.</li>
               <li><strong>NIST Certification Boundary:</strong> Neither <code>HumbertSign-2D</code> nor <code>Humbert7Sign-2D</code> is NIST-approved. Use Strong-Nesting <code>HybridSign-v2</code> for exploratory evaluation today; unforgeability reduces unconditionally to FIPS&nbsp;204 ML-DSA-44.</li>
             </ul>
           </div>
@@ -1466,7 +1466,7 @@
 
         <div class="cmd-box">
           <div>
-            <div style="font-size: 12px; color: var(--text-3); margin-bottom: 3px;">Independent End-to-End Verification Command (22 Lean 4.36 files + all Rust/C/Hybrid SDK crates + Z6/Z12/Z13/Z16 + PDFs):</div>
+            <div style="font-size: 12px; color: var(--text-3); margin-bottom: 3px;">Independent End-to-End Verification Command (23 Lean 4.36 files = 286 thms + all Rust/C/CT Hybrid SDK crates + Z6..Z20 + PDFs):</div>
             <code class="cmd-code" id="verify-cmd">./verify_all.sh --fast</code>
           </div>
           <div class="mini-controls">

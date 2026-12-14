@@ -1,0 +1,27 @@
+==========================================================================
+ Track Z13 — REAL ZERO-STUB HybridSign-v2 Benchmark (Apple Silicon Rust)
+   ML-DSA-44 (FIPS 204) + HumbertSign-2D v4 (ZK-NIST-64, 8D Klein-GPV)
+   iters=10 (ML-DSA standalone=200)
+==========================================================================
+
+[1] Standalone FIPS 204 ML-DSA-44 (pk=1,312 B, sk=2,560 B, sig=2,420 B):
+    KeyGen      : median =   0.045 ms | mean =   0.048 ms
+    Sign        : median =   0.149 ms | mean =   0.181 ms
+    Cold Verify : median =   0.046 ms | mean =   0.049 ms
+    Warm Verify : median =   0.014 ms | mean =   0.016 ms
+
+[2] Profile P208_C3 (e_ver=125, Humbert pk=104 B, sig=215 B | Hybrid raw pk=1416 B, sig=2635 B | framed pk=1421 B, sig=2640 B):
+    KeyGen (Hybrid)     : median =  335.31 ms (mean  315.46 ms) | ML-DSA =  0.047 ms | Humbert-v4 =  335.25 ms
+    Sign Full (Hybrid)  : median =  636.11 ms (mean  653.74 ms) | ML-DSA =  0.197 ms | Humbert-v4 =  635.81 ms
+      Humbert-v4 Split  : commit =  301.85 ms | online =  297.77 ms | LLL+KleinGPV =  90.92 ms (mean GPV tries = 138.6)
+    Cold Verify (Hybrid): median =  15.002 ms (mean  14.862 ms) | ML-DSA =  0.051 ms | Humbert-v4 =  14.951 ms [basis=7.49, kani4d=5.85, ferrari=1.56]
+    Warm Verify (Hybrid): median =  11.876 ms (mean  11.832 ms) | ML-DSA =  0.021 ms | Humbert-v4 =  11.856 ms [basis=4.20, kani4d=5.92, ferrari=1.61]
+    DoS Fast-Reject     : median =   0.021 ms (mean   0.021 ms) [tampered sig rejected at outer ML-DSA-44]
+
+[2] Profile P251_C5 (e_ver=147, Humbert pk=128 B, sig=256 B | Hybrid raw pk=1440 B, sig=2676 B | framed pk=1445 B, sig=2681 B):
+    KeyGen (Hybrid)     : median =  369.40 ms (mean  418.66 ms) | ML-DSA =  0.049 ms | Humbert-v4 =  369.35 ms
+    Sign Full (Hybrid)  : median =  782.71 ms (mean  948.31 ms) | ML-DSA =  0.133 ms | Humbert-v4 =  782.52 ms
+      Humbert-v4 Split  : commit =  372.26 ms | online =  397.29 ms | LLL+KleinGPV = 101.70 ms (mean GPV tries = 138.9)
+    Cold Verify (Hybrid): median =  20.269 ms (mean  20.324 ms) | ML-DSA =  0.051 ms | Humbert-v4 =  20.210 ms [basis=10.08, kani4d=8.15, ferrari=1.83]
+    Warm Verify (Hybrid): median =  15.759 ms (mean  15.733 ms) | ML-DSA =  0.021 ms | Humbert-v4 =  15.737 ms [basis=5.54, kani4d=8.29, ferrari=1.88]
+    DoS Fast-Reject     : median =   0.020 ms (mean   0.020 ms) [tampered sig rejected at outer ML-DSA-44]

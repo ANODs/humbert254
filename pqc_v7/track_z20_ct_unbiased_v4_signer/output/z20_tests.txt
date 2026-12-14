@@ -1,0 +1,100 @@
+   Compiling humbert_hybrid_sdk v0.5.0 (/Users/tim/Documents/GitHub/BTC/research/humbert254_pqc_v7/track_z20_ct_unbiased_v4_signer/humbert_hybrid_sdk)
+   Compiling humbert_hybrid_wasm v0.4.0 (/Users/tim/Documents/GitHub/BTC/research/humbert254_pqc_v7/track_z20_ct_unbiased_v4_signer/humbert_hybrid_wasm)
+   Compiling humbert_hybrid_ffi v0.4.0 (/Users/tim/Documents/GitHub/BTC/research/humbert254_pqc_v7/track_z20_ct_unbiased_v4_signer/humbert_hybrid_ffi)
+    Finished `release` profile [optimized] target(s) in 2m 12s
+     Running unittests src/lib.rs (target/release/deps/ct_zeroize-51a67f7fa50a28ed)
+
+running 1 test
+test tests::test_volatile_zeroize_array_and_vec ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/deps/humbert_hybrid_ffi-7076c0ad5ceb479a)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/deps/humbert_hybrid_sdk-1ad6253db743e4d6)
+
+running 18 tests
+test tests::test_01_fips202_shake_vectors ... ok
+test tests::test_02_mldsa44_ntt_algebraic_identities ... ok
+test tests::test_03_mldsa44_fips204_exact_vectors_and_pk_from_sk ... ok
+test tests::test_04_humbert_v4_p208_e2e_cold_and_warm ... ok
+test tests::test_08_attack_1_wrong_message ... ok
+test tests::test_14_attack_6_cross_profile_replay ... ok
+test tests::test_11_attack_3b_humbert_1bit_flip_under_simulated_lattice_break ... ok
+test tests::test_09_attack_2_mldsa_1bit_flip ... ok
+test tests::test_10_attack_3_humbert_1bit_flip_fast_reject ... ok
+test tests::test_12_attack_4_stripping_attack ... ok
+test tests::test_15_attack_7_truncation ... ok
+test tests::test_05_humbert_v4_p251_e2e_cold_and_warm ... ok
+test tests::test_07_hybrid_v2_e2e_p251 ... ok
+test tests::test_13_attack_5_key_swap_mix_and_match ... ok
+test tests::test_16_attack_8_trailing_bytes ... ok
+test tests::test_17_attack_9_invalid_pk ... ok
+test tests::test_18_humbert_v4_rejects_noncanonical_eoff_header ... ok
+test tests::test_06_hybrid_v2_e2e_p208_and_sk_roundtrip ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.84s
+
+     Running unittests src/bin/humbert_hybrid.rs (target/release/deps/humbert_hybrid-52db3c8ba44358cf)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/z20_ct_audit.rs (target/release/deps/z20_ct_audit-3f3e74662515003e)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/z20_ct_primitives_equiv.rs (target/release/deps/z20_ct_primitives_equiv-3bfbd3ee4fa4cbee)
+
+running 6 tests
+test test_ct_fp128_accuracy_wide_dynamic_range ... ok
+test test_ct_bigint_divstep_and_cipolla_equiv ... ok
+test test_ct_e0_ladder_add_and_fp2_ct_sqrt_both_profiles ... ok
+test test_ct_hnf_pow2_odd_crt_and_prime_rref_bit_exact ... ok
+686b skewed lattice:
+  orig  =[1625, 1624, 1624, 1623, 1624, 1624, 1624, 1624]
+  fp    =[1039, 1039, 1040, 1041, 1041, 1040, 1041, 1624] (5.85 ms)
+  ct240 =[976, 979, 979, 977, 978, 975, 977, 976] (48.35 ms)
+  bstar =[975, 976, 977, 973, 953, 875, 856, 855] (sum=7440)
+test test_ct_fixed_lll_8d_and_4d_and_s2s_o5 ... ok
+1D DG chi2(center=-0.37, sigma=1.8): chi2=10.25 < 34.45 (mean=-0.3777, var=3.1660)
+1D DG chi2(center=10.63, sigma=4.5): chi2=22.22 < 58.64 (mean=10.5968, var=20.4914)
+test test_ct_q56_exp_and_1d_discrete_gaussian_chi2 ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+
+     Running tests/z20_security_and_unbiased.rs (target/release/deps/z20_security_and_unbiased-8195cc58c412c0fb)
+
+running 4 tests
+test test_z20_ct_zeroize_scrubs_secrets ... ok
+test test_z17_weak_key_rejection_all_four_loci ... ok
+test test_z19_penultimate_irreducibility_guard_rejects_even_degree_kani_forgery ... ok
+test test_z20_upgrade_a_2step_ecom_and_wire_size_invariance ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.11s
+
+     Running unittests src/lib.rs (target/release/deps/humbert_hybrid_wasm-94f883b361b73041)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests ct_zeroize
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests humbert_hybrid_sdk
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

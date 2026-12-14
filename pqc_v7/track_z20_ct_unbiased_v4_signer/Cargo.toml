@@ -1,0 +1,19 @@
+[workspace]
+resolver = "2"
+members = [
+    "ct_zeroize",
+    "humbert_hybrid_sdk",
+    "humbert_hybrid_ffi",
+    "humbert_hybrid_wasm",
+]
+
+[profile.release]
+opt-level = 3
+
+[profile.wasm-release]
+inherits = "release"
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = "symbols"

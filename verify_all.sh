@@ -11,7 +11,7 @@ echo "========================================================================="
 echo "  Humbert254 + PQC v2..v6 Reproducible Verification (FAST_MODE=${FAST_MODE})"
 echo "========================================================================="
 
-echo "[1/12] Checking 0 sorry / native_decide & 1-to-1 #print axioms across all 22 Lean 4.36 files..."
+echo "[1/12] Checking 0 sorry / native_decide & 1-to-1 #print axioms across all 23 Lean 4.36 files..."
 LEAN_FILES=(
   "$ROOT/lean/DLPBarriers.lean"
   "$ROOT/higher_genus_rm/Phi7QuarticRM.lean"
@@ -33,6 +33,7 @@ LEAN_FILES=(
   "$ROOT/pqc_v5/track_s_genus3_ants_paper/H7SchemeIdeal.lean"
   "$ROOT/pqc_v5/track_y_frobenius_lattice_distribution/FrobeniusDistributionBounds.lean"
   "$ROOT/pqc_v6/track_z1_zk_formal_v4/HumbertSignZKv4.lean"
+  "$ROOT/pqc_v7/track_z19_formal_proofs_qrom_inert_endring/QROMAndInertBounds.lean"
   "$ROOT/lean/KummerRM5Endomorphism.lean"
   "$ROOT/lean/EllipticDicksonModuli.lean"
 )
@@ -94,13 +95,13 @@ echo "[6/12] Running Rust PQC v4 & v5 suites (Track N v2, Track O O7+ bridge, Tr
 echo "[7/12] Running Rust PQC v6 Constant-Time Signer & dudect suite (Track Z2)..."
 (cd "$ROOT/pqc_v6/track_z2_constant_time_signer/rust_ct_signer_audit" && RUSTFLAGS="-C target-cpu=native" cargo test --release --quiet -- --test-threads=1)
 
-echo "[8/12] Running PQC v6 Genus-3 (Z6..Z12), HybridSign-v2 SDK (Z13) & External Audit Kit (Z16)..."
+echo "[8/12] Running PQC v6/v7 Genus-3 (Z6..Z12), Hardened CT HybridSign-v2 SDK (Z13 & Z20) & Audit Kit (Z16)..."
 (cd "$ROOT/pqc_v6/track_z7_libh7_and_compression/libh7" && RUSTFLAGS="-C target-cpu=native" cargo test --release --quiet)
 (cd "$ROOT/pqc_v6/track_z8_mixed_radix_wire" && python3 check.py | tail -n 6)
 (cd "$ROOT/pqc_v6/track_z9_fast_h7_decompression/rust_z9_decompressor" && RUSTFLAGS="-C target-cpu=native" cargo run --release --quiet | tail -n 10)
 (cd "$ROOT/pqc_v6/track_z10_humbert7sign_rust_e2e" && RUST_MIN_STACK=16777216 RUSTFLAGS="-C target-cpu=native" cargo test --release --features "fast-basis" --quiet)
-(cd "$ROOT/pqc_v6/track_z13_hybrid_mldsa_humbertsign_sdk" && \
-  cargo test --release -p humbert_hybrid_sdk --quiet && \
+(cd "$ROOT/pqc_v7/track_z20_ct_unbiased_v4_signer" && \
+  cargo test --release --workspace --quiet && \
   cargo build --release -p humbert_hybrid_sdk --bin humbert-hybrid --quiet && \
   cargo build --release -p humbert_hybrid_ffi --quiet && \
   cc -O2 -Wall -Wextra -Werror -Ihumbert_hybrid_ffi/include examples/c_demo.c target/release/libhumbert_hybrid_ffi.a -lm -lpthread -ldl -o /tmp/humbert_c_demo && \
@@ -109,7 +110,7 @@ echo "[8/12] Running PQC v6 Genus-3 (Z6..Z12), HybridSign-v2 SDK (Z13) & Externa
     python3 scripts/verify_mldsa44_openssl.py target/release/humbert-hybrid | tail -n 8; \
   fi)
 if command -v node >/dev/null 2>&1 && [[ -f "$ROOT/hybrid/humbert_hybrid_v2.wasm" ]]; then
-  node "$ROOT/pqc_v6/track_z13_hybrid_mldsa_humbertsign_sdk/humbert_hybrid_wasm/test_node_wasm.mjs" "$ROOT/hybrid/humbert_hybrid_v2.wasm" | tail -n 14
+  node "$ROOT/pqc_v7/track_z20_ct_unbiased_v4_signer/humbert_hybrid_wasm/test_node_wasm.mjs" "$ROOT/hybrid/humbert_hybrid_v2.wasm" | tail -n 14
 fi
 python3 -c 'import json; d=json.load(open("'"$ROOT"'/pqc_v6/track_z16_external_audit_prep/output/challenges_h5_h7.json")); assert len(d["h5_challenges"])==10 and len(d["h7_challenges"])==8; print("  PASS: Track Z16 Darmstadt challenge suite (10 H5 + 8 H7 challenges).")'
 if [[ "$FAST_MODE" -eq 0 ]]; then
@@ -151,15 +152,15 @@ check_lean() {
   fi
 }
 if [[ "$FAST_MODE" -eq 1 ]]; then
-  for ((i=0; i<20; i++)); do
+  for ((i=0; i<21; i++)); do
     check_lean "${LEAN_FILES[$i]}"
   done
-  echo "  PASS: 20/20 fast Lean 4.36 files compiled with exit 0, 0 sorryAx, 0 warnings (run without --fast for all 22 files)."
+  echo "  PASS: 21/21 fast Lean 4.36 files compiled with exit 0, 0 sorryAx, 0 warnings (run without --fast for all 23 files)."
 else
   for f in "${LEAN_FILES[@]}"; do
     check_lean "$f"
   done
-  echo "  PASS: ALL 22/22 Lean 4.36 files (270 public theorems) compiled with exit 0, 0 sorryAx, 0 warnings!"
+  echo "  PASS: ALL 23/23 Lean 4.36 files (286 public theorems) compiled with exit 0, 0 sorryAx, 0 warnings!"
 fi
 
 echo "[12/12] Checking all precompiled manuscripts in paper/..."

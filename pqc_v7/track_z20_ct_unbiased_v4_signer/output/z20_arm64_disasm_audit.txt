@@ -1,0 +1,25 @@
+=== Track Z20 ARM64 Machine-Code Disassembly Audit ===
+Binary: target/release/z20-ct-audit
+
+CT Kernel / Family                     | Syms |  Insns | udiv/sdiv | FP insns | Status
+----------------------------------------------------------------------------------------
+ct_e0_montgomery_ladder                |    2 |   6730 |         0 |        0 | PASS (0 div, 0 FP)
+ct_ec_add_e0                           |    2 |   3539 |         0 |        0 | PASS (0 div, 0 FP)
+ct_cornacchia_gauss_divstep            |    2 |   2305 |         0 |        0 | PASS (0 div, 0 FP)
+ct_modinv_divstep                      |    5 |   6807 |         0 |        0 | PASS (0 div, 0 FP)
+ct_gcd_odd_divstep                     |    3 |   1095 |         0 |        0 | PASS (0 div, 0 FP)
+ct_cipolla_sqrt_given_t                |    1 |    184 |         0 |        0 | PASS (0 div, 0 FP)
+CtMont320::pow_ct/mul                  |    5 |    971 |         0 |        0 | PASS (0 div, 0 FP)
+CtFp128::ct_add/mul/div/sqrt/round     |   11 |   4199 |         0 |        0 | PASS (0 div, 0 FP)
+ct_hnf_z8_mod_pow2                     |    4 |   3916 |         0 |        0 | PASS (0 div, 0 FP)
+ct_hnf_mod_odd                         |    3 |   4503 |         0 |        0 | PASS (0 div, 0 FP)
+ct_hnf_z8_crt_combine                  |    2 |   3474 |         0 |        0 | PASS (0 div, 0 FP)
+CtPrimeRref8::push_row_raw             |    1 |    673 |         0 |        0 | PASS (0 div, 0 FP)
+ct_annihilator_ideal_of_a0_point_64    |    1 |   1192 |         0 |        0 | PASS (0 div, 0 FP)
+ct_fixed_lll_dim_2phase                |    8 |  27627 |         0 |        0 | PASS (0 div, 0 FP)
+ct_klein_gpv_single_attempt (+Q56)     |    1 |   6912 |         0 |        0 | PASS (0 div, 0 FP)
+Fp4_2::ct_sqrt                         |    4 |  10432 |         0 |        0 | PASS (0 div, 0 FP)
+mldsa44::sign_internal (+chknorm)      |    1 |   6850 |         0 |        0 | PASS (0 div, 0 FP)
+----------------------------------------------------------------------------------------
+TOTAL audited CT symbols: 56 | Insns: 91409 | Hardware udiv/sdiv: 0 | FP insns: 0 | All matched: True
+ARM64 DISASSEMBLY AUDIT PASSED: 0 hardware udiv/sdiv AND 0 FP instructions across ALL 17 CT kernel families!

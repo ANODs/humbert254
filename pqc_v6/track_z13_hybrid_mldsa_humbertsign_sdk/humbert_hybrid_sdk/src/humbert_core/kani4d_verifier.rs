@@ -670,6 +670,36 @@ pub(crate) fn solve_f2_linear_u64(rows_in: &[(u64, u8)], n_vars: usize) -> Optio
 // 2. Exact 36-Null Product Splitting (12-vs-4 Dichotomy)
 // ============================================================================
 
+/// Count vanishing even theta nulls `n_van` of a 4D level-2 theta null point (`Sp_8(F_2)`-invariant).
+/// Track Z19 Lemma 1.1: a 4D ppav splits as a product iff `n_van >= 36` (~0.04 ms).
+pub fn count_vanishing_even_theta_nulls(null_pt: Theta4D) -> usize {
+    let mut n_van = 0usize;
+    for a in 0usize..16 {
+        let mut prod = [F2::ZERO; 16];
+        if a == 0 {
+            for u in 0..16 {
+                prod[u] = null_pt[u].sqr();
+            }
+        } else {
+            for u in 0..16 {
+                let v = u ^ a;
+                if u < v {
+                    let p = null_pt[u].mul(null_pt[v]);
+                    prod[u] = p;
+                    prod[v] = p;
+                }
+            }
+        }
+        let h = hadamard_16(prod);
+        for b in 0usize..16 {
+            if ((a & b).count_ones() & 1) == 0 && h[b].is_zero() {
+                n_van += 1;
+            }
+        }
+    }
+    n_van
+}
+
 pub(crate) fn find_splitting_sp8(null_final: Theta4D) -> (Option<Mat8F2>, usize) {
     let mut vanish: Vec<u8> = Vec::with_capacity(40);
     // For each a in 0..16, sum_u (-1)^{<b, u>} null[u]*null[u^a] == hadamard_16(prod_a)[b]!
@@ -1316,6 +1346,13 @@ pub(crate) fn run_4d_kani_product_ver(
                 node.1 -= 1;
             }
             continue;
+        }
+
+        // Track Z19 Lemma 1.1 — Mandatory Penultimate Irreducibility Guard (0 wire bytes, ~0.04 ms):
+        // Reject if `B_{e_ver - 1}` already splits as a polarized product (`n_van >= 36`),
+        // unconditionally enforcing `2 \nmid deg_{O_5}(psi')`.
+        if count_vanishing_even_theta_nulls(null_c) >= 36 {
+            return None;
         }
 
         // Final splitting step `s == e_ver` (runs ONCE per verify): full asymmetric B solve!

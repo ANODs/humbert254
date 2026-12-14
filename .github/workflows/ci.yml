@@ -8,12 +8,12 @@ on:
 
 jobs:
   lean-audit-and-rust-v1-v2:
-    name: Lean Audit (22 Files, 270 Thms) + Rust Classical, PQC v1 & v2
+    name: Lean Audit (23 Files, 286 Thms) + Rust Classical, PQC v1 & v2
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - name: Check 0 sorry / native_decide & 1-to-1 #print axioms across all 22 Lean 4.36 files
+      - name: Check 0 sorry / native_decide & 1-to-1 #print axioms across all 23 Lean 4.36 files
         run: |
           python3 - \
             lean/*.lean \
@@ -34,7 +34,8 @@ jobs:
             pqc_v5/track_r_wesolowski_higher_dim/WesolowskiHigherDimBounds.lean \
             pqc_v5/track_s_genus3_ants_paper/H7SchemeIdeal.lean \
             pqc_v5/track_y_frobenius_lattice_distribution/FrobeniusDistributionBounds.lean \
-            pqc_v6/track_z1_zk_formal_v4/HumbertSignZKv4.lean <<'PY'
+            pqc_v6/track_z1_zk_formal_v4/HumbertSignZKv4.lean \
+            pqc_v7/track_z19_formal_proofs_qrom_inert_endring/QROMAndInertBounds.lean <<'PY'
           import re, sys
           pub_tot = ax_tot = 0
           for path in sys.argv[1:]:
@@ -47,8 +48,8 @@ jobs:
               a = len(re.findall(r'^#print axioms\s+[A-Za-z0-9_.]+', txt, flags=re.M))
               assert p == a, f"Mismatch in {path}: pub={p} vs ax={a}"
               pub_tot += p; ax_tot += a
-          assert len(sys.argv) - 1 == 22 and pub_tot == 270, f"Unexpected counts: {len(sys.argv)-1} files, {pub_tot} thms"
-          print(f"PASS: 0 sorry, 0 native_decide, 1-to-1 axioms across all 22 Lean 4.36 files ({pub_tot} public theorems).")
+          assert len(sys.argv) - 1 == 23 and pub_tot == 286, f"Unexpected counts: {len(sys.argv)-1} files, {pub_tot} thms"
+          print(f"PASS: 0 sorry, 0 native_decide, 1-to-1 axioms across all 23 Lean 4.36 files ({pub_tot} public theorems).")
           PY
       - name: Run Humbert254 classical constant-time tests & 500-scalar verification
         run: cd rust && cargo test --release && cargo run --release
@@ -91,7 +92,7 @@ jobs:
           (cd pqc_v4/track_o_genus3_e2e_and_pq_web3/rust_o7_bridge && cargo run --release)
 
   rust-pqc-v5-v6:
-    name: Rust PQC v5 & v6 (Track T+X v3, U 6D-Kani, V WASM, Z2 CT, Z4, Z6, Z7-Z13 Hybrid SDK & Z16)
+    name: Rust PQC v5..v7 (T+X, U, V, Z2 CT, Z4, Z6, Z7-Z13, Z16 & Z20 Hardened CT Hybrid SDK)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -124,6 +125,18 @@ jobs:
           cargo build --release -p humbert_hybrid_ffi
           cc -O2 -Wall -Wextra -Werror -Ihumbert_hybrid_ffi/include examples/c_demo.c target/release/libhumbert_hybrid_ffi.a -lm -lpthread -ldl -o /tmp/c_demo
           /tmp/c_demo | tail -n 15
+          if openssl list -public-key-algorithms 2>/dev/null | grep -qi "ML-DSA-44"; then
+            python3 scripts/verify_mldsa44_openssl.py target/release/humbert-hybrid
+          fi
+          node humbert_hybrid_wasm/test_node_wasm.mjs ../../hybrid/humbert_hybrid_v2.wasm
+      - name: Run Track Z20 Hardened CT & Unbiased HybridSign-v2 SDK (Rust 29/29 + CLI + C ABI -Werror + WASM)
+        run: |
+          cd pqc_v7/track_z20_ct_unbiased_v4_signer
+          cargo test --release --workspace
+          cargo build --release -p humbert_hybrid_sdk --bin humbert-hybrid
+          cargo build --release -p humbert_hybrid_ffi
+          cc -O2 -Wall -Wextra -Werror -Ihumbert_hybrid_ffi/include examples/c_demo.c target/release/libhumbert_hybrid_ffi.a -lm -lpthread -ldl -o /tmp/z20_c_demo
+          /tmp/z20_c_demo | tail -n 15
           if openssl list -public-key-algorithms 2>/dev/null | grep -qi "ML-DSA-44"; then
             python3 scripts/verify_mldsa44_openssl.py target/release/humbert-hybrid
           fi

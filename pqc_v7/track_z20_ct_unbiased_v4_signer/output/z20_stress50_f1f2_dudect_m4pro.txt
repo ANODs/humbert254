@@ -1,0 +1,68 @@
+Track Z20 — Full CT + Unbiased 2-Step `HumbertSign-2D v4` / `HybridSign-v2` Audit
+
+================================================================================
+PART A — E2E Stress & Single-Thread Latency Benchmark: P208_C3 (N=50 fresh keys/msgs)
+================================================================================
+Wire sizes (0 extra bytes!): Humbert pk=104 B, sig=215 B | Hybrid pk=1421 B, sig=2640 B | e_sk=e_com=268, e_ver=125
+Verification: Cold = 50/50 PASS | Warm = 50/50 PASS
+Unbiased / F1 / F2 checks: com_tries==1: 50/50 | aux_tries==1: 50/50 | max_bs>16.0: 0/50 (med=1.409, mean=1.708, range=[1.170, 3.617])
+Distributions: aux_nu_ratio med=0.5639 mean=0.5740 [0.2367, 0.9805] | q_resp_tr_bits med=124.00 [122.89, 124.90]
+Single-Thread Apple M4 Pro Latencies (median / mean):
+  KeyGen (2-step + Z17 guard)  :  241.82 ms /  264.35 ms
+  Offline Commit (2-step unb.) :  311.64 ms /  343.12 ms
+  Online Sign (Hybrid total)   :  320.76 ms /  339.51 ms  (ML-DSA-44: 0.14 ms)
+    Online stages (median)     : ch_i2i=13.05 | CT_LLL+GPV=90.37 | Qlapoti=114.96 | 2xKani=49.62 | Basis+M+Fver=41.90 ms
+  Full Cold Sign (Off + On)    :  633.23 ms /  682.63 ms
+  Cold Verify (with Z19 guard) :   15.06 ms /   15.05 ms
+  Warm Verify (with Z19 guard) :   11.76 ms /   11.85 ms
+
+================================================================================
+PART A — E2E Stress & Single-Thread Latency Benchmark: P251_C5 (N=50 fresh keys/msgs)
+================================================================================
+Wire sizes (0 extra bytes!): Humbert pk=128 B, sig=256 B | Hybrid pk=1445 B, sig=2681 B | e_sk=e_com=311, e_ver=147
+Verification: Cold = 50/50 PASS | Warm = 50/50 PASS
+Unbiased / F1 / F2 checks: com_tries==1: 49/50 | aux_tries==1: 50/50 | max_bs>16.0: 0/50 (med=1.420, mean=1.565, range=[1.157, 3.523])
+Distributions: aux_nu_ratio med=0.5604 mean=0.5692 [0.2082, 1.1904] | q_resp_tr_bits med=145.41 [144.15, 146.24]
+Single-Thread Apple M4 Pro Latencies (median / mean):
+  KeyGen (2-step + Z17 guard)  :  326.04 ms /  532.66 ms
+  Offline Commit (2-step unb.) :  397.29 ms /  651.39 ms
+  Online Sign (Hybrid total)   :  388.00 ms /  502.14 ms  (ML-DSA-44: 0.14 ms)
+    Online stages (median)     : ch_i2i=15.65 | CT_LLL+GPV=102.94 | Qlapoti=129.81 | 2xKani=65.92 | Basis+M+Fver=57.48 ms
+  Full Cold Sign (Off + On)    :  816.85 ms / 1153.53 ms
+  Cold Verify (with Z19 guard) :   19.99 ms /   20.26 ms
+  Warm Verify (with Z19 guard) :   15.83 ms /   16.06 ms
+
+================================================================================
+PART B — Track Z18 Finding F1 & F2 Statistical Audit (P208_C3, N=250 sigs + N=250 unfiltered controls)
+================================================================================
+Completed 250 signatures + 250 unfiltered controls in 34.54 s (Verify: 250/250 PASS)
+  [F1 — 8D LLL Quality]    max_bs > 16.0: 0/250 (0.00%) | med=1.4299 mean=1.5787 min=1.1847 max=7.2310  -> FIXED (0% unreduced bases!)
+  [F2 — Stage S4 Bias]     aux_tries == 1: 250/250 (100.00%, max_tries=1)
+  [F2 — nu_ratio Welch t]  accepted mean=0.60632 (sd=0.18103) vs unfiltered mean=0.60570 (sd=0.17651) | t = +0.039  -> UNBIASED PASS (|t| < 2.5, vs baseline t = -21.28!)
+
+================================================================================
+PART C — Live `dudect` Side-Channel Audit on Wired Track Z20 Signer Kernels
+         (Fisher-Yates interleaved Welch t-test, threshold |t_crop95| < 4.5)
+================================================================================
+VT  ec_mul_bi (P251 E_0, sparse vs dense)  | N=2000  b=1   | t_full= -221.48 | t_crop95= -416.31 | med=  109.15 us | DETECTED LEAK (VT)
+CT  ct_e0_montgomery_ladder (P251 E_0)     | N=2000  b=1   | t_full=   +1.40 | t_crop95=   +0.49 | med=   69.21 us | PASS (CT)
+CT  Kani4DEngine::act_o0_on_basis (P251)   | N=600   b=1   | t_full=   -0.10 | t_crop95=   -0.96 | med=  571.06 us | PASS (CT)
+VT  hnf_z8 (e=247, sparse vs dense)        | N=1000  b=1   | t_full= -405.79 | t_crop95= -491.94 | med=  621.79 us | DETECTED LEAK (VT)
+CT  ct_hnf_z8_pow2_bi (e=247 KeyGen)       | N=1000  b=1   | t_full=   -0.05 | t_crop95=   -0.02 | med=   24.29 us | PASS (CT)
+CT  ct_annihilator_ideal_of_a0_point_64    | N=2000  b=1   | t_full=   -0.09 | t_crop95=   -0.20 | med=   22.25 us | PASS (CT)
+CT  ct_hnf_z8_crt_combine_bi (h_inter)     | N=1000  b=1   | t_full=   -2.54 | t_crop95=   -3.33 | med=   1.670 ms | PASS (CT)
+CT  CtPrimeRref8 + CRT HNF (AuxpPrecomp)   | N=500   b=1   | t_full=   -0.72 | t_crop95=   -0.91 | med=   3.600 ms | PASS (CT)
+VT  cornacchia_gauss (250b prime)          | N=1500  b=1   | t_full=  +16.54 | t_crop95=  +30.42 | med=   95.77 us | DETECTED LEAK (VT)
+CT  ct_cornacchia_gauss_divstep (250b)     | N=1500  b=1   | t_full=   -0.84 | t_crop95=   +0.46 | med=   29.96 us | PASS (CT)
+VT  BI::mod_inv (295b, small vs rand)      | N=2000  b=4   | t_full= -289.87 | t_crop95= -530.80 | med=    7.06 us | DETECTED LEAK (VT)
+CT  ct_modinv_divstep (295b CtU384)        | N=2000  b=4   | t_full=   +1.21 | t_crop95=   +0.91 | med=   15.34 us | PASS (CT)
+VT  tonelli_shanks (290b, 2^24|(q-1))      | N=2000  b=1   | t_full=  -60.23 | t_crop95= -115.51 | med=  154.62 us | DETECTED LEAK (VT)
+CT  ct_cipolla_sqrt_given_t (290b Mont)    | N=2000  b=1   | t_full=   +1.99 | t_crop95=   +2.91 | med=   65.62 us | PASS (CT)
+CT  Fp251_2::ct_sqrt (F_p vs full F_p2)    | N=4000  b=2   | t_full=   +1.01 | t_crop95=   -1.72 | med=    2.71 us | PASS (CT)
+CT  ct_fixed_lll_4d_bi (I_4 vs 280b O_5)   | N=400   b=1   | t_full=   -1.71 | t_crop95=   -2.58 | med=   1.222 ms | PASS (CT)
+VT  fp_stage1_lll_8d (O_0 vs 247b ideal)   | N=300   b=1   | t_full= -292.96 | t_crop95= -368.12 | med=   1.097 ms | DETECTED LEAK (VT)
+CT  ct_fixed_lll_dim_2phase (247b 8D)      | N=300   b=1   | t_full=   -1.11 | t_crop95=   -1.21 | med=   8.008 ms | PASS (CT)
+CT  ct_klein_gpv_single_attempt (K1 vs K2) | N=5000  b=2   | t_full=   -0.67 | t_crop95=   -0.77 | med=   31.21 us | PASS (CT)
+CT  mldsa44 chknorm+decompose+make_hint    | N=10000 b=8   | t_full=   -1.30 | t_crop95=   +0.01 | med=    1.49 us | PASS (CT)
+--------------------------------------------------------------------------------
+dudect SUMMARY: CT kernels PASS = 14/14 (|t_crop95| < 4.5) | VT baselines leak detected = 6/6

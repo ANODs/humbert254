@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>HybridSign-v2 Browser WASM Workbench | ML-DSA-44 + HumbertSign-2D v4</title>
-  <meta name="description" content="Zero-dependency Rust WebAssembly workbench for HybridSign-v2: real NIST FIPS 204 ML-DSA-44 (OpenSSL 4.1.0 bit-exact) paired with HumbertSign-2D v4 ZK-NIST-64 in a 220 KiB gzip WASM module.">
+  <meta name="description" content="Zero-dependency Rust WebAssembly workbench for HybridSign-v2 (Track Z20): real NIST FIPS 204 ML-DSA-44 (OpenSSL 4.1.0 bit-exact) paired with CT, unbiased 2-step HumbertSign-2D v4 ZK-NIST-64 in a 263.7 KiB gzip WASM module.">
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
@@ -21,7 +21,7 @@
         <a href="../pqc2027/">PQC Comparison</a>
         <a href="../wallet/">PQ Wallet v3</a>
         <a href="../site/">Lab</a>
-        <a href="https://github.com/ANODs/humbert254/tree/main/pqc_v6/track_z13_hybrid_mldsa_humbertsign_sdk" target="_blank" rel="noopener">SDK Source</a>
+        <a href="https://github.com/ANODs/humbert254/tree/main/pqc_v7/track_z20_ct_unbiased_v4_signer" target="_blank" rel="noopener">SDK Source</a>
         <a href="https://github.com/ANODs/humbert254/blob/main/pqc_v6/track_z16_external_audit_prep/EXTERNAL_AUDIT_PACKAGE.md" target="_blank" rel="noopener">Audit Kit</a>
       </nav>
       <button type="button" class="btn btn-sm" id="theme-toggle">Light mode</button>
@@ -30,12 +30,12 @@
 
   <main id="workbench" class="container">
     <section class="hero">
-      <div class="eyebrow">Track Z13 · Zero-Stub Rust WebAssembly SDK (0 External Crates)</div>
+      <div class="eyebrow">Track Z20 · Wired CT &amp; Unbiased 2-Step Rust WebAssembly SDK (0 External Crates)</div>
       <h1>Sign &amp; Verify Real Hybrid Post-Quantum Files in Your Browser.</h1>
       <p class="lead">
         Runs <strong>real NIST FIPS&nbsp;204 ML-DSA-44</strong> (5/5 bit-for-bit interop verified against OpenSSL&nbsp;4.1.0)
-        nested around <strong>real HumbertSign-2D&nbsp;v4</strong> (<code>ZK-NIST-64</code>, 8D Klein&ndash;GPV) inside a single
-        <strong>220.4&nbsp;KiB gzip</strong> Rust WebAssembly module. Signatures are <strong>3.89&times; smaller</strong> than
+        nested around <strong>real HumbertSign-2D&nbsp;v4</strong> (<code>ZK-NIST-64</code>, 2-step <code>E_SK=E_COM=268/311</code>, wired CT kernels + <code>ct_zeroize</code>, Z19 Penultimate Irreducibility Guard) inside a single
+        <strong>263.7&nbsp;KiB gzip</strong> Rust WebAssembly module. Signatures are <strong>3.89&times; smaller</strong> than
         <code>ML-DSA-44 + SLH-DSA-128s</code> and wire-compatible with our native CLI and C&nbsp;ABI.
       </p>
 
@@ -45,16 +45,16 @@
           <div class="metric-lbl">HybridSign-v2 framed sig (3.89&times; / 3.83&times; vs SLH-DSA)</div>
         </div>
         <div class="metric-card">
-          <div class="metric-val">14.96 / 20.40 ms</div>
-          <div class="metric-lbl">Native Rust Cold Verify (12.03 / 16.30 ms Warm)</div>
+          <div class="metric-val">15.06 / 19.99 ms</div>
+          <div class="metric-lbl">Native Rust Cold Verify (11.76 / 15.83 ms Warm)</div>
         </div>
         <div class="metric-card">
           <div class="metric-val">0.017 ms</div>
           <div class="metric-lbl">Outer ML-DSA-44 DoS fast-reject (0.1 ms in WASM)</div>
         </div>
         <div class="metric-card">
-          <div class="metric-val">220.4 KiB gzip</div>
-          <div class="metric-lbl">Full WASM binary (755.1 KiB raw · 0 JS deps)</div>
+          <div class="metric-val">263.7 KiB gzip</div>
+          <div class="metric-lbl">Hardened Z20 WASM (956.7 KiB raw · 14/14 dudect · 0 deps)</div>
         </div>
       </div>
     </section>
@@ -195,7 +195,7 @@
             <pre class="code-block" tabindex="0" role="region" aria-label="Native CLI verification command"><code id="cli-cmd"></code></pre>
             <div class="row" style="margin-block-start: 8px;">
               <button type="button" class="btn btn-sm" id="btn-copy-cli">Copy CLI Command</button>
-              <a class="btn btn-sm" href="https://github.com/ANODs/humbert254/blob/main/pqc_v6/track_z13_hybrid_mldsa_humbertsign_sdk/TRACK_Z13_REPORT.md" target="_blank" rel="noopener">Open Track Z13 Report</a>
+              <a class="btn btn-sm" href="https://github.com/ANODs/humbert254/blob/main/pqc_v7/track_z20_ct_unbiased_v4_signer/TRACK_Z20_CT_UNBIASED_V4_REPORT.md" target="_blank" rel="noopener">Open Track Z20 Report</a>
             </div>
           </details>
         </div>
@@ -209,8 +209,9 @@
       <code>HumbertSign-2D v4</code> adds an independent, non-lattice isogeny security hedge.
       Per the <a href="https://csrc.nist.gov/Projects/post-quantum-cryptography/faqs" target="_blank" rel="noopener">NIST PQC FAQ</a>,
       pairing an approved algorithm with an unapproved research scheme does <strong>not</strong> imply NIST certification or endorsement of
-      <code>HumbertSign</code>. The inner <code>HumbertSign-2D v4</code> signer is not yet fully side-channel hardened end-to-end
-      (Track&nbsp;Z2 constant-time primitives &amp; zeroization integration remain open) and awaits independent external cryptanalysis
+      <code>HumbertSign</code>. Track&nbsp;Z20 wires <code>14/14 dudect</code> constant-time kernels (<code>0</code> ARM64 <code>udiv/sdiv</code> across <code>91,409</code> insns),
+      isolated volatile <code>ct_zeroize</code>, unbiased 2-step <code>E_SK=E_COM=268/311</code>, Z17 weak-key checks, and Z19's Penultimate Irreducibility Guard into this WASM module;
+      remaining side-channel boundaries (outer rejection retry counts, LLVM vs assembly, <code>x86_64 ctgrind</code> CI) and independent external cryptanalysis remain open
       (<a href="https://github.com/ANODs/humbert254/blob/main/pqc_v6/track_z16_external_audit_prep/EXTERNAL_AUDIT_PACKAGE.md" target="_blank" rel="noopener">Track&nbsp;Z16 Audit Kit</a>).
       All keys and signatures in this page are computed 100% locally in your browser; nothing is transmitted over the network.
     </aside>

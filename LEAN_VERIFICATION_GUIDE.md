@@ -8,20 +8,21 @@ Every `.lean` file in this repository is **100% standalone** (zero Mathlib, zero
 
 | Metric | Canonical Value |
 | :--- | :--- |
-| Standalone Lean 4.36 files | **22** |
-| Total source lines | **16,306** |
-| Public `theorem` declarations (1-to-1 with `#print axioms`) | **270** |
-| Internal `private theorem` helper lemmas | **629** |
+| Standalone Lean 4.36 files | **23** |
+| Total source lines | **16,982** |
+| Public `theorem` declarations (1-to-1 with `#print axioms`) | **286** |
+| Internal `private theorem` helper lemmas | **629+** |
 | Custom axioms / `sorryAx` / `ofReduceBool` / warnings | **0 / 0 / 0 / 0** |
 | Kernel axioms used | Strictly standard (`[propext, Classical.choice, Quot.sound]` or empty) |
 
-### Resolution of Earlier Theorem Counts (`71` / `135` / `223` / `244` / `270`)
+### Resolution of Earlier Theorem Counts (`71` / `135` / `223` / `244` / `270` / `286`)
 Earlier revisions of repository documentation cited different cumulative totals depending on project stage and counting method:
 - **`71`**: audited theorems across the 6 original core `Humbert254` files.
 - **`135`**: cumulative audited theorems across the 10 files through `PQC v2` (`71 + 64`).
 - **`223`**: post-audit canonical count across the 18 files through `PQC v4` (`131` Tier A, `79` Tier B, `13` Tier C), after demoting all internal boilerplate helpers and 13 trivial 1-line arithmetic or struct-definition checks (including `semaev_1d_slice_symmetrized_derivation` and `rational_gluing_cross_poly` in `lean/DLPBarriers.lean`) to `private theorem`.
 - **`244`**: cumulative count after adding `PQC v5` Track R (`WesolowskiHigherDimBounds.lean`, 15) and Track S (`H7SchemeIdeal.lean`, 6).
-- **`270` (current canonical count)**: cumulative count across all **22** standalone Lean 4.36 files after adding Track Y (`FrobeniusDistributionBounds.lean`, 16 Tier-A theorems), Track S's universal 64/64 $L_{\mathrm{diag}}$ certificate (`Ldiag_in_V_I10_all64` in `H7SchemeIdeal.lean`, 7 Tier-A theorems), and `PQC v6` Track Z1 (`HumbertSignZKv4.lean`, 9 Tier-A theorems). Every public `theorem` has an exact 1-to-1 `#print axioms` check (`270 == 270`).
+- **`270`**: cumulative count across 22 files after adding Track Y (`FrobeniusDistributionBounds.lean`, 16 Tier-A), Track S's universal 64/64 $L_{\mathrm{diag}}$ certificate (`H7SchemeIdeal.lean`, 7 Tier-A), and `PQC v6` Track Z1 (`HumbertSignZKv4.lean`, 9 Tier-A).
+- **`286` (current canonical count)**: cumulative count across all **23** standalone Lean 4.36 files after adding `PQC v7` Track Z19 (`QROMAndInertBounds.lean`, 16 Tier-A theorems covering 2-special / $(g+1)$-special soundness, Penultimate Irreducibility Guard dichotomy, QROM loss bounds, inert-prime $\mathcal{H}_7/\mathcal{H}_5$ bounds, and level-$\mathfrak{q}$ `OneEnd → EndRing` mixing/telescoping bounds). Every public `theorem` has an exact 1-to-1 `#print axioms` check (`286 == 286`).
 
 ---
 
@@ -83,11 +84,11 @@ A skeptical referee looking to inspect the highest-substance formal mathematics 
 
 ---
 
-## 4. Complete Canonical 22-File Inventory (Stratified by Substance)
+## 4. Complete Canonical 23-File Inventory (Stratified by Substance)
 
 Files are stratified into three tiers so referees can immediately see where non-trivial algebraic/geometric proofs live versus protocol arithmetic checks and restricted-model sanity checks.
 
-### Tier A — Non-Trivial Algebraic, Geometric, Symplectic & Number-Theoretic Formalizations (15 files · 178 public theorems · 11,774 lines)
+### Tier A — Non-Trivial Algebraic, Geometric, Symplectic, QROM & Number-Theoretic Formalizations (16 files · 194 public theorems · 12,450 lines)
 
 | File | Lines | Public Thms | `#print axioms` | Mathematical Scope |
 | :--- | ---: | ---: | ---: | :--- |
@@ -106,12 +107,13 @@ Files are stratified into three tiers so referees can immediately see where non-
 | `pqc_v5/track_s_genus3_ants_paper/H7SchemeIdeal.lean` | 708 | 7 | 7 | 36 distinct quadratic $\mathbb{F}_8$-weights, $S$-conjugation relations, 7 Galois 3-planes $\Pi_{\mathrm{gal}}^{(k)} \subset V(F_1,\dots,F_4)$ eliminated by $V(I_{10}^{\mathrm{gen}})$, and universal ring-level proof $L_{\mathrm{diag}} \subset V(I_{10}^{\mathrm{gen}})$ across all 64/64 $ST_b$ translates (`Ldiag_in_V_I10_all64`). |
 | `pqc_v5/track_y_frobenius_lattice_distribution/FrobeniusDistributionBounds.lean` | 794 | 16 | 16 | Exact partial-Frobenius identities ($\delta_{\mathrm{all}}=\min(p^k,\delta_{\mathrm{nc}})$, $\delta_{\mathrm{nc}}\le\delta_0\le 4^g\delta_{\mathrm{nc}}$), normalized covolume $\Delta_F^{3/2}/2^g$, $\gamma_9=2 \implies 98/27$, $\mathcal{O}_7^+$ root isolation + $216D$ box + exact $56D/49D$ Voronoi proof, basis-free $F$-rank-2 threshold, dyadic $1/8$ & $4/27$ concentration bounds, uniform-vs-mass $M$-equivalence, Stark multiplicity-$m$ zero-free core, and $p$-quotient order $\widetilde{\mathcal{R}}$ closure, associativity & block-diagonal Gram determinant $p^2(4\nu_1\nu_2 - \tilde{t}^2)^2$. |
 | `pqc_v6/track_z1_zk_formal_v4/HumbertSignZKv4.lean` | 547 | 9 | 9 | Exact $M$-packing & v4 `ZK-NIST-64` wire-size bounds (`319 B` / `384 B`), fixed-band total-positivity guarantee, kernel-certified odd-norm density $|\mathrm{GL}_2(\mathbb{F}_4)|/|M_2(\mathbb{F}_4)| = 45/64$, isometry covolume invariance, Rényi-2 smoothing & probability preservation, abort-sampler ratio preservation, and 8D box-to-ball volume curse ($< 1/63$). |
+| `pqc_v7/track_z19_formal_proofs_qrom_inert_endring/QROMAndInertBounds.lean` | 676 | 16 | 16 | Exact challenge-space entropy ($5\cdot 4^{63}>2^{128}, 9\cdot 8^{42}>2^{129}$), $\mathcal{O}_5/\mathcal{O}_7^+$ inert $2$-adic non-scalar 2-special-soundness criteria, Penultimate Irreducibility Guard dichotomy, unoriented $C_g$ pigeonhole bound, QROM M&R / Unruh loss bounds, inert $\mathcal{H}_7$ ramification/mass & inert $\mathcal{H}_5$ Eichler $\mathcal{O}_0(p)$ local conjugation/covolume/Stark bounds, and level-$\mathfrak{q}$ Borel/Cartan Blasius mixing ($L_3 = \lceil 38\log_2 p\rceil$) & telescoping union bounds. |
 
 **Exact tier totals (script-verified):**
-- **Tier A (15 files):** `11,774` lines, `178` public theorems (`178` `#print axioms`).
+- **Tier A (16 files):** `12,450` lines, `194` public theorems (`194` `#print axioms`).
 - **Tier B (6 files):** `3,308` lines, `79` public theorems (`79` `#print axioms`).
 - **Tier C (1 file):** `1,224` lines, `13` public theorems (`13` `#print axioms`).
-- **Grand Total (22 files):** `16,306` lines, `270` public theorems (`270` `#print axioms`).
+- **Grand Total (23 files):** `16,982` lines, `286` public theorems (`286` `#print axioms`).
 
 ### Tier B — Quaternion / KLPT Algebra, Symplectic Compression & Protocol Parameter Checks (6 files · 79 public theorems · 3,308 lines)
 

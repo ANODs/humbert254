@@ -1,0 +1,20 @@
+[package]
+name = "humbert_hybrid_sdk"
+version = "0.5.0"
+edition = "2021"
+description = "Zero-external-crate, #![forbid(unsafe_code)] Constant-Time Unbiased HybridSign-v2 SDK: NIST FIPS 204 ML-DSA-44 + HumbertSign-2D v4 (2-step E_COM=268/311, ZK-NIST-64)"
+
+[dependencies]
+ct_zeroize = { path = "../ct_zeroize" }
+
+[lib]
+name = "humbert_hybrid_sdk"
+path = "src/lib.rs"
+
+[[bin]]
+name = "humbert-hybrid"
+path = "src/bin/humbert_hybrid.rs"
+
+[[bin]]
+name = "z20-ct-audit"
+path = "src/bin/z20_ct_audit.rs"

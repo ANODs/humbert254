@@ -1,0 +1,142 @@
+{
+  "kani_penultimate_dichotomy": {
+    "O_5 (H_5, F_4)": {
+      "even_forgery_det_M_eq_neg1_mod_2e": true,
+      "even_forgery_ker_hatF_is_product": true,
+      "even_forgery_inter_left_size": 4,
+      "even_forgery_inter_right_size": 4,
+      "odd_kani_trials": 200,
+      "odd_kani_pure_graph_kernel": "200/200"
+    },
+    "O_7^+ (H_7, F_8)": {
+      "even_forgery_det_M_eq_neg1_mod_2e": true,
+      "even_forgery_ker_hatF_is_product": true,
+      "even_forgery_inter_left_size": 8,
+      "even_forgery_inter_right_size": 8,
+      "odd_kani_trials": 200,
+      "odd_kani_pure_graph_kernel": "200/200"
+    }
+  },
+  "concrete_qrom_bounds": [
+    {
+      "profile": "HumbertSign-2D v4 (P208_C3)",
+      "g": 2,
+      "L_ch": 64,
+      "challenge_space_bits": 128.3219,
+      "mass_log2": 409.26,
+      "commitment_min_entropy": [
+        {
+          "L_com": 202,
+          "gamma_com_bits": 193.83,
+          "ghhm21_reprog_log2_Qs64_QH64": -31.83,
+          "ghhm21_reprog_log2_Qs64_QH128": -0.33
+        },
+        {
+          "L_com": 268,
+          "gamma_com_bits": 259.42,
+          "ghhm21_reprog_log2_Qs64_QH64": -64.63,
+          "ghhm21_reprog_log2_Qs64_QH128": -33.13
+        },
+        {
+          "L_com": 408,
+          "gamma_com_bits": 398.82,
+          "ghhm21_reprog_log2_Qs64_QH64": -134.32,
+          "ghhm21_reprog_log2_Qs64_QH128": -102.82
+        }
+      ],
+      "dfms19_mr_query_exp": 2,
+      "unruh_collapsing_query_exp": 6,
+      "renyi2_factor_Qs64": 1.04
+    },
+    {
+      "profile": "HumbertSign-2D v4 (P251_C5)",
+      "g": 2,
+      "L_ch": 64,
+      "challenge_space_bits": 128.3219,
+      "mass_log2": 494.74,
+      "commitment_min_entropy": [
+        {
+          "L_com": 244,
+          "gamma_com_bits": 235.56,
+          "ghhm21_reprog_log2_Qs64_QH64": -52.69,
+          "ghhm21_reprog_log2_Qs64_QH128": -21.19
+        },
+        {
+          "L_com": 311,
+          "gamma_com_bits": 302.21,
+          "ghhm21_reprog_log2_Qs64_QH64": -86.02,
+          "ghhm21_reprog_log2_Qs64_QH128": -54.52
+        },
+        {
+          "L_com": 450,
+          "gamma_com_bits": 440.68,
+          "ghhm21_reprog_log2_Qs64_QH64": -155.25,
+          "ghhm21_reprog_log2_Qs64_QH128": -123.75
+        }
+      ],
+      "dfms19_mr_query_exp": 2,
+      "unruh_collapsing_query_exp": 6,
+      "renyi2_factor_Qs64": 1.04
+    },
+    {
+      "profile": "Humbert7Sign-2D (P130_C11)",
+      "g": 3,
+      "L_ch": 43,
+      "challenge_space_bits": 129.1699,
+      "mass_log2": 381.98,
+      "commitment_min_entropy": [
+        {
+          "L_com": 120,
+          "gamma_com_bits": 172.07,
+          "ghhm21_reprog_log2_Qs64_QH64": -20.95,
+          "ghhm21_reprog_log2_Qs64_QH128": 10.55
+        },
+        {
+          "L_com": 180,
+          "gamma_com_bits": 261.49,
+          "ghhm21_reprog_log2_Qs64_QH64": -65.66,
+          "ghhm21_reprog_log2_Qs64_QH128": -34.16
+        },
+        {
+          "L_com": 260,
+          "gamma_com_bits": 380.39,
+          "ghhm21_reprog_log2_Qs64_QH64": -125.11,
+          "ghhm21_reprog_log2_Qs64_QH128": -93.61
+        }
+      ],
+      "dfms19_mr_query_exp": 2,
+      "unruh_collapsing_query_exp": 6,
+      "renyi2_factor_Qs64": null
+    },
+    {
+      "profile": "Humbert7Sign-2D (P194_C19)",
+      "g": 3,
+      "L_ch": 43,
+      "challenge_space_bits": 129.1699,
+      "mass_log2": 573.35,
+      "commitment_min_entropy": [
+        {
+          "L_com": 180,
+          "gamma_com_bits": 261.49,
+          "ghhm21_reprog_log2_Qs64_QH64": -65.66,
+          "ghhm21_reprog_log2_Qs64_QH128": -34.16
+        },
+        {
+          "L_com": 260,
+          "gamma_com_bits": 380.97,
+          "ghhm21_reprog_log2_Qs64_QH64": -125.4,
+          "ghhm21_reprog_log2_Qs64_QH128": -93.9
+        },
+        {
+          "L_com": 320,
+          "gamma_com_bits": 470.67,
+          "ghhm21_reprog_log2_Qs64_QH64": -170.25,
+          "ghhm21_reprog_log2_Qs64_QH128": -138.75
+        }
+      ],
+      "dfms19_mr_query_exp": 2,
+      "unruh_collapsing_query_exp": 6,
+      "renyi2_factor_Qs64": null
+    }
+  ]
+}

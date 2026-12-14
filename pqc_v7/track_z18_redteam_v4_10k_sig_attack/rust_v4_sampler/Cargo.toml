@@ -1,0 +1,12 @@
+[package]
+name = "rust_v4_sampler"
+version = "0.1.0"
+edition = "2021"
+description = "Track Z18 hostile cryptanalysis audit harness for compiled Rust HumbertSign-2D v4 (P208_C3)"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

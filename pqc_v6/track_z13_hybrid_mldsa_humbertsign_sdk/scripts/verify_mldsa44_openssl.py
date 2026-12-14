@@ -90,15 +90,20 @@ def main():
             # Wrap Rust raw pk into SPKI DER for OpenSSL verify
             open(rust_pk_der, "wb").write(MLDSA44_SPKI_HEADER + r_pk)
 
-            # 2. Deterministic Sign bit-for-bit equality
+            def run_ossl(args):
+                res = subprocess.run(args, capture_output=True, text=True)
+                if res.returncode != 0:
+                    raise RuntimeError(f"OpenSSL failed ({res.returncode}): {' '.join(args)}\n{res.stderr.strip()}")
+                return res
+
+            # 2. Deterministic Sign bit-for-bit equality (omit -rawin: ML-DSA signs raw natively in OpenSSL 3.5+ & 4.x)
             ctx_args_ossl = ["-pkeyopt", f"context-string:{ctx.decode()}"] if ctx else []
             ctx_args_rust = ["--ctx", ctx.decode()] if ctx else []
 
-            subprocess.run(
+            run_ossl(
                 ["openssl", "pkeyutl", "-sign", "-keyform", "DER", "-inkey", ossl_sk_der,
-                 "-rawin", "-in", msg_path, "-out", ossl_det_sig,
-                 "-pkeyopt", "deterministic:1"] + ctx_args_ossl,
-                check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                 "-in", msg_path, "-out", ossl_det_sig,
+                 "-pkeyopt", "deterministic:1"] + ctx_args_ossl
             )
             subprocess.run(
                 [bin_path, "mldsa-interop", "sign",
@@ -119,16 +124,15 @@ def main():
             )
             v_ossl = subprocess.run(
                 ["openssl", "pkeyutl", "-verify", "-pubin", "-keyform", "DER", "-inkey", rust_pk_der,
-                 "-rawin", "-in", msg_path, "-sigfile", rust_hdg_sig] + ctx_args_ossl,
+                 "-in", msg_path, "-sigfile", rust_hdg_sig] + ctx_args_ossl,
                 capture_output=True, text=True,
             )
             assert v_ossl.returncode == 0, f"case {idx}: OpenSSL rejected Rust hedged sig: {v_ossl.stderr}"
 
             # 4. Hedged Sign in OpenSSL -> Verify in Rust
-            subprocess.run(
+            run_ossl(
                 ["openssl", "pkeyutl", "-sign", "-keyform", "DER", "-inkey", ossl_sk_der,
-                 "-rawin", "-in", msg_path, "-out", ossl_hdg_sig] + ctx_args_ossl,
-                check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                 "-in", msg_path, "-out", ossl_hdg_sig] + ctx_args_ossl
             )
             v_rust = subprocess.run(
                 [bin_path, "mldsa-interop", "verify",
@@ -150,7 +154,7 @@ def main():
             assert v_rust_bad.returncode != 0, f"case {idx}: Rust accepted 1-bit flipped OpenSSL sig!"
             v_ossl_bad = subprocess.run(
                 ["openssl", "pkeyutl", "-verify", "-pubin", "-keyform", "DER", "-inkey", rust_pk_der,
-                 "-rawin", "-in", msg_path, "-sigfile", bad_sig_path] + ctx_args_ossl,
+                 "-in", msg_path, "-sigfile", bad_sig_path] + ctx_args_ossl,
                 capture_output=True, text=True,
             )
             assert v_ossl_bad.returncode != 0, f"case {idx}: OpenSSL accepted 1-bit flipped sig!"

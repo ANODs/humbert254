@@ -1,0 +1,91 @@
+name: HybridSign-v2 Release Signing Example
+
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: "HybridSign-v2 profile (p251 or p208)"
+        required: true
+        default: "p251"
+        type: choice
+        options:
+          - p251
+          - p208
+      release_tag:
+        description: "Release tag / firmware version label"
+        required: true
+        default: "v0.5.0-rc1"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  sign-and-verify-release:
+    name: Build, HybridSign-v2 Sign, Verify & Publish Bundle
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install stable Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Package sample release tarball
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          TARBALL="dist/humbert254-sdk-${RELEASE_TAG}.tar.gz"
+          tar -czf "$TARBALL" \
+            README.md \
+            LICENSE \
+            pqc_v7/track_z20_ct_unbiased_v4_signer/Cargo.toml \
+            pqc_v7/track_z20_ct_unbiased_v4_signer/humbert_hybrid_ffi/include/humbert_hybrid.h
+          ls -lh "$TARBALL"
+          echo "tarball=$TARBALL" >> "$GITHUB_OUTPUT"
+        id: pkg
+
+      - name: Sign release tarball with HybridSign-v2 composite action
+        id: hybsign
+        uses: ./.github/actions/hybrid-sign
+        with:
+          file: ${{ steps.pkg.outputs.tarball }}
+          profile: ${{ inputs.profile }}
+          context: "humbert254-release-${{ inputs.release_tag }}"
+          out-dir: "dist/signed"
+          sdk-dir: "pqc_v7/track_z20_ct_unbiased_v4_signer"
+
+      - name: Verify C11 embedded firmware verifier against detached release signature
+        env:
+          PK_PATH: ${{ steps.hybsign.outputs.pk-path }}
+          SIG_PATH: ${{ steps.hybsign.outputs.sig-path }}
+          ARTIFACT_PATH: ${{ steps.pkg.outputs.tarball }}
+          DOMAIN_CTX: "humbert254-release-${{ inputs.release_tag }}"
+        run: |
+          set -euo pipefail
+          cd pqc_v7/track_z20_ct_unbiased_v4_signer
+          cargo build --release -p humbert_hybrid_ffi
+          cc -O2 -Wall -Wextra -Werror \
+            -Ihumbert_hybrid_ffi/include \
+            examples/firmware_verify.c \
+            target/release/libhumbert_hybrid_ffi.a \
+            -lm -lpthread -ldl \
+            -o /tmp/firmware_verify
+          cd ../..
+          /tmp/firmware_verify --verify-detached \
+            "$PK_PATH" "$SIG_PATH" "$ARTIFACT_PATH" "$DOMAIN_CTX"
+          sha256sum -c "${{ steps.hybsign.outputs.checksums-path }}"
+
+      - name: Upload signed release bundle (.tar.gz, .hyb2.sig, .hyb2.pk, SHA256SUMS)
+        uses: actions/upload-artifact@v4
+        with:
+          name: hybrid-signed-release-${{ inputs.profile }}-${{ inputs.release_tag }}
+          path: |
+            ${{ steps.pkg.outputs.tarball }}
+            ${{ steps.hybsign.outputs.sig-path }}
+            ${{ steps.hybsign.outputs.pk-path }}
+            ${{ steps.hybsign.outputs.checksums-path }}
+          if-no-files-found: error
+          retention-days: 14

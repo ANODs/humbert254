@@ -1112,14 +1112,16 @@ impl Kani4DEngine {
         eng
     }
 
-    /// Constant-time action of an `O_0` element on canonical basis point `p_idx in 0..4`
-    /// using the 251-bit CT Montgomery ladder + complete branchless `ct_ec_add_e0` (ZERO secret branches!).
-    pub fn act_o0_on_basis(&self, surf: &E0Surface, v2x: &Vec8, p_idx: usize) -> (EcPt, EcPt) {
-        let u_raw = x2_to_o0(v2x).expect("v2x in O_0");
-        let mut u: [[u64; 4]; 8] = std::array::from_fn(|i| {
-            let rem = CtI::<12>::from_bi(&u_raw[i]).ct_rem_pow2(surf.f);
-            [rem.limbs[0], rem.limbs[1], rem.limbs[2], rem.limbs[3]]
-        });
+    /// Strictly branchless constant-time action of an `O_0` element (given directly as 8 fixed-width
+    /// 256-bit `u` coordinates mod `2^f`) on canonical basis point `p_idx in 0..4`.
+    /// Returns `(CtEcPt<F2>, CtEcPt<F2>)` with ZERO `BI` conversions and ZERO secret branches!
+    #[inline(never)]
+    pub fn act_o0_on_basis_ct(
+        &self,
+        surf: &E0Surface,
+        u: &[[u64; 4]; 8],
+        p_idx: usize,
+    ) -> (CtEcPt<F2>, CtEcPt<F2>) {
         let eval_q = |c0: [u64; 4], c1: [u64; 4], c2: [u64; 4], c3: [u64; 4], g: CtEcPt<F2>, r: CtEcPt<F2>| -> CtEcPt<F2> {
             let t0 = ct_e0_montgomery_ladder(c0, g);
             let t1 = ct_e0_montgomery_ladder(c1, ct_act_i(g));
@@ -1127,15 +1129,15 @@ impl Kani4DEngine {
             let t3 = ct_e0_montgomery_ladder(c3, ct_ec_add_e0(g, ct_act_i(r)));
             ct_ec_add_e0(ct_ec_add_e0(t0, t1), ct_ec_add_e0(t2, t3))
         };
-        let res = if p_idx < 2 {
+        if p_idx < 2 {
             let (g, r) = if p_idx == 0 {
                 (CtEcPt::from_option(surf.g1), CtEcPt::from_option(self.r1_ij))
             } else {
                 (CtEcPt::from_option(surf.g2), CtEcPt::from_option(self.r2_ij))
             };
             (
-                eval_q(u[0], u[2], u[4], u[6], g, r).to_option(),
-                eval_q(u[1], u[3], u[5], u[7], g, r).to_option(),
+                eval_q(u[0], u[2], u[4], u[6], g, r),
+                eval_q(u[1], u[3], u[5], u[7], g, r),
             )
         } else {
             let (g, r) = if p_idx == 2 {
@@ -1145,10 +1147,21 @@ impl Kani4DEngine {
             };
             let aq = eval_q(u[0], u[2], u[4], u[6], g, r);
             let bq = eval_q(u[1], u[3], u[5], u[7], g, r);
-            (bq.to_option(), ct_ec_sub_e0(aq, bq).to_option())
-        };
+            (bq, ct_ec_sub_e0(aq, bq))
+        }
+    }
+
+    /// Constant-time action of an `O_0` element on canonical basis point `p_idx in 0..4`
+    /// using the 251-bit CT Montgomery ladder + complete branchless `ct_ec_add_e0` (ZERO secret branches!).
+    pub fn act_o0_on_basis(&self, surf: &E0Surface, v2x: &Vec8, p_idx: usize) -> (EcPt, EcPt) {
+        let u_raw = x2_to_o0(v2x).expect("v2x in O_0");
+        let mut u: [[u64; 4]; 8] = std::array::from_fn(|i| {
+            let rem = CtI::<12>::from_bi(&u_raw[i]).ct_rem_pow2(surf.f);
+            [rem.limbs[0], rem.limbs[1], rem.limbs[2], rem.limbs[3]]
+        });
+        let (p0, p1) = self.act_o0_on_basis_ct(surf, &u, p_idx);
         u.zeroize();
-        res
+        (p0.to_option(), p1.to_option())
     }
 
     fn precompute_o0_mats_64(&self, surf: &E0Surface) -> [[[u64; 4]; 4]; 8] {

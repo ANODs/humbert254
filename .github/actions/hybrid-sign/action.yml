@@ -1,0 +1,188 @@
+name: "HybridSign-v2 Artifact Sign & Verify"
+description: >-
+  Sign a release artifact or firmware image with HybridSign-v2
+  (NIST FIPS 204 ML-DSA-44 + HumbertSign-2D v4 ZK-NIST-64), immediately
+  self-verify in a fresh process, and emit SHA256SUMS.
+
+inputs:
+  file:
+    description: "Path to the artifact or firmware binary to sign."
+    required: true
+  profile:
+    description: "HybridSign-v2 security profile: 'p251' (NIST-I 128-bit PQ, 2,681 B sig) or 'p208' (compact, 2,640 B sig)."
+    required: false
+    default: "p251"
+  context:
+    description: "Domain separation context string (max 255 bytes) bound into ML-DSA-44 and HybridSign-v2."
+    required: false
+    default: "github-release-v2"
+  sk-path:
+    description: >-
+      Optional path to an existing HYB2SK secret key file (2,599 B).
+      If omitted, generates an ephemeral keypair for CI/demo use and immediately
+      deletes the temporary secret key after signing.
+    required: false
+    default: ""
+  pk-path:
+    description: >-
+      Path to the matching HYB2 public key file (required when sk-path is provided
+      so fresh-process self-verification can execute).
+    required: false
+    default: ""
+  out-dir:
+    description: "Output directory for .hyb2.sig, .hyb2.pk, and SHA256SUMS."
+    required: false
+    default: "hybrid-sign-out"
+  sdk-dir:
+    description: "Path to the Track Z20 humbert_hybrid_sdk workspace."
+    required: false
+    default: "pqc_v7/track_z20_ct_unbiased_v4_signer"
+
+outputs:
+  sig-path:
+    description: "Path to the emitted HybridSign-v2 signature (.hyb2.sig)."
+    value: ${{ steps.sign.outputs.sig-path }}
+  pk-path:
+    description: "Path to the emitted HybridSign-v2 public key (.hyb2.pk)."
+    value: ${{ steps.sign.outputs.pk-path }}
+  sig-bytes:
+    description: "Exact byte length of the emitted signature (2640 for p208, 2681 for p251)."
+    value: ${{ steps.sign.outputs.sig-bytes }}
+  checksums-path:
+    description: "Path to the generated SHA256SUMS manifest."
+    value: ${{ steps.sign.outputs.checksums-path }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Build humbert-hybrid CLI (release, 0 external crates)
+      shell: bash
+      env:
+        SDK_DIR: ${{ inputs.sdk-dir }}
+      run: |
+        set -euo pipefail
+        if [[ ! -f "$SDK_DIR/Cargo.toml" ]]; then
+          echo "::error::HybridSign-v2 SDK workspace not found at '$SDK_DIR'"
+          exit 1
+        fi
+        cargo build --release --manifest-path "$SDK_DIR/Cargo.toml" \
+          -p humbert_hybrid_sdk --bin humbert-hybrid
+
+    - name: Sign artifact, self-verify in fresh process, and emit SHA256SUMS
+      id: sign
+      shell: bash
+      env:
+        INPUT_FILE: ${{ inputs.file }}
+        PROFILE: ${{ inputs.profile }}
+        DOMAIN_CTX: ${{ inputs.context }}
+        SK_PATH: ${{ inputs.sk-path }}
+        PK_PATH: ${{ inputs.pk-path }}
+        OUT_DIR: ${{ inputs.out-dir }}
+        SDK_DIR: ${{ inputs.sdk-dir }}
+      run: |
+        set -euo pipefail
+
+        case "$PROFILE" in
+          p208) EXPECTED_SIG_BYTES=2640 ;;
+          p251) EXPECTED_SIG_BYTES=2681 ;;
+          *)
+            echo "::error::Unsupported profile '$PROFILE' (expected 'p208' or 'p251')"
+            exit 1
+            ;;
+        esac
+
+        if [[ ! -f "$INPUT_FILE" ]]; then
+          echo "::error::Input artifact '$INPUT_FILE' does not exist"
+          exit 1
+        fi
+
+        CLI="$SDK_DIR/target/release/humbert-hybrid"
+        if [[ ! -x "$CLI" ]]; then
+          echo "::error::Built CLI binary not executable at '$CLI'"
+          exit 1
+        fi
+
+        mkdir -p "$OUT_DIR"
+        BASE="$(basename "$INPUT_FILE")"
+        SIG_OUT="$OUT_DIR/${BASE}.hyb2.sig"
+        PK_OUT="$OUT_DIR/${BASE}.hyb2.pk"
+        SUMS_OUT="$OUT_DIR/SHA256SUMS"
+
+        TMP_SK=""
+        cleanup() {
+          if [[ -n "$TMP_SK" && -f "$TMP_SK" ]]; then
+            if command -v shred >/dev/null 2>&1; then
+              shred -u "$TMP_SK" 2>/dev/null || rm -f "$TMP_SK"
+            else
+              rm -f "$TMP_SK"
+            fi
+          fi
+        }
+        trap cleanup EXIT
+
+        if [[ -z "$SK_PATH" ]]; then
+          TMP_SK="$(mktemp)"
+          chmod 600 "$TMP_SK"
+          echo "::notice::No sk-path supplied; generating ephemeral $PROFILE keypair for CI/demo."
+          "$CLI" keygen --profile "$PROFILE" --pk "$PK_OUT" --sk "$TMP_SK"
+          SIGN_SK="$TMP_SK"
+        else
+          if [[ ! -f "$SK_PATH" ]]; then
+            echo "::error::Secret key file '$SK_PATH' not found"
+            exit 1
+          fi
+          if [[ -z "$PK_PATH" || ! -f "$PK_PATH" ]]; then
+            echo "::error::pk-path must be provided and exist when sk-path is supplied"
+            exit 1
+          fi
+          cp "$PK_PATH" "$PK_OUT"
+          SIGN_SK="$SK_PATH"
+        fi
+
+        # 1. Sign the artifact
+        "$CLI" sign \
+          --sk "$SIGN_SK" \
+          --in "$INPUT_FILE" \
+          --out "$SIG_OUT" \
+          --ctx "$DOMAIN_CTX"
+
+        # Immediately destroy ephemeral secret key before verification
+        cleanup
+        TMP_SK=""
+
+        # 2. Check exact canonical wire length
+        SIG_BYTES="$(wc -c < "$SIG_OUT" | tr -d '[:space:]')"
+        if [[ "$SIG_BYTES" -ne "$EXPECTED_SIG_BYTES" ]]; then
+          echo "::error::Unexpected signature size $SIG_BYTES B (expected $EXPECTED_SIG_BYTES B for $PROFILE)"
+          exit 1
+        fi
+
+        # 3. Fresh-process cryptographic self-verification (ML-DSA-44 + HumbertSign-2D v4)
+        "$CLI" verify \
+          --pk "$PK_OUT" \
+          --in "$INPUT_FILE" \
+          --sig "$SIG_OUT" \
+          --ctx "$DOMAIN_CTX"
+
+        # 4. Emit SHA256SUMS covering artifact, signature, and public key
+        hash_file() {
+          if command -v sha256sum >/dev/null 2>&1; then
+            sha256sum "$1"
+          else
+            shasum -a 256 "$1"
+          fi
+        }
+        {
+          hash_file "$INPUT_FILE"
+          hash_file "$SIG_OUT"
+          hash_file "$PK_OUT"
+        } > "$SUMS_OUT"
+
+        cat "$SUMS_OUT"
+
+        {
+          echo "sig-path=$SIG_OUT"
+          echo "pk-path=$PK_OUT"
+          echo "sig-bytes=$SIG_BYTES"
+          echo "checksums-path=$SUMS_OUT"
+        } >> "$GITHUB_OUTPUT"

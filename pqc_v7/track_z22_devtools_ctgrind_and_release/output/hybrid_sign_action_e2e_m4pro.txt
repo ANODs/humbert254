@@ -1,0 +1,19 @@
+--- Testing hybrid-sign flow for profile=p251 ---
+OK keygen profile=P251_C5 pk=/var/folders/3z/fvhj3pn55fl1936pgzmf9x5m0000gn/T/tmp.EnZFHX7P9p/out_p251/demo_firmware_v2.4.1.bin.hyb2.pk (1445 B, raw=1440 B) sk=/var/folders/3z/fvhj3pn55fl1936pgzmf9x5m0000gn/T/tmp.EnZFHX7P9p/ephemeral_p251.sk (2599 B) total=282.55 ms (ml_dsa=0.102 ms, humbert_v4=282.44 ms)
+OK sign profile=P251_C5 in=/var/folders/3z/fvhj3pn55fl1936pgzmf9x5m0000gn/T/tmp.EnZFHX7P9p/demo_firmware_v2.4.1.bin (65536 B) out=/var/folders/3z/fvhj3pn55fl1936pgzmf9x5m0000gn/T/tmp.EnZFHX7P9p/out_p251/demo_firmware_v2.4.1.bin.hyb2.sig (2681 B, raw=2676 B) e_ver=147 gpv_tries=329 total=1163.34 ms (ml_dsa=0.158 ms, humbert_v4=1163.01 ms [commit=780.74 ms, online=382.25 ms])
+  emitted sig-bytes=2681
+VALID profile=P251_C5 pk=1445 B sig=2681 B e_ver=147 total=22.723 ms (ml_dsa=0.142 ms, humbert_v4_cold=22.582 ms)
+BOOT_ALLOW detached=/var/folders/3z/fvhj3pn55fl1936pgzmf9x5m0000gn/T/tmp.EnZFHX7P9p/demo_firmware_v2.4.1.bin (65536 B) sig=2681 B cold=22.251 ms warm=18.984 ms
+/var/folders/3z/fvhj3pn55fl1936pgzmf9x5m0000gn/T/tmp.EnZFHX7P9p/demo_firmware_v2.4.1.bin: OK
+/var/folders/3z/fvhj3pn55fl1936pgzmf9x5m0000gn/T/tmp.EnZFHX7P9p/out_p251/demo_firmware_v2.4.1.bin.hyb2.sig: OK
+/var/folders/3z/fvhj3pn55fl1936pgzmf9x5m0000gn/T/tmp.EnZFHX7P9p/out_p251/demo_firmware_v2.4.1.bin.hyb2.pk: OK
+--- Testing hybrid-sign flow for profile=p208 ---
+OK keygen profile=P208_C3 pk=/var/folders/3z/fvhj3pn55fl1936pgzmf9x5m0000gn/T/tmp.EnZFHX7P9p/out_p208/demo_firmware_v2.4.1.bin.hyb2.pk (1421 B, raw=1416 B) sk=/var/folders/3z/fvhj3pn55fl1936pgzmf9x5m0000gn/T/tmp.EnZFHX7P9p/ephemeral_p208.sk (2599 B) total=216.77 ms (ml_dsa=0.058 ms, humbert_v4=216.70 ms)
+OK sign profile=P208_C3 in=/var/folders/3z/fvhj3pn55fl1936pgzmf9x5m0000gn/T/tmp.EnZFHX7P9p/demo_firmware_v2.4.1.bin (65536 B) out=/var/folders/3z/fvhj3pn55fl1936pgzmf9x5m0000gn/T/tmp.EnZFHX7P9p/out_p208/demo_firmware_v2.4.1.bin.hyb2.sig (2640 B, raw=2635 B) e_ver=125 gpv_tries=290 total=703.31 ms (ml_dsa=0.109 ms, humbert_v4=703.03 ms [commit=355.51 ms, online=347.51 ms])
+  emitted sig-bytes=2640
+VALID profile=P208_C3 pk=1421 B sig=2640 B e_ver=125 total=15.422 ms (ml_dsa=0.158 ms, humbert_v4_cold=15.264 ms)
+BOOT_ALLOW detached=/var/folders/3z/fvhj3pn55fl1936pgzmf9x5m0000gn/T/tmp.EnZFHX7P9p/demo_firmware_v2.4.1.bin (65536 B) sig=2640 B cold=16.129 ms warm=13.419 ms
+/var/folders/3z/fvhj3pn55fl1936pgzmf9x5m0000gn/T/tmp.EnZFHX7P9p/demo_firmware_v2.4.1.bin: OK
+/var/folders/3z/fvhj3pn55fl1936pgzmf9x5m0000gn/T/tmp.EnZFHX7P9p/out_p208/demo_firmware_v2.4.1.bin.hyb2.sig: OK
+/var/folders/3z/fvhj3pn55fl1936pgzmf9x5m0000gn/T/tmp.EnZFHX7P9p/out_p208/demo_firmware_v2.4.1.bin.hyb2.pk: OK
+PASS: hybrid-sign action flow + detached C11 firmware_verify + SHA256SUMS 100% verified!

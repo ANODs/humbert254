@@ -235,3 +235,24 @@ pub unsafe extern "C" fn hyb_verify_warm(
         Err(_) => 0,
     }
 }
+
+/// Valgrind `ctgrind` constant-time taint-tracking audit entry point.
+/// Executes all 14 hardened Track Z20 CT kernel families on secret inputs expanded from
+/// `secret_bytes[..secret_len]` and writes a 32-byte SHAKE256 digest of all kernel outputs
+/// to `out_digest32` so the compiler cannot optimize any kernel away.
+/// Returns `0` on full completion, `< 0` on invalid arguments.
+#[no_mangle]
+pub unsafe extern "C" fn humbert_hybrid_ctgrind_run_kernels(
+    secret_bytes: *const u8,
+    secret_len: usize,
+    out_digest32: *mut u8,
+) -> i32 {
+    if secret_bytes.is_null() || secret_len == 0 || out_digest32.is_null() {
+        return -1;
+    }
+    let secret_slice = slice::from_raw_parts(secret_bytes, secret_len);
+    let mut digest = humbert_hybrid_sdk::ctgrind_probe::run_all_ct_kernels(secret_slice);
+    slice::from_raw_parts_mut(out_digest32, 32).copy_from_slice(&digest);
+    digest.zeroize();
+    0
+}

@@ -1,0 +1,82 @@
+=== Track Z22 ARM64 Disassembly Audit of `ctgrind_audit` (humbert_hybrid_ctgrind_run_kernels) ===
+Binary: /tmp/z22_ctgrind_audit
+
+Symbol                                                                               |  Insns | Div |  FP | CSel
+----------------------------------------------------------------------------------------------------------------
+<humbert_hybrid_sdk::humbert_core::ct_bigint::CtFp128 as ct_zeroize::Zeroize>::ze... |      6 |   0 |   0 |    0
+<humbert_hybrid_sdk::humbert_core::ct_bigint::CtFp128>::ct_add                       |    575 |   0 |   0 |    0
+<humbert_hybrid_sdk::humbert_core::ct_bigint::CtFp128>::ct_div                       |    125 |   0 |   0 |    0
+<humbert_hybrid_sdk::humbert_core::ct_bigint::CtFp128>::ct_round_to_shifted_u128     |    575 |   0 |   0 |    0
+<humbert_hybrid_sdk::humbert_core::ct_bigint::CtFp128>::ct_round_to_signed_192       |    453 |   0 |   0 |    0
+<humbert_hybrid_sdk::humbert_core::ct_bigint::CtFp128>::ct_sqrt                      |    131 |   0 |   0 |    4
+<humbert_hybrid_sdk::humbert_core::ct_bigint::CtFp128>::from_cti::<16>               |    483 |   0 |   0 |    0
+<humbert_hybrid_sdk::humbert_core::ct_bigint::CtFp128>::from_cti::<20>               |    513 |   0 |   0 |    0
+<humbert_hybrid_sdk::humbert_core::ct_bigint::CtFp128>::from_cti::<24>               |    548 |   0 |   0 |    0
+<humbert_hybrid_sdk::humbert_core::ct_bigint::CtFp128>::from_cti::<32>               |    628 |   0 |   0 |    0
+<humbert_hybrid_sdk::humbert_core::ct_bigint::CtFp128>::from_i64                     |     25 |   0 |   0 |    0
+<humbert_hybrid_sdk::humbert_core::ct_bigint::CtFp128>::from_u64                     |    182 |   0 |   0 |    0
+<humbert_hybrid_sdk::humbert_core::ct_bigint::CtMont320 as ct_zeroize::Zeroize>::... |     18 |   0 |   0 |    0
+<humbert_hybrid_sdk::humbert_core::ct_bigint::CtMont320>::fp2_pow_ct                 |    229 |   0 |   0 |    0
+<humbert_hybrid_sdk::humbert_core::ct_bigint::CtMont320>::fp2_pow_ct::{closure#0}    |    178 |   0 |   0 |    0
+<humbert_hybrid_sdk::humbert_core::ct_bigint::CtMont320>::mul                        |    362 |   0 |   0 |    0
+<humbert_hybrid_sdk::humbert_core::ct_bigint::CtMont320>::new                        |     81 |   0 |   0 |    0
+<humbert_hybrid_sdk::humbert_core::ct_bigint::CtMont320>::pow_ct                     |    126 |   0 |   0 |    0
+<humbert_hybrid_sdk::humbert_core::ct_lattice::CtPrimeRref8 as ct_zeroize::Zeroiz... |     77 |   0 |   0 |    0
+<humbert_hybrid_sdk::humbert_core::ct_lattice::CtPrimeRref8>::finish_hnf_raw         |    363 |   0 |   0 |    0
+<humbert_hybrid_sdk::humbert_core::ct_lattice::CtPrimeRref8>::new                    |    102 |   0 |   0 |    0
+<humbert_hybrid_sdk::humbert_core::ct_lattice::CtPrimeRref8>::push_row_raw           |    674 |   0 |   0 |    0
+<humbert_hybrid_sdk::humbert_core::fp4_limb::Fp4_2<humbert_hybrid_sdk::humbert_co... |   3855 |   0 |   0 |    0
+<humbert_hybrid_sdk::humbert_core::fp4_limb::Fp4_2<humbert_hybrid_sdk::humbert_co... |   2120 |   0 |   0 |    0
+<humbert_hybrid_sdk::humbert_core::p208::e2e_rust_signer::Kani4DEngine>::act_o0_o... |    414 |   0 |   0 |    0
+<humbert_hybrid_sdk::humbert_core::p208::e2e_rust_signer::Kani4DEngine>::act_o0_o... |    167 |   0 |   0 |    0
+<humbert_hybrid_sdk::humbert_core::p251::e2e_rust_signer::Kani4DEngine>::act_o0_o... |    414 |   0 |   0 |    0
+<humbert_hybrid_sdk::humbert_core::p251::e2e_rust_signer::Kani4DEngine>::act_o0_o... |    167 |   0 |   0 |    0
+_humbert_hybrid_ctgrind_run_kernels                                                  |     54 |   0 |   0 |    0
+humbert_hybrid_sdk::ctgrind_probe::run_all_ct_kernels                                |  22639 |   0 |   0 |  188
+humbert_hybrid_sdk::humbert_core::ct_bigint::ct_cipolla_sqrt_given_t                 |    185 |   0 |   0 |    0
+humbert_hybrid_sdk::humbert_core::ct_bigint::ct_cornacchia_gauss_divstep::<12>       |   1492 |   0 |   0 |    0
+humbert_hybrid_sdk::humbert_core::ct_bigint::ct_cornacchia_gauss_divstep::<6>        |    815 |   0 |   0 |    0
+humbert_hybrid_sdk::humbert_core::ct_bigint::ct_gcd_odd_divstep::<12>                |    385 |   0 |   0 |    1
+humbert_hybrid_sdk::humbert_core::ct_bigint::ct_gcd_odd_divstep::<16>                |    519 |   0 |   0 |    1
+humbert_hybrid_sdk::humbert_core::ct_bigint::ct_gcd_odd_divstep::<6>                 |    194 |   0 |   0 |    1
+humbert_hybrid_sdk::humbert_core::ct_bigint::ct_modinv_divstep::<12>                 |   1210 |   0 |   0 |    1
+humbert_hybrid_sdk::humbert_core::ct_bigint::ct_modinv_divstep::<16>                 |   1699 |   0 |   0 |    1
+humbert_hybrid_sdk::humbert_core::ct_bigint::ct_modinv_divstep::<24>                 |   2743 |   0 |   0 |    1
+humbert_hybrid_sdk::humbert_core::ct_bigint::ct_modinv_divstep::<6>                  |    580 |   0 |   0 |    1
+humbert_hybrid_sdk::humbert_core::ct_e0::ct_e0_montgomery_ladder::<humbert_hybrid... |   3361 |   0 |   0 |    0
+humbert_hybrid_sdk::humbert_core::ct_e0::ct_e0_montgomery_ladder::<humbert_hybrid... |   3371 |   0 |   0 |    0
+humbert_hybrid_sdk::humbert_core::ct_e0::ct_ec_add_e0::<humbert_hybrid_sdk::humbe... |   1769 |   0 |   0 |    0
+humbert_hybrid_sdk::humbert_core::ct_e0::ct_ec_add_e0::<humbert_hybrid_sdk::humbe... |   1772 |   0 |   0 |    0
+humbert_hybrid_sdk::humbert_core::ct_lattice::ct_annihilator_ideal_of_a0_point_64... |    512 |   0 |   0 |    0
+humbert_hybrid_sdk::humbert_core::ct_lattice::ct_fixed_lll_dim_2phase::<16, 4>       |    390 |   0 |   0 |    3
+humbert_hybrid_sdk::humbert_core::ct_lattice::ct_fixed_lll_dim_2phase::<16, 4>::{... |   5193 |   0 |   0 |    0
+humbert_hybrid_sdk::humbert_core::ct_lattice::ct_fixed_lll_dim_2phase::<20, 8>       |    563 |   0 |   0 |    3
+humbert_hybrid_sdk::humbert_core::ct_lattice::ct_fixed_lll_dim_2phase::<20, 8>::{... |   5570 |   0 |   0 |    0
+humbert_hybrid_sdk::humbert_core::ct_lattice::ct_fixed_lll_dim_2phase::<24, 8>       |    567 |   0 |   0 |    3
+humbert_hybrid_sdk::humbert_core::ct_lattice::ct_fixed_lll_dim_2phase::<24, 8>::{... |   6424 |   0 |   0 |    0
+humbert_hybrid_sdk::humbert_core::ct_lattice::ct_fixed_lll_dim_2phase::<32, 8>       |    577 |   0 |   0 |    3
+humbert_hybrid_sdk::humbert_core::ct_lattice::ct_fixed_lll_dim_2phase::<32, 8>::{... |   8351 |   0 |   0 |    0
+humbert_hybrid_sdk::humbert_core::ct_lattice::ct_hnf_mod_odd::<12, 4>                |    637 |   0 |   0 |    1
+humbert_hybrid_sdk::humbert_core::ct_lattice::ct_hnf_mod_odd::<12, 8>                |   1613 |   0 |   0 |    1
+humbert_hybrid_sdk::humbert_core::ct_lattice::ct_hnf_mod_odd::<16, 8>                |   2256 |   0 |   0 |    1
+humbert_hybrid_sdk::humbert_core::ct_lattice::ct_hnf_z8_crt_combine::<24>            |   1459 |   0 |   0 |    1
+humbert_hybrid_sdk::humbert_core::ct_lattice::ct_hnf_z8_mod_pow2::<12>               |    707 |   0 |   0 |    0
+humbert_hybrid_sdk::humbert_core::ct_lattice::ct_hnf_z8_mod_pow2::<16>               |   1682 |   0 |   0 |    0
+humbert_hybrid_sdk::humbert_core::ct_lattice::ct_hnf_z8_mod_pow2::<4>                |    775 |   0 |   0 |    0
+humbert_hybrid_sdk::humbert_core::ct_lattice::ct_hnf_z8_mod_pow2::<8>                |    756 |   0 |   0 |    0
+humbert_hybrid_sdk::humbert_core::ct_lattice::ct_klein_gpv_single_attempt_branchl... |   4407 |   0 |   0 |   58
+humbert_hybrid_sdk::mldsa44::invntt_tomont                                           |    277 |   0 |   0 |   10
+humbert_hybrid_sdk::mldsa44::ntt                                                     |    568 |   0 |   0 |    0
+humbert_hybrid_sdk::mldsa44::poly_mul_ntt                                            |     99 |   0 |   0 |    0
+----------------------------------------------------------------------------------------------------------------
+TOTAL (65 symbols)                                                                   |  99762 |   0 |   0 |  283
+
+Valgrind ctgrind Static Codegen Audit Summary:
+  1. CtFp128::ct_sqrt secret (b1|b2) csel       : FIXED (5 -> 4 csel; remaining 4 are public k>=64)
+  2. Klein-GPV / ct_exp_neg_q56 saturating_sub  : FIXED (64 secret csels -> 0 secret csels; remaining 58 are public e_norm_den & ShakeXof)
+  3. CtPrimeRref8::finish_hnf_raw               : FIXED (if is_q == MASK_TRUE -> branchless q_pivs += (is_q & 1); 0 csel)
+  4. run_all_ct_kernels                         : 188 csel total, 0 secret (all 188 are ShakeXof public (RATE-pos).min(len))
+  5. Positive control (run_positive_control_leak): 6 literal secret branch insn(s) verified (100000df8: 36000728    	tbz	w8, #0x0, 0x100000edc <_run_positive_control_leak+0x124>)
+  6. Hardware udiv/sdiv across 65 symbols : 0
+  7. Floating-point insns across 65 syms  : 0
+VERDICT: PASS — 0 hardware div, 0 FP, 0 secret-dependent csel across all audited ctgrind symbols!

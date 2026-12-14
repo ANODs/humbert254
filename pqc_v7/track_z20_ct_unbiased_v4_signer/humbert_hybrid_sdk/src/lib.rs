@@ -6,6 +6,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod ctgrind_probe;
 pub mod humbert_core;
 pub mod humbert_v4;
 pub mod hybrid;

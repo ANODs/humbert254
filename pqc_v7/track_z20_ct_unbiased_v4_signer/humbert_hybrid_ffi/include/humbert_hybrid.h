@@ -81,6 +81,16 @@ int32_t hyb_verify_warm(
     size_t sig_len
 );
 
+/* Valgrind ctgrind constant-time taint-tracking audit hook across all 14 CT kernel families.
+ * Runs all hardened CT kernels on secrets derived from secret_bytes[0..secret_len] and
+ * writes a 32-byte SHAKE256 digest of all outputs to out_digest32.
+ * Returns 0 on success, < 0 on invalid arguments. */
+int32_t humbert_hybrid_ctgrind_run_kernels(
+    const uint8_t *secret_bytes,
+    size_t secret_len,
+    uint8_t *out_digest32
+);
+
 #ifdef __cplusplus
 }
 #endif

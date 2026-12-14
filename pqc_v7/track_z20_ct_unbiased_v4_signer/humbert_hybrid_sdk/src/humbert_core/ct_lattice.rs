@@ -7,8 +7,9 @@ use ct_zeroize::Zeroize;
 use crate::humbert_core::ct_bigint::{
     ct_cmov_u64, ct_cswap_u64, ct_eq_u64, ct_exp1_q56, ct_exp_neg_q56, ct_gcd_odd_divstep,
     ct_is_nonzero_u64, ct_is_zero_u64, ct_lt_u64, ct_mask_barrier, ct_mask_u128,
-    ct_modinv_divstep, ct_select_u64, ct_sqrt_mod_prime_cipolla, CtFp128, CtI, CtI768, CtMont320,
-    CtU, CtU1024, CtU256, CtU384, CtU512, CtU768, MASK_FALSE, MASK_TRUE, Q56_ONE,
+    ct_modinv_divstep, ct_saturating_sub_u128, ct_select_u64, ct_sqrt_mod_prime_cipolla, CtFp128,
+    CtI, CtI768, CtMont320, CtU, CtU1024, CtU256, CtU384, CtU512, CtU768, MASK_FALSE, MASK_TRUE,
+    Q56_ONE,
 };
 use crate::humbert_core::o5_signer_core::{o0_to_2x, q_gram_entry_2x, ShortRespResult, Vec8, BI, O5};
 use crate::keccak::Shake256;
@@ -538,9 +539,7 @@ impl CtPrimeRref8 {
         let mut q_pivs = 0usize;
         for r in 0..8 {
             let is_q = ct_mask_barrier(!self.has_piv[r]);
-            if is_q == MASK_TRUE {
-                q_pivs += 1;
-            }
+            q_pivs += (is_q & 1) as usize;
             for c in r..8 {
                 let raw = self.q_ctx.from_mont(&b[r][c]);
                 let fallback = if r == c { self.q_ctx.m } else { [0u64; 5] };
@@ -595,13 +594,13 @@ fn ct_inv_u64_mod_2_64(a: u64) -> u64 {
     inv
 }
 
-/// Strictly constant-time annihilator ideal of an order-`2^64` point on `A_0[2^64]`.
-/// Eliminates secret pivot-column search and uses `ct_hnf_z8_mod_pow2::<4>(..., 64)`.
+/// Strictly constant-time fixed-width annihilator ideal of an order-`2^64` point on `A_0[2^64]`.
+/// Returns canonical upper-triangular HNF directly in `[[CtU256; 8]; 8]` (ZERO `BI`, ZERO secret branches).
 #[inline(never)]
-pub fn ct_annihilator_ideal_of_a0_point_64(
+pub fn ct_annihilator_ideal_of_a0_point_64_raw(
     o0_mats_64: &[[[u64; 4]; 4]; 8],
     coords_4: [u64; 4],
-) -> [Vec8; 8] {
+) -> [[CtU256; 8]; 8] {
     // Build 4x8 matrix M over Z/2^64Z with ZERO `if cp == 0` skips
     let mut m = [[0u64; 8]; 4];
     for j in 0..8 {
@@ -668,10 +667,20 @@ pub fn ct_annihilator_ideal_of_a0_point_64(
         }
     }
 
-    let mut h = ct_hnf_z8_mod_pow2::<4>(&ct_rows, 64);
-    let out = core::array::from_fn(|i| core::array::from_fn(|j| h[i][j].to_bi()));
+    let h = ct_hnf_z8_mod_pow2::<4>(&ct_rows, 64);
     m.zeroize();
     ct_rows.zeroize();
+    h
+}
+
+/// Strictly constant-time annihilator ideal of an order-`2^64` point on `A_0[2^64]` (`BI` wrapper).
+#[inline(never)]
+pub fn ct_annihilator_ideal_of_a0_point_64(
+    o0_mats_64: &[[[u64; 4]; 4]; 8],
+    coords_4: [u64; 4],
+) -> [Vec8; 8] {
+    let mut h = ct_annihilator_ideal_of_a0_point_64_raw(o0_mats_64, coords_4);
+    let out = core::array::from_fn(|i| core::array::from_fn(|j| h[i][j].to_bi()));
     h.zeroize();
     out
 }
@@ -1277,20 +1286,18 @@ impl CtGpvRng {
     }
 }
 
-/// Strictly constant-time fixed-batch 1D discrete Gaussian sampler `D_{Z, s, center}`
-/// (weight `exp(-(k - center)^2 / (2 s^2))`) using ONLY integer `Q56`/`Q60` arithmetic:
-/// - ZERO `f64`, ZERO `ln()`, ZERO `exp()`, ZERO `udiv`, ZERO secret branches!
-/// - Evaluates a fixed batch of `16` independent Discrete-Laplace trials per round, latching
-///   the FIRST accepted draw via `ct_cmov` (per-trial acceptance `~0.760`, so `Pr[miss all 16] < 1.3e-10`!).
-/// - Precondition: `s_fp >= 1.0`, `|center| < 2^50`.
+/// Single fixed 16-trial strictly branchless inner batch of 1D discrete Gaussian `D_{Z, s, center}`
+/// (ZERO `f64`, ZERO `ln()`, ZERO `exp()`, ZERO `udiv`, ZERO `cmov`/`csel`, ZERO secret branches!).
+/// Returns `(m + latched_x, accepted_mask)` where `accepted_mask == MASK_TRUE` with probability
+/// `1 - (1 - p_acc)^16 > 1 - 1.5e-10` for `s >= 100`.
 #[inline]
-pub fn sample_1d_discrete_gaussian_ct(
+pub fn sample_1d_discrete_gaussian_ct_batch16(
     center: CtFp128,
     s_fp: CtFp128,
     inv_s_fp: CtFp128,
     half_inv_s2_fp: CtFp128,
     rng: &mut CtGpvRng,
-) -> i64 {
+) -> (i64, u64) {
     let (m, r_q56) = center.ct_round_i64_and_frac_q56();
     // |r| in Q56 (<= 0.5 * 2^56)
     let r_neg = ct_mask_barrier((r_q56 >> 63) as u64);
@@ -1304,61 +1311,73 @@ pub fn sample_1d_discrete_gaussian_ct(
     let abs_r_div_s_q56 = (((abs_r_q56 as u128) * (inv_s_q56 as u128)) >> 56) as u64;
     let log_m_q56 = (Q56_ONE >> 1).wrapping_add(abs_r_div_s_q56);
 
+    let mut accepted = MASK_FALSE;
+    let mut latched_x: u64 = 0;
+
+    for _ in 0..16 {
+        let r0 = rng.next_u64();
+        let r1 = rng.next_u64();
+        let r2 = rng.next_u64();
+
+        // 1. Sample g = floor(s * Exp(1)) ~ Geom(1 - e^{-1/s}) in CT!
+        let e1_q56 = ct_exp1_q56(r0, r1);
+        // (e1_q56 * s_q48) >> 104 = floor(s * Exp(1))
+        let g = (((e1_q56 as u128) * (s_q48 as u128)) >> 104) as u64;
+
+        // 2. Sign bit from top bit of r2; reject -0 (g == 0 && neg_sign)
+        let sign_neg = ct_mask_barrier(((r2 >> 63) & 1).wrapping_neg());
+        let g_is_zero = ct_is_zero_u64(g);
+        let is_neg_zero = ct_mask_barrier(g_is_zero & sign_neg);
+
+        // Signed x = if sign_neg { -g } else { g }
+        let x_signed = ((g ^ sign_neg).wrapping_sub(sign_neg)) as i64;
+        // dx = x - r in Q56 (signed i128: |x| < 2^20 so x << 56 fits easily in i128!)
+        let dx_q56 = ((x_signed as i128) << 56).wrapping_sub(r_q56 as i128);
+        let dx_neg = ct_mask_barrier((dx_q56 >> 127) as u64);
+        let dx_neg_128 = ct_mask_u128(dx_neg);
+        let abs_dx_q56 = ((dx_q56 as u128) ^ dx_neg_128).wrapping_sub(dx_neg_128);
+
+        // Use Q36 for dx^2 so |dx| up to 2^27 never overflows u128!
+        let abs_dx_q36 = abs_dx_q56 >> 20;
+        let dx2_q40 = (abs_dx_q36.wrapping_mul(abs_dx_q36)) >> 32;
+        let term_gauss_q56 = (dx2_q40.wrapping_mul(half_inv_s2_q56 as u128)) >> 40;
+        let term_lap_q56 = (g as u128).wrapping_mul(inv_s_q56 as u128);
+
+        // neg_log_acc = max(term_gauss + log_m - term_lap, 0) via branchless ct_saturating_sub_u128
+        let numer = term_gauss_q56.wrapping_add(log_m_q56 as u128);
+        let neg_log_acc_u128 = ct_saturating_sub_u128(numer, term_lap_q56);
+        let hi_nz = ct_is_nonzero_u64((neg_log_acc_u128 >> 64) as u64);
+        let neg_log_acc_q56 = ct_select_u64(hi_nz, u64::MAX, neg_log_acc_u128 as u64);
+
+        // Accept iff u2_q60 < floor(exp(-neg_log_acc) * 2^60) AND !is_neg_zero
+        let thresh_q60 = ct_exp_neg_q56(neg_log_acc_q56);
+        let u2_q60 = r2 & ((1u64 << 60) - 1);
+        let pass = ct_mask_barrier(ct_lt_u64(u2_q60, thresh_q60) & (!is_neg_zero));
+        let take = ct_mask_barrier(pass & (!accepted));
+
+        ct_cmov_u64(take, &mut latched_x, x_signed as u64);
+        accepted = ct_mask_barrier(accepted | take);
+    }
+
+    (m.wrapping_add(latched_x as i64), accepted)
+}
+
+/// Exact constant-time-per-batch 1D discrete Gaussian sampler `D_{Z, s, center}`
+/// wrapping `sample_1d_discrete_gaussian_ct_batch16` with an outer Las Vegas retry
+/// (`Pr[retry] < 1.5e-10` per call for `s >= 100`) to guarantee zero statistical truncation bias.
+#[inline]
+pub fn sample_1d_discrete_gaussian_ct(
+    center: CtFp128,
+    s_fp: CtFp128,
+    inv_s_fp: CtFp128,
+    half_inv_s2_fp: CtFp128,
+    rng: &mut CtGpvRng,
+) -> i64 {
     loop {
-        let mut accepted = MASK_FALSE;
-        let mut latched_x: u64 = 0;
-
-        for _ in 0..16 {
-            let r0 = rng.next_u64();
-            let r1 = rng.next_u64();
-            let r2 = rng.next_u64();
-
-            // 1. Sample g = floor(s * Exp(1)) ~ Geom(1 - e^{-1/s}) in CT!
-            let e1_q56 = ct_exp1_q56(r0, r1);
-            // (e1_q56 * s_q48) >> 104 = floor(s * Exp(1))
-            let g = (((e1_q56 as u128) * (s_q48 as u128)) >> 104) as u64;
-
-            // 2. Sign bit from top bit of r2; reject -0 (g == 0 && neg_sign)
-            let sign_neg = ct_mask_barrier(((r2 >> 63) & 1).wrapping_neg());
-            let g_is_zero = ct_is_zero_u64(g);
-            let is_neg_zero = ct_mask_barrier(g_is_zero & sign_neg);
-
-            // Signed x = if sign_neg { -g } else { g }
-            let x_signed = ((g ^ sign_neg).wrapping_sub(sign_neg)) as i64;
-            // dx = x - r in Q56 (signed i128: |x| < 2^20 so x << 56 fits easily in i128!)
-            let dx_q56 = ((x_signed as i128) << 56).wrapping_sub(r_q56 as i128);
-            let dx_neg = ct_mask_barrier((dx_q56 >> 127) as u64);
-            let dx_neg_128 = ct_mask_u128(dx_neg);
-            let abs_dx_q56 = ((dx_q56 as u128) ^ dx_neg_128).wrapping_sub(dx_neg_128);
-
-            // dx^2 in Q56 = (abs_dx_q56^2) >> 56
-            // Note: clamp abs_dx_q56 < 2^64 (|dx| < 256 -> Wait: s can be ~500, so |dx| can be ~5000!
-            // In Q56, 5000 * 2^56 = 2^68.3! Use Q36 for dx^2 so |dx| up to 2^27 never overflows u128!)
-            let abs_dx_q36 = abs_dx_q56 >> 20; // <= 2^48 -> square <= 2^96 < 2^128!
-            let dx2_q40 = (abs_dx_q36.wrapping_mul(abs_dx_q36)) >> 32; // Q(72 - 32) = Q40
-            // term_gauss = 0.5 * (dx / s)^2 in Q56 = (dx2_q40 * half_inv_s2_q56) >> 40
-            let term_gauss_q56 = (dx2_q40.wrapping_mul(half_inv_s2_q56 as u128)) >> 40;
-            // term_lap = |x| / s in Q56 = g * inv_s_q56
-            let term_lap_q56 = (g as u128).wrapping_mul(inv_s_q56 as u128);
-
-            // neg_log_acc = term_gauss + log_m - term_lap >= 0 (guaranteed by envelope inequality!)
-            let numer = term_gauss_q56.wrapping_add(log_m_q56 as u128);
-            let neg_log_acc_u128 = numer.saturating_sub(term_lap_q56);
-            let hi_nz = ct_is_nonzero_u64((neg_log_acc_u128 >> 64) as u64);
-            let neg_log_acc_q56 = ct_select_u64(hi_nz, u64::MAX, neg_log_acc_u128 as u64);
-
-            // Accept iff u2_q60 < floor(exp(-neg_log_acc) * 2^60) AND !is_neg_zero
-            let thresh_q60 = ct_exp_neg_q56(neg_log_acc_q56);
-            let u2_q60 = r2 & ((1u64 << 60) - 1);
-            let pass = ct_mask_barrier(ct_lt_u64(u2_q60, thresh_q60) & (!is_neg_zero));
-            let take = ct_mask_barrier(pass & (!accepted));
-
-            ct_cmov_u64(take, &mut latched_x, x_signed as u64);
-            accepted = ct_mask_barrier(accepted | take);
-        }
-
+        let (val, accepted) =
+            sample_1d_discrete_gaussian_ct_batch16(center, s_fp, inv_s_fp, half_inv_s2_fp, rng);
         if accepted == MASK_TRUE {
-            return m.wrapping_add(latched_x as i64);
+            return val;
         }
     }
 }
@@ -1475,6 +1494,95 @@ pub fn ct_klein_gpv_single_attempt<const L: usize>(
 
     let alg_ok_mask = ct_mask_barrier(
         any_nz & q_tp & q_odd & in_band & in_wedge & qa_tp & qa_odd & qa_ge3 & qa_ne_p & qa_ne_5,
+    );
+
+    CtGpvAttemptOut {
+        v,
+        q_a,
+        q_b,
+        qa_a,
+        qa_b,
+        qa_rat,
+        alg_ok_mask,
+    }
+}
+
+/// Strictly zero-branch fixed-batch variant of `ct_klein_gpv_single_attempt` for Valgrind `ctgrind`:
+/// uses `sample_1d_discrete_gaussian_ct_batch16` (fixed 16 trials/coordinate, ZERO retry branches)
+/// and folds `all_batch_acc` directly into `alg_ok_mask`.
+#[inline(never)]
+pub fn ct_klein_gpv_single_attempt_branchless_batch<const L: usize>(
+    pre: &CtKleinGpvPrecomp<L>,
+    rng: &mut CtGpvRng,
+) -> CtGpvAttemptOut<L> {
+    let mut u = [CtFp128::ZERO; 8];
+    let mut z = [0i64; 8];
+    let mut any_nz_acc = 0u64;
+    let mut all_batch_acc = MASK_TRUE;
+    for i in (0..8).rev() {
+        let (zi, acc_i) = sample_1d_discrete_gaussian_ct_batch16(
+            u[i],
+            pre.s_i[i],
+            pre.inv_s_i[i],
+            pre.half_inv_s2_i[i],
+            rng,
+        );
+        z[i] = zi;
+        any_nz_acc |= zi as u64;
+        all_batch_acc = ct_mask_barrier(all_batch_acc & acc_i);
+        let zf = CtFp128::from_i64(zi);
+        for j in 0..i {
+            u[j] = u[j].ct_sub(zf.ct_mul(pre.mu[i][j]));
+        }
+    }
+    let any_nz = ct_is_nonzero_u64(any_nz_acc);
+
+    let mut v: Vec8Ct<L> = [CtI::<L>::ZERO; 8];
+    for i in 0..8 {
+        let zi = z[i];
+        for c in 0..8 {
+            let term = pre.red[i][c].ct_mul_i64(zi);
+            v[c] = v[c].ct_add(&term);
+        }
+    }
+
+    let (nva, nvb) = ct_q_nrd_2x(&v, &pre.p_ct);
+    let q_a = nva.ct_shr_arith_pub(pre.e_norm_den);
+    let q_b = nvb.ct_shr_arith_pub(pre.e_norm_den);
+
+    let tr = q_a.ct_shift_left_1().ct_sub(&q_b);
+    let nm = ct_o5_norm(&q_a, &q_b);
+    let q_tp = ct_mask_barrier(tr.ct_is_pos() & nm.ct_is_pos());
+    let q_odd = nm.ct_is_odd();
+    let in_band = ct_mask_barrier(tr.ct_ge(&pre.t_min) & tr.ct_le(&pre.t_max));
+
+    let three_a = q_a.ct_mul_i64(3);
+    let t_up = three_a.ct_add(&q_b);
+    let t_dn = three_a.ct_sub(&q_b.ct_shl_pub(2));
+    let in_wedge = ct_mask_barrier(t_up.ct_ge(&tr) & t_dn.ct_gt(&tr));
+
+    let qa_a = pre.pow2e.ct_sub(&q_a);
+    let qa_b = q_b.ct_neg();
+    let qa_tr = qa_a.ct_shift_left_1().ct_sub(&qa_b);
+    let qa_rat = ct_o5_norm(&qa_a, &qa_b);
+    let qa_tp = ct_mask_barrier(qa_tr.ct_is_pos() & qa_rat.ct_is_pos());
+    let qa_odd = qa_rat.ct_is_odd();
+    let qa_ge3 = qa_rat.ct_ge(&pre.three_ct);
+    let qa_ne_p = ct_mask_barrier(!qa_rat.ct_eq(&pre.p_ct));
+    let qa_ne_5 = ct_mask_barrier(!qa_rat.ct_eq(&pre.five_ct));
+
+    let alg_ok_mask = ct_mask_barrier(
+        all_batch_acc
+            & any_nz
+            & q_tp
+            & q_odd
+            & in_band
+            & in_wedge
+            & qa_tp
+            & qa_odd
+            & qa_ge3
+            & qa_ne_p
+            & qa_ne_5,
     );
 
     CtGpvAttemptOut {

@@ -1,0 +1,24 @@
+=== Track Z22 Constant-Time `ctgrind` Taint-Tracking Audit ===
+Mode            : NATIVE_NO_VALGRIND_DRY_RUN
+Audited Kernels : 14 hardened Track Z20 CT families
+  [ 1] CtU<8>/CtI<8> core arithmetic, barrel shifts, divrem, isqrt, inv_mod_pow2
+  [ 2] CtFp128 pure-integer 128-bit float (add/sub/mul/div/sqrt/round)
+  [ 3] Bernstein-Yang divstep (ct_modinv, ct_gcd_odd, ct_cornacchia_gauss)
+  [ 4] CtMont320 + CT Cipolla sqrt (tainted modulus, base, & witness)
+  [ 5] Fp251_2::ct_sqrt & Fp208_2::ct_sqrt (+ inv/mul/sub/neg)
+  [ 6] 251-bit CT E_0 Montgomery ladder + ct_ec_add_e0 + act_o0_on_basis_ct
+  [ 7] CT 8x8 mod-2^247 HNF (ct_hnf_z8_mod_pow2)
+  [ 8] CT mod-2^64 annihilator ideal (ct_annihilator_ideal_of_a0_point_64_raw)
+  [ 9] CT odd-modulus 4x4 & 8x8 HNF (ct_hnf_mod_odd)
+  [10] CT CRT 8x8 HNF recombination (ct_hnf_z8_crt_combine)
+  [11] CT F_q Prime RREF (CtPrimeRref8::push_row_raw + finish_hnf_raw)
+  [12] Oblivious 2-phase CT 4D & 8D LLL (ct_fixed_lll_dim_2phase + Gram/mul/nrd)
+  [13] Pure-integer Q56/Q60 exp1/exp_neg + CT 8D Klein-GPV branchless batch
+  [14] ML-DSA-44 CT polynomial kernels (chknorm, power2round, decompose, make_hint, NTT)
+
+Run 1 (secret_a, cold) : 79.62 ms | digest=690256f9c9df25649302f7cb95a660a71d86e785324f6ffaf46f6b5b87274df7
+Run 2 (secret_b, 1bit) : 15.83 ms | digest=cd905fdf0db2fd6e328ba7a80be6ee68ade0cc240a45479abca63838c50d75a2
+Run 3 (secret_a, warm) : 16.37 ms | determinism=EXACT | 1bit-avalanche=PASS
+PASS: All 14 CT kernel families completed cleanly.
+
+[ctgrind positive-control] mode=NATIVE_NO_VALGRIND_DRY_RUN intentional secret branch taken (odd)

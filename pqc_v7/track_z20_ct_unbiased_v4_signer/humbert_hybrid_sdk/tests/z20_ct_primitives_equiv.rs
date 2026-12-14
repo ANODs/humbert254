@@ -673,3 +673,29 @@ fn test_ct_q56_exp_and_1d_discrete_gaussian_chi2() {
         }
     }
 }
+
+#[test]
+fn test_ctgrind_probe_all_14_kernels_deterministic_and_sensitive() {
+    use humbert_hybrid_sdk::ctgrind_probe::run_all_ct_kernels;
+    use humbert_hybrid_sdk::humbert_core::ct_bigint::ct_saturating_sub_u128;
+
+    // Exact equivalence check for ct_saturating_sub_u128 across boundary cases
+    let vals = [0u128, 1, 7, u64::MAX as u128, (u64::MAX as u128) + 1, u128::MAX - 1, u128::MAX];
+    for &a in &vals {
+        for &b in &vals {
+            assert_eq!(ct_saturating_sub_u128(a, b), a.saturating_sub(b));
+        }
+    }
+
+    let sec_a = [0xA5u8; 64];
+    let mut sec_b = sec_a;
+    sec_b[31] ^= 0x01; // 1-bit flip in secret
+
+    let d1 = run_all_ct_kernels(&sec_a);
+    let d2 = run_all_ct_kernels(&sec_a);
+    let d3 = run_all_ct_kernels(&sec_b);
+
+    assert_eq!(d1, d2, "ctgrind probe must be bit-for-bit deterministic");
+    assert_ne!(d1, [0u8; 32], "ctgrind digest must be non-trivial");
+    assert_ne!(d1, d3, "1-bit secret flip must alter ctgrind digest");
+}

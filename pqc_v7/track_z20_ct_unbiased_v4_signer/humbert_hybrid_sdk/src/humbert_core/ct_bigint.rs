@@ -141,6 +141,15 @@ pub fn ct_cswap_u128(mask: u64, a: &mut u128, b: &mut u128) {
     *b ^= t;
 }
 
+/// Strictly branchless saturating subtraction `max(a - b, 0)` on `u128`
+/// (ZERO `cmov`/`csel` instructions under Valgrind `ctgrind`).
+#[inline(always)]
+pub fn ct_saturating_sub_u128(a: u128, b: u128) -> u128 {
+    let (diff, borrow) = a.overflowing_sub(b);
+    let keep = ct_mask_u128((borrow as u64).wrapping_sub(1));
+    diff & keep
+}
+
 /// Strictly branchless 6-step count-leading-zeros (`0..=64`).
 #[inline(always)]
 pub fn ct_clz_u64(mut x: u64) -> u64 {
@@ -1535,9 +1544,10 @@ impl CtFp128 {
             let trial_lo = (root << 2) | 1;
 
             let (d_lo, b_lo) = rem_lo.overflowing_sub(trial_lo);
-            let (d_hi1, b1) = rem_hi.overflowing_sub(trial_hi);
-            let (d_hi, b2) = d_hi1.overflowing_sub(b_lo as u64);
-            let ge = ct_mask_barrier(((b1 | b2) as u64).wrapping_sub(1));
+            let diff_hi = (rem_hi as u128).wrapping_sub((trial_hi as u128) + (b_lo as u128));
+            let d_hi = diff_hi as u64;
+            let borrow = (diff_hi >> 127) as u64;
+            let ge = ct_mask_barrier(borrow.wrapping_sub(1));
 
             rem_hi = ct_select_u64(ge, d_hi, rem_hi);
             rem_lo = ct_select_u128(ge, d_lo, rem_lo);
@@ -1650,13 +1660,11 @@ impl CtFp128 {
         m1 &= keep;
         m2 &= keep;
 
-        // Clamp to cap if is_huge or [m0,m1,m2] > cap
-        let (_, b0c) = cap[0].overflowing_sub(m0);
-        let (d1, b1a) = cap[1].overflowing_sub(m1);
-        let (_, b1b) = d1.overflowing_sub(b0c as u64);
-        let (d2, b2a) = cap[2].overflowing_sub(m2);
-        let (_, b2b) = d2.overflowing_sub((b1a | b1b) as u64);
-        let gt_cap = ct_mask_barrier(((b2a | b2b) as u64).wrapping_neg());
+        // Clamp to cap if is_huge or [m0,m1,m2] > cap (pure u128 borrow chain, ZERO cmov/csel)
+        let d0 = (cap[0] as u128).wrapping_sub(m0 as u128);
+        let d1 = (cap[1] as u128).wrapping_sub((m1 as u128) + (d0 >> 127));
+        let d2 = (cap[2] as u128).wrapping_sub((m2 as u128) + (d1 >> 127));
+        let gt_cap = ct_mask_barrier(((d2 >> 127) as u64).wrapping_neg());
         let clamp = ct_mask_barrier(is_huge | gt_cap);
         ct_cmov_u64(clamp, &mut m0, cap[0]);
         ct_cmov_u64(clamp, &mut m1, cap[1]);
@@ -2368,7 +2376,7 @@ pub fn ct_exp_neg_q56(x_q56: u64) -> u64 {
             neg_sum = neg_sum.wrapping_add(term);
         }
     }
-    let val_q60 = pos_sum.saturating_sub(neg_sum) as u64;
+    let val_q60 = ct_saturating_sub_u128(pos_sum, neg_sum) as u64;
     let underflow = ct_le_u64(61, k);
     let shifted = ct_shr_u64(val_q60, k);
     ct_select_u64(underflow, 0, shifted)

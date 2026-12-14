@@ -3,8 +3,8 @@
 [![Humbert254 CI](https://github.com/ANODs/humbert254/actions/workflows/ci.yml/badge.svg)](https://github.com/ANODs/humbert254/actions/workflows/ci.yml)
 
 **Author:** Timofei Timoshkin (`timoshkin.timofey@gmail.com`)  
-**Flagship Paper 1 (Genus-3 $\mathcal{H}_7$, 27 pp v2, ANTS / *Math. Comp.*, ePrint `xxxx/114187`):** [`paper/Genus3_H7_ANTS_Standalone.pdf`](./paper/Genus3_H7_ANTS_Standalone.pdf)  
-**Flagship Paper 2 (Post-Wesolowski Scaling & `HumbertSign-2D v3`, 35 pp v2, ePrint `xxxx/114045`):** [`paper/Post_Wesolowski_HigherDim_RM_Paper.pdf`](./paper/Post_Wesolowski_HigherDim_RM_Paper.pdf)  
+**Flagship Paper 1 (Genus-3 $\mathcal{H}_7$, 31 pp v3, ANTS / *Math. Comp.*, ePrint `xxxx/114187`):** [`paper/Genus3_H7_ANTS_Standalone.pdf`](./paper/Genus3_H7_ANTS_Standalone.pdf)  
+**Flagship Paper 2 (Post-Wesolowski Scaling & `HumbertSign-2D v4`, 43 pp v3, ePrint `xxxx/114045`):** [`paper/Post_Wesolowski_HigherDim_RM_Paper.pdf`](./paper/Post_Wesolowski_HigherDim_RM_Paper.pdf)  
 **Live Browser `HybridSign-v2` WASM Workbench (`hybrid/`):** https://anods.github.io/humbert254/hybrid/  
 **Live Browser Post-Quantum WASM Wallet (`wallet/`):** https://anods.github.io/humbert254/wallet/  
 **Post-Quantum Comparison & QR Demo (`pqc2027/`):** https://anods.github.io/humbert254/pqc2027/  
@@ -74,6 +74,8 @@ All attack exponents below are **best-known attacks** (not proven hardness lower
   - **Lean 4.36:** [`QROMAndInertBounds.lean`](./pqc_v7/track_z19_formal_proofs_qrom_inert_endring/QROMAndInertBounds.lean) (`676` lines, **+16 Tier-A theorems** $\to$ **286 total**, `0 sorry`, `0 warnings`, zero Mathlib).
 - **Track Z20 — Hardened End-to-End CT & Unbiased 2-Step `HybridSign-v2` SDK (`pqc_v7/track_z20_ct_unbiased_v4_signer/`):** Wires `14/14 dudect PASS` (`|t_crop95| <= 3.33`) CT kernels (`0` ARM64 `udiv/sdiv` & `0` FP across `56` audited symbols / `91,409` insns), isolated volatile `ct_zeroize` leaf (`#![forbid(unsafe_code)]` preserved across core SDK), unbiased 2-step `E_SK=E_COM=268/311` (`0` extra wire bytes), Z17 weak-key guards, Z18 `F1` (`0/350` unreduced LLL bases) & `F2` (`aux_tries == 1` on `350/350`, `nu_ratio` `t = +0.039, p = 0.969`), and Z19's `Penultimate Irreducibility Guard` into Rust (`29/29` tests), CLI, C ABI (`-Werror`), OpenSSL 4.1.0 (`5/5`), and the live [`hybrid/`](./hybrid/index.html) `263.7 KiB` gzip WASM workbench.
 
+- **Track Z22 — Linux `x86_64` Valgrind `ctgrind` CI, Embedded C11 Firmware Verifier & Reusable GitHub Action (`pqc_v7/track_z22_devtools_ctgrind_and_release/`, `.github/actions/hybrid-sign/`):** Exports `humbert_hybrid_ctgrind_run_kernels` covering all 14 CT kernel families (`65` symbols / `99,762` insns audited: `0` `udiv/sdiv`, `0` FP, `0` secret `csel`), pairs it with a positive-control `--test-leak` detector and dedicated `ctgrind-x86_64` CI job, adds a `-Wall -Wextra -Werror` C11 `"FWV2"` firmware boot verifier (`examples/firmware_verify.c`, `15.1 / 11.6 ms` P208, `23.6 / 16.1 ms` P251, `0.016 ms` DoS fast-reject), and ships a reusable composite GitHub Action (`.github/actions/hybrid-sign/action.yml`).
+
 ---
 
 ## PQC v5 & v6 Technical Highlights
@@ -100,8 +102,8 @@ All attack exponents below are **best-known attacks** (not proven hardness lower
 ## Preprint Manuscripts (`paper/`) & Repository Map
 
 ### Manuscripts (`paper/`)
-- **Flagship 1 (27 pp v2, ANTS / *Math. Comp.*, ePrint `xxxx/114187`):** [`paper/Genus3_H7_ANTS_Standalone.pdf`](./paper/Genus3_H7_ANTS_Standalone.pdf)
-- **Flagship 2 (35 pp v2, Post-Wesolowski RM & `HumbertSign-2D v3`, ePrint `xxxx/114045`):** [`paper/Post_Wesolowski_HigherDim_RM_Paper.pdf`](./paper/Post_Wesolowski_HigherDim_RM_Paper.pdf)
+- **Flagship 1 (31 pp v3, ANTS / *Math. Comp.*, ePrint `xxxx/114187`):** [`paper/Genus3_H7_ANTS_Standalone.pdf`](./paper/Genus3_H7_ANTS_Standalone.pdf)
+- **Flagship 2 (43 pp v3, Post-Wesolowski RM & `HumbertSign-2D v4`, ePrint `xxxx/114045`):** [`paper/Post_Wesolowski_HigherDim_RM_Paper.pdf`](./paper/Post_Wesolowski_HigherDim_RM_Paper.pdf)
 - **Executive Brief (2 pp):** [`paper/PQC_v4_Executive_Technical_Brief.pdf`](./paper/PQC_v4_Executive_Technical_Brief.pdf)
 - **Historical Series (Papers 1–5):** [`main.pdf`](./paper/main.pdf) · [`HumbertSign_Standalone_Paper.pdf`](./paper/HumbertSign_Standalone_Paper.pdf) · [`Genus3_H7_CubicRM_Isogenies_Paper.pdf`](./paper/Genus3_H7_CubicRM_Isogenies_Paper.pdf) · [`H7_Degree10_Equations_CubicKLPT_Paper.pdf`](./paper/H7_Degree10_Equations_CubicKLPT_Paper.pdf) · [`HumbertSign151_and_Humbert7Sign_Paper5.pdf`](./paper/HumbertSign151_and_Humbert7Sign_Paper5.pdf)
 

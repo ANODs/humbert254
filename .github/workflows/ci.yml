@@ -146,3 +146,55 @@ jobs:
           python3 -c 'import json; d=json.load(open("pqc_v6/track_z16_external_audit_prep/output/challenges_h5_h7.json")); assert len(d["h5_challenges"])==10 and len(d["h7_challenges"])==8; print("Track Z16 OK: 10 H5 + 8 H7 challenges")'
       - name: Run Track Z2 Constant-Time Signer correctness & dudect audit
         run: (cd pqc_v6/track_z2_constant_time_signer/rust_ct_signer_audit && cargo test --release -- --test-threads=1)
+
+  ctgrind-x86_64:
+    name: Linux x86_64 Valgrind ctgrind Taint Audit (14 CT Kernels) & C11 Firmware Verifier
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install Valgrind (memcheck / ctgrind headers)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y valgrind
+          valgrind --version
+      - name: Build Track Z20 FFI static library & C11 audit/firmware binaries (-Werror)
+        run: |
+          set -euo pipefail
+          cd pqc_v7/track_z20_ct_unbiased_v4_signer
+          cargo build --release -p humbert_hybrid_ffi
+          cc -O2 -g -DUSE_VALGRIND -Wall -Wextra -Werror \
+            -Ihumbert_hybrid_ffi/include \
+            examples/ctgrind_audit.c \
+            target/release/libhumbert_hybrid_ffi.a \
+            -lm -lpthread -ldl \
+            -o /tmp/ctgrind_audit
+          cc -O2 -g -Wall -Wextra -Werror \
+            -Ihumbert_hybrid_ffi/include \
+            examples/firmware_verify.c \
+            target/release/libhumbert_hybrid_ffi.a \
+            -lm -lpthread -ldl \
+            -o /tmp/firmware_verify
+      - name: Positive control — verify Valgrind ctgrind CATCHES intentional secret branch (expect exit 1)
+        run: |
+          set +e
+          valgrind --tool=memcheck --error-exitcode=1 --track-origins=yes \
+            /tmp/ctgrind_audit --test-leak
+          RC=$?
+          set -e
+          echo "Positive-control Valgrind exit code: $RC (expected: 1)"
+          if [[ "$RC" -ne 1 ]]; then
+            echo "::error::Positive control FAILED: Valgrind did not catch intentional secret branch!"
+            exit 1
+          fi
+          echo "PASS: Positive-control secret leak reliably caught by Valgrind memcheck."
+      - name: Real 14-kernel CT taint audit under Linux x86_64 Valgrind ctgrind (expect 0 errors)
+        run: |
+          set -euo pipefail
+          valgrind --tool=memcheck --error-exitcode=1 --track-origins=yes \
+            /tmp/ctgrind_audit
+      - name: Embedded C11 firmware boot verifier + Valgrind memory-leak audit (expect 0 leaks)
+        run: |
+          set -euo pipefail
+          valgrind --tool=memcheck --leak-check=full --show-leak-kinds=definite,indirect \
+            --error-exitcode=1 /tmp/firmware_verify

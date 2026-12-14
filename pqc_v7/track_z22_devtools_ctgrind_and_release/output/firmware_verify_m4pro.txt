@@ -1,0 +1,28 @@
+=== HybridSign-v2 Embedded C11 Firmware Boot Verifier (Track Z22) ===
+Header struct sizeof(Fwv2Header) = 2700 B (wire prefix = 16 B + sig)
+
+========================================================================
+Embedded Secure-Boot Demo: P251_C5 (NIST-I 128-bit PQ) (pk=1445 B, sig=2681 B, header=2697 B, payload=65536 B)
+========================================================================
+  [build-server] keygen=321.65 ms | sign(64 KiB)=1138.86 ms | FWV2 image=68233 B
+  [boot-cold]    BOOT_ALLOW (23.564 ms, verified ML-DSA-44 + HumbertSign-2D v4)
+  [boot-warm]    BOOT_ALLOW (prepare_pk=5.056 ms | warm verify mean=16.130 ms over 5 runs)
+  [dos-reject]   ALL 5 TAMPER ATTACKS DENIED BEFORE BOOT:
+                   1-bit 64B manifest : BOOT_DENY (0.017 ms outer ML-DSA-44 fast-reject)
+                   1-bit 64KiB payload: BOOT_DENY (0.102 ms SHAKE256 + ML-DSA-44 fast-reject)
+                   1-bit inner sig    : BOOT_DENY (0.100 ms SHAKE256 + ML-DSA-44 fast-reject)
+                   header version mod : BOOT_DENY | truncated image: BOOT_DENY
+
+========================================================================
+Embedded Secure-Boot Demo: P208_C3 (Compact) (pk=1421 B, sig=2640 B, header=2656 B, payload=65536 B)
+========================================================================
+  [build-server] keygen=208.35 ms | sign(64 KiB)=768.24 ms | FWV2 image=68192 B
+  [boot-cold]    BOOT_ALLOW (15.070 ms, verified ML-DSA-44 + HumbertSign-2D v4)
+  [boot-warm]    BOOT_ALLOW (prepare_pk=3.063 ms | warm verify mean=11.550 ms over 5 runs)
+  [dos-reject]   ALL 5 TAMPER ATTACKS DENIED BEFORE BOOT:
+                   1-bit 64B manifest : BOOT_DENY (0.016 ms outer ML-DSA-44 fast-reject)
+                   1-bit 64KiB payload: BOOT_DENY (0.098 ms SHAKE256 + ML-DSA-44 fast-reject)
+                   1-bit inner sig    : BOOT_DENY (0.099 ms SHAKE256 + ML-DSA-44 fast-reject)
+                   header version mod : BOOT_DENY | truncated image: BOOT_DENY
+
+ALL EMBEDDED FIRMWARE VERIFIER TESTS PASSED (0 LEAKS, 0 WARNINGS)!
